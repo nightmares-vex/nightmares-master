@@ -15,12 +15,13 @@
     "browser_packaged": 9, "browser_extended": 22, "browser_migration": 1,
     "firebase_b06d3": 5, "browser_b06d3": 7, "firebase_invite_ack": 1, "browser_ux_0052": 11, "browser_ux_009": 5,
     "javascript_calendar": 8, "firebase_calendar": 6, "browser_calendar": 5, "browser_calendar_wheel": 6,
-    "browser_calendar_deployment": 4, "javascript_combat": 11, "firebase_combat": 11, "browser_combat": 6, "browser_combat_ergonomics": 4, "browser_combat_invitation": 4
+    "browser_calendar_deployment": 4, "javascript_combat": 11, "firebase_combat": 11, "browser_combat": 6, "browser_combat_ergonomics": 4, "browser_combat_invitation": 4,
+    "javascript_world": 15, "firebase_world": 6, "browser_world": 5
   },
   "required_jobs": {
-    "integrity": [], "javascript": ["javascript", "javascript_calendar", "javascript_combat"], "python": ["python"],
-    "firebase": ["firebase", "firebase_b06d3", "firebase_invite_ack", "firebase_calendar", "firebase_combat"],
-    "playwright": ["browser_packaged", "browser_extended", "browser_migration", "browser_b06d3", "browser_ux_0052", "browser_ux_009", "browser_calendar", "browser_calendar_wheel", "browser_calendar_deployment", "browser_combat", "browser_combat_ergonomics", "browser_combat_invitation"],
+    "integrity": [], "javascript": ["javascript", "javascript_calendar", "javascript_combat", "javascript_world"], "python": ["python"],
+    "firebase": ["firebase", "firebase_b06d3", "firebase_invite_ack", "firebase_calendar", "firebase_combat", "firebase_world"],
+    "playwright": ["browser_packaged", "browser_extended", "browser_migration", "browser_b06d3", "browser_ux_0052", "browser_ux_009", "browser_calendar", "browser_calendar_wheel", "browser_calendar_deployment", "browser_combat", "browser_combat_ergonomics", "browser_combat_invitation", "browser_world"],
     "audit": []
   }
 }

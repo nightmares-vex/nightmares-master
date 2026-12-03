@@ -80,9 +80,13 @@ def javascript(logs):
     combat_log = logs / "javascript-combat.tap"
     capture([node, "--import", NETWORK_GUARD.as_uri(), "--test", "--test-reporter=tap",
              CI / "combat/test-combat.mjs"], combat_log)
+    world_log = logs / "javascript-world.tap"
+    capture([node, "--import", NETWORK_GUARD.as_uri(), "--test", "--test-reporter=tap",
+             CI / "rules/test-domain.mjs"], world_log)
     return {"javascript": tap(log, SUITES["expected"]["javascript"]),
             "javascript_calendar": tap(calendar_log, SUITES["expected"]["javascript_calendar"]),
-            "javascript_combat": tap(combat_log, SUITES["expected"]["javascript_combat"])}, {"node": node_version}
+            "javascript_combat": tap(combat_log, SUITES["expected"]["javascript_combat"]),
+            "javascript_world": tap(world_log, SUITES["expected"]["javascript_world"])}, {"node": node_version}
 
 
 def python_rules(logs):
@@ -105,13 +109,15 @@ def python_rules(logs):
     return {"python": count}, {"python": sys.version.split()[0]}
 
 
-def place_emulator(dest):
+def place_emulator(dest, lab=None):
     filename = f"firebase-database-emulator-v{EMULATOR_VERSION}.jar"
-    cache = Path(os.environ.get("FIREBASE_EMULATORS_PATH", Path.home() / ".cache/firebase/emulators"))
+    cache = lab / "emulators" if lab else Path(os.environ.get("FIREBASE_EMULATORS_PATH", Path.home() / ".cache/firebase/emulators"))
     local = cache / filename
     destination = dest / filename
     if local.is_file():
         shutil.copyfile(local, destination)
+    elif lab:
+        raise RuntimeError("Offline RTDB emulator missing")
     else:
         with urlopen("https://storage.googleapis.com/firebase-preview-drop/emulator/" + filename, timeout=80) as response:
             with destination.open("wb") as out:
@@ -119,7 +125,7 @@ def place_emulator(dest):
     require(hash_bytes(destination.read_bytes()) == EMULATOR_SHA, "RTDB emulator JAR does not match pinned digest")
 
 
-def firebase(logs):
+def firebase(logs, lab=None, chrome=None):
     from audit import npm_environment
 
     fixture_hashes()
@@ -133,7 +139,15 @@ def firebase(logs):
             shutil.copyfile(LAB / name, work / name)
         lock = (work / "package-lock.json").read_bytes()
         env = npm_environment(work)
-        capture([binary("npm.cmd", "npm"), "ci", "--ignore-scripts", "--no-audit", "--no-fund"], logs / "npm-ci.log",
+        npm_options = []
+        cache = work / "emulators"
+        cache.mkdir()
+        if lab:
+            require((lab / "npm-cache" / "_cacache").is_dir(), "Offline npm cache missing")
+            place_emulator(cache, lab)
+            shutil.copytree(lab / "npm-cache" / "_cacache", work / "npm-cache" / "_cacache")
+            npm_options.append("--offline")
+        capture([binary("npm.cmd", "npm"), "ci", "--ignore-scripts", "--no-audit", "--no-fund", *npm_options], logs / "npm-ci.log",
                 cwd=work, env=env, timeout=200)
         require(lock == (work / "package-lock.json").read_bytes(), "npm ci changed the lockfile")
         package_versions = {}
@@ -141,25 +155,19 @@ def firebase(logs):
             actual = json.loads((work / "node_modules" / name / "package.json").read_bytes())["version"]
             require(actual == expected, f"Dependency installation version differs: {name}")
             package_versions[name] = actual
-        cache = work / "emulators"
-        cache.mkdir()
-        place_emulator(cache)
+        if not lab:
+            place_emulator(cache)
         for key in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"):
             env.pop(key, None)
         env.update(XDG_CONFIG_HOME=str(work / "config"), FIREBASE_EMULATORS_PATH=str(cache),
                    NODE_OPTIONS="--import=" + NETWORK_GUARD.as_uri(), NO_PROXY="127.0.0.1,localhost")
+        if chrome:
+            env["CHROMIUM_PATH"] = str(chrome)
         executable = work / "node_modules/firebase-tools/lib/bin/firebase.js"
         log = logs / "firebase-emulator.tap"
         capture([node, executable, "emulators:exec", "--project", FIXTURES["demo_project"], "--only",
                  "database", "--config", work / "firebase.json", "node --test --test-reporter=tap test-rules.mjs"],
                 log, cwd=work, env=env, timeout=180)
-        auth_log = logs / "firebase-b06d3-auth.log"
-        args = [sys.executable, "-B", str(CI / "b06d3/test_auth.py")]
-        command = subprocess.list2cmdline(args) if os.name == "nt" else shlex.join(args)
-        config = work / "firebase-auth.json"
-        shutil.copyfile(CI / "b06d3/firebase.json", config)
-        capture([node, executable, "emulators:exec", "--project", FIXTURES["demo_project"], "--only",
-                 "auth,database", "--config", config, command], auth_log, cwd=work, env=env, timeout=210)
         calendar_log = logs / "firebase-calendar.tap"
         capture([sys.executable, "-B", CI / "calendar/rules.py", work / "database.rules.json", work / "calendar.rules.json"],
                 logs / "firebase-calendar-projection.log")
@@ -174,10 +182,32 @@ def firebase(logs):
         capture([node, executable, "emulators:exec", "--project", FIXTURES["demo_project"], "--only",
                  "database", "--config", work / "firebase.json", "node --test --test-reporter=tap test-combat-rules.mjs"],
                 combat_log, cwd=work, env=env, timeout=180)
+        world_log = logs / "firebase-world.tap"
+        capture([sys.executable, "-B", CI / "rules/rules.py", work / "combat.rules.json", work / "world-legacy.rules.json"],
+                logs / "firebase-world-projection.log")
+        capture([sys.executable, "-B", CI / "rules/p0_rules.py", work / "world-legacy.rules.json", work / "world.rules.json"],
+                logs / "firebase-p0-projection.log")
+        shutil.copyfile(CI / "rules/test-rules.mjs", work / "test-world-rules.mjs")
+        capture([node, executable, "emulators:exec", "--project", FIXTURES["demo_project"], "--only",
+                 "database", "--config", work / "firebase.json", "node --test --test-reporter=tap test-world-rules.mjs"],
+                world_log, cwd=work, env=env, timeout=180)
+        auth_log = logs / "firebase-b06d3-auth.log"
+        if lab:
+            web_sdk = work / "node_modules/firebase"
+            modules = ("firebase-app.js", "firebase-auth.js", "firebase-database.js")
+            require(all((web_sdk / module).is_file() for module in modules), "Offline Firebase browser modules missing")
+            env["NIGHTMARES_FIREBASE_WEB_SDK"] = str(web_sdk)
+        args = [sys.executable, "-B", str(CI / "b06d3/test_auth.py")]
+        command = subprocess.list2cmdline(args) if os.name == "nt" else shlex.join(args)
+        config = work / "firebase-auth.json"
+        shutil.copyfile(CI / "b06d3/firebase.json", config)
+        capture([node, executable, "emulators:exec", "--project", FIXTURES["demo_project"], "--only",
+                 "auth,database", "--config", config, command], auth_log, cwd=work, env=env, timeout=210)
     return {"firebase": tap(log, SUITES["expected"]["firebase"]),
             **player_checks(auth_log, "firebase_b06d3", "firebase_invite_ack"),
             "firebase_calendar": tap(calendar_log, SUITES["expected"]["firebase_calendar"]),
-            "firebase_combat": tap(combat_log, SUITES["expected"]["firebase_combat"])}, {
+            "firebase_combat": tap(combat_log, SUITES["expected"]["firebase_combat"]),
+            "firebase_world": tap(world_log, SUITES["expected"]["firebase_world"])}, {
         "node": actual_node, "java": java, "emulator": EMULATOR_VERSION, "emulator_sha256": EMULATOR_SHA,
         "npm_lock_sha256": hash_bytes(lock), **package_versions,
     }
@@ -239,6 +269,9 @@ def browser(logs, executable):
     invitation_log = logs / "playwright-combat-invitation.log"
     capture([sys.executable, "-B", CI / "combat/test_invitation.py", "--chrome", chrome,
              "--screens", logs / "screens"], invitation_log, env=env)
+    world_log = logs / "playwright-world.log"
+    capture([sys.executable, "-B", CI / "rules/test_browser.py", "--chrome", chrome,
+             "--screens", logs / "screens"], world_log, env=env)
     return {"browser_packaged": 9, "browser_extended": extended["PASS"], "browser_migration": 1,
             **player_checks(player_log, "browser_b06d3"), **player_checks(ux_log, "browser_ux_0052"),
             **player_checks(mail_log, "browser_ux_009"), **player_checks(calendar_log, "browser_calendar"),
@@ -246,7 +279,8 @@ def browser(logs, executable):
             **player_checks(deployment_log, "browser_calendar_deployment"),
             **player_checks(combat_log, "browser_combat"),
             **player_checks(ergonomics_log, "browser_combat_ergonomics"),
-            **player_checks(invitation_log, "browser_combat_invitation")}, {"playwright": actual}
+            **player_checks(invitation_log, "browser_combat_invitation"),
+            **player_checks(world_log, "browser_world")}, {"playwright": actual}
 
 
 def gate(logs):
@@ -283,7 +317,18 @@ def main():
     parser.add_argument("job", choices=(*SUITES["required_jobs"], "gate"))
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--chrome", type=Path)
+    parser.add_argument("--offline-lab", type=Path, help="Use provisioned local inputs, with no automatic downloads")
     args = parser.parse_args()
+    lab = args.offline_lab.resolve() if args.offline_lab else None
+    chrome = args.chrome
+    if lab:
+        require(lab.is_dir() and lab != ROOT and ROOT not in lab.parents, "Offline laboratory must exist outside the repository")
+        if args.job in {"firebase", "playwright"}:
+            require(chrome is not None, "Offline Chromium executable must be specified")
+            chrome = chrome.resolve()
+            require(lab in chrome.parents and chrome.is_file(), "Offline Chromium must be provisioned inside the laboratory")
+            actual = hash_bytes(chrome.read_bytes())
+            require(actual == (lab / "chromium.sha256").read_text(encoding="ascii").strip().lower(), "Offline Chromium digest differs")
     logs = args.out.resolve()
     logs.mkdir(parents=True, exist_ok=True)
     require(sys.version.split()[0] == SUITES["runtimes"]["python"], "Unexpected Python version")
@@ -293,12 +338,18 @@ def main():
         from integrity import verify
         counts, details = {}, verify()
     elif args.job == "audit":
-        from audit import audit
-        counts, details = {}, audit(logs)
+        if lab:
+            from offline_audit import audit_offline
+            counts, details = {}, audit_offline(logs, lab / "advisories")
+        else:
+            from audit import audit
+            counts, details = {}, audit(logs)
     elif args.job == "playwright":
-        counts, details = browser(logs, args.chrome)
+        counts, details = browser(logs, chrome)
+    elif args.job == "firebase":
+        counts, details = firebase(logs, lab, chrome)
     else:
-        counts, details = {"javascript": javascript, "python": python_rules, "firebase": firebase}[args.job](logs)
+        counts, details = {"javascript": javascript, "python": python_rules}[args.job](logs)
     expected = {name: SUITES["expected"][name] for name in SUITES["required_jobs"][args.job]}
     require(counts == expected, "Actual counts differ from suite manifest")
     report = {"status": "PASS", "job": args.job, "counts": counts, "details": details}

@@ -1,0 +1,23 @@
+{
+  "root": "C:\\Users\\Vex-Dev\\Nightmares-Development\\.quality-gate-lab",
+  "status": "directories-only",
+  "runtimes": {"python": "3.14.10", "node": "24.22.3", "javaMajor": "21", "npmObserved": "11.20.0"},
+  "python": {"requirements": "ci/requirements.txt", "wheels": "wheelhouse", "environment": "venv"},
+  "browser": {"playwright": "1.65.2", "chromium": "159.0.8154.6", "revision": "1255", "directory": "browsers", "executableDigest": "chromium.sha256"},
+  "npm": {"lock": "ci/firebase/package-lock.json", "cache": "npm-cache/_cacache", "lockSha256": "df617b765276c4ad1c3e9b6ad1af7b41e9b79007fce305c75d24f21135b5b804"},
+  "rtdb": {"path": "emulators/firebase-database-emulator-v4.11.2.jar", "sha256": "b70d99344caf17c98b6f910fa8f6edf32a7c016cb1035e8915f70d38901eb97f"},
+  "advisories": {
+    "manifest": "advisories/manifest.json",
+    "manifestKeys": ["retrieved_at", "npm_lock_sha256", "python_requirements_sha256", "reports"],
+    "reportRecordKeys": ["source", "sha256"],
+    "reports": {
+      "npm-audit.json": "https://registry.npmjs.org/",
+      "greenlet-3.5.6.json": "https://pypi.org/pypi/greenlet/3.5.6/json",
+      "playwright-1.65.2.json": "https://pypi.org/pypi/playwright/1.65.2/json",
+      "PyYAML-6.0.3.json": "https://pypi.org/pypi/PyYAML/6.0.3/json"
+    }
+  },
+  "evidence": "evidenze",
+  "testProject": "demo-nightmares-b06d2",
+  "loopback": {"rtdb": "127.0.0.1:9000", "auth": "127.0.0.1:9099"}
+}

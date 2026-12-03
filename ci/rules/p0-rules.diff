@@ -1,0 +1,285 @@
+--- world-legacy.rules.json
++++ world-p0.rules.json
+@@ -354,52 +354,249 @@
+       }
+     },
+     "pressure": {
++      ".read": false,
++      ".write": false
++    },
++    "market": {
++      ".read": false,
++      ".write": false
++    },
++    "masterAccess": {
+       "v1": {
+-        ".read": "auth != null && auth.uid === 'NightmaresCISyntheticMaster1'",
+-        ".write": "auth != null && auth.uid === 'NightmaresCISyntheticMaster1' && newData.exists()",
+-        ".validate": "newData.hasChild('revision') && newData.child('revision').val() === (data.exists() ? data.child('revision').val() + 1 : 1) && (newData.child('place').exists() ? newData.child('data/current').isString() && newData.child('data/places').child(newData.child('data/current').val()).child('label').isString() && newData.child('place/label').val() === newData.child('data/places').child(newData.child('data/current').val()).child('label').val() : (!newData.child('data/current').exists() || newData.child('data/current').val() === ''))",
+-        "revision": {
+-          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
+-        },
+-        "data": {
+-          "places": {},
+-          "current": {},
+-          "history": {},
++        "$uid": {
++          ".read": "auth != null && auth.uid === 'NightmaresCISyntheticMaster1' && $uid === auth.uid",
++          ".write": false
++        }
++      }
++    },
++    "masterContent": {
++      "v1": {
++        "compendium": {
++          "index": {
++            ".read": "auth != null && auth.uid === 'NightmaresCISyntheticMaster1' && root.child('masterAccess/v1').child(auth.uid).val() === true",
++            ".write": false
++          },
++          "topics": {
++            "$topic": {
++              ".read": "auth != null && auth.uid === 'NightmaresCISyntheticMaster1' && root.child('masterAccess/v1').child(auth.uid).val() === true",
++              ".write": false
++            }
++          }
++        },
++        "catalog": {
++          ".read": "auth != null && auth.uid === 'NightmaresCISyntheticMaster1' && root.child('masterAccess/v1').child(auth.uid).val() === true",
++          ".write": false
++        },
++        "pressure": {
++          ".read": "auth != null && auth.uid === 'NightmaresCISyntheticMaster1' && root.child('masterAccess/v1').child(auth.uid).val() === true",
++          ".write": "auth != null && auth.uid === 'NightmaresCISyntheticMaster1' && root.child('masterAccess/v1').child(auth.uid).val() === true && newData.exists() && newData.child('revision').val() === (data.exists() ? data.child('revision').val() + 1 : 1) && (newData.child('data/current').val() === data.child('data/current').val() || !newData.parent().parent().parent().child('campaignContext/v1/place/label').exists() || (newData.child('sharingRevision').val() === newData.child('revision').val() && root.child('campaignContext/v1/place/label').exists() && newData.parent().parent().parent().child('campaignContext/v1/place/label').val() === root.child('campaignContext/v1/place/label').val()))",
++          ".validate": "newData.getPriority() === null && newData.hasChildren([\"revision\", \"data\"]) && newData.child('revision').val() === (data.exists() ? data.child('revision').val() + 1 : 1) && (newData.child('data/current').val() === data.child('data/current').val() || !newData.parent().parent().parent().child('campaignContext/v1/place/label').exists() || (newData.child('sharingRevision').val() === newData.child('revision').val() && root.child('campaignContext/v1/place/label').exists() && newData.parent().parent().parent().child('campaignContext/v1/place/label').val() === root.child('campaignContext/v1/place/label').val()))",
++          "revision": {
++            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
++          },
++          "data": {
++            ".validate": "newData.getPriority() === null && newData.hasChildren([\"current\"]) && (newData.child('current').val() === '' || newData.child('places').child(newData.child('current').val()).exists())",
++            "current": {
++              ".validate": "newData.isString() && (newData.val() === '' || (newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/) && newData.val() !== '__proto__' && newData.val() !== 'constructor' && newData.val() !== 'prototype'))"
++            },
++            "places": {
++              ".validate": "newData.getPriority() === null && newData.hasChildren()",
++              "$place": {
++                ".validate": "newData.getPriority() === null && newData.hasChildren([\"label\", \"note\"]) && $place.matches(/^[A-Za-z0-9_-]{1,80}$/) && $place !== '__proto__' && $place !== 'constructor' && $place !== 'prototype'",
++                "label": {
++                  ".validate": "newData.isString() && newData.val().length <= 100 && newData.val().matches(/.*[^ \\t\\r\\n].*/)"
++                },
++                "pressure": {
++                  ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
++                },
++                "note": {
++                  ".validate": "newData.isString() && newData.val().length <= 500"
++                },
++                "circles": {
++                  ".validate": "newData.getPriority() === null && newData.hasChildren()",
++                  "$circle": {
++                    ".validate": "newData.getPriority() === null && newData.hasChildren([\"capacity\", \"load\", \"failed\", \"compromised\"]) && $circle.matches(/^[A-Za-z0-9_-]{1,80}$/) && $circle !== '__proto__' && $circle !== 'constructor' && $circle !== 'prototype' && newData.child(\"load\").val() <= newData.child(\"capacity\").val() && (newData.child(\"failed\").val() === false || newData.child(\"load\").val() === 0)",
++                    "capacity": {
++                      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
++                    },
++                    "load": {
++                      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
++                    },
++                    "failed": {
++                      ".validate": "newData.isBoolean()"
++                    },
++                    "compromised": {
++                      ".validate": "newData.isBoolean()"
++                    },
++                    "$other": {
++                      ".validate": false
++                    }
++                  }
++                },
++                "events": {
++                  ".validate": "newData.getPriority() === null && newData.hasChildren()",
++                  "$event": {
++                    ".validate": "newData.getPriority() === null && newData.hasChildren([\"at\", \"kind\", \"ambient\", \"confined\"]) && $event.matches(/^[A-Za-z0-9_-]{1,80}$/) && $event !== '__proto__' && $event !== 'constructor' && $event !== 'prototype' && (!newData.hasChild('noteChange') || newData.child('kind').val() === 'note')",
++                    "at": {
++                      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
++                    },
++                    "kind": {
++                      ".validate": "(newData.val() === 'seed' || newData.val() === 'add' || newData.val() === 'current' || newData.val() === 'pressure' || newData.val() === 'note' || newData.val() === 'circle' || newData.val() === 'load' || newData.val() === 'cast' || newData.val() === 'fail' || newData.val() === 'restore')"
++                    },
++                    "ambient": {
++                      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
++                    },
++                    "confined": {
++                      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
++                    },
++                    "changes": {
++                      ".validate": "newData.getPriority() === null",
++                      "pressure": {
++                        ".validate": "newData.getPriority() === null && newData.hasChildren([\"before\", \"after\"])",
++                        "before": {
++                          ".validate": "(newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991) || newData.val() === 'collapsed'"
++                        },
++                        "after": {
++                          ".validate": "(newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991) || newData.val() === 'collapsed'"
++                        },
++                        "$other": {
++                          ".validate": false
++                        }
++                      },
++                      "load": {
++                        ".validate": "newData.getPriority() === null && newData.hasChildren([\"before\", \"after\"])",
++                        "before": {
++                          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
++                        },
++                        "after": {
++                          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
++                        },
++                        "$other": {
++                          ".validate": false
++                        }
++                      },
++                      "capacity": {
++                        ".validate": "newData.getPriority() === null && newData.hasChildren([\"before\", \"after\"])",
++                        "before": {
++                          ".validate": "(newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991) || newData.val() === 'absent'"
++                        },
++                        "after": {
++                          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
++                        },
++                        "$other": {
++                          ".validate": false
++                        }
++                      },
++                      "state": {
++                        ".validate": "newData.getPriority() === null && newData.hasChildren([\"before\", \"after\"])",
++                        "before": {
++                          ".validate": "(newData.val() === 'active' || newData.val() === 'failed')"
++                        },
++                        "after": {
++                          ".validate": "(newData.val() === 'active' || newData.val() === 'failed')"
++                        },
++                        "$other": {
++                          ".validate": false
++                        }
++                      },
++                      "$other": {
++                        ".validate": false
++                      }
++                    },
++                    "noteChange": {
++                      ".validate": "newData.getPriority() === null && newData.hasChildren([\"before\", \"after\"])",
++                      "before": {
++                        ".validate": "newData.isString() && newData.val().length <= 500"
++                      },
++                      "after": {
++                        ".validate": "newData.isString() && newData.val().length <= 500"
++                      },
++                      "$other": {
++                        ".validate": false
++                      }
++                    },
++                    "$other": {
++                      ".validate": false
++                    }
++                  }
++                },
++                "$other": {
++                  ".validate": false
++                }
++              }
++            },
++            "$other": {
++              ".validate": false
++            }
++          },
++          "sharingRevision": {
++            ".validate": "(newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991) && newData.val() === newData.parent().child('revision').val() && newData.parent().parent().parent().parent().child('campaignContext/v1/place/label').exists()"
++          },
+           "$other": {
+             ".validate": false
+           }
+         },
+-        "place": {
+-          ".read": "auth != null && root.child('campaign/v1/master').child('bindings').child(auth.uid).isString() && root.child('campaign/v1/master').child('owners').child(root.child('campaign/v1/master').child('bindings').child(auth.uid).val()).val() === auth.uid && root.child('campaign/v1/master').child('players').child(root.child('campaign/v1/master').child('bindings').child(auth.uid).val()).child('active').val() === true",
+-          ".validate": "newData.hasChild('label')",
+-          "label": {
+-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
++        "market": {
++          ".read": "auth != null && auth.uid === 'NightmaresCISyntheticMaster1' && root.child('masterAccess/v1').child(auth.uid).val() === true",
++          ".write": "auth != null && auth.uid === 'NightmaresCISyntheticMaster1' && root.child('masterAccess/v1').child(auth.uid).val() === true && newData.exists() && newData.child('revision').val() === (data.exists() ? data.child('revision').val() + 1 : 1)",
++          ".validate": "newData.getPriority() === null && newData.hasChildren([\"revision\"]) && newData.child('revision').val() === (data.exists() ? data.child('revision').val() + 1 : 1)",
++          "revision": {
++            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
++          },
++          "data": {
++            ".validate": "newData.getPriority() === null",
++            "entries": {
++              ".validate": "newData.getPriority() === null && newData.hasChildren()",
++              "$item": {
++                ".validate": "newData.getPriority() === null && newData.hasChildren([\"homebrew\", \"label\", \"category\", \"price\", \"note\", \"status\", \"favorite\"]) && $item.matches(/^[A-Za-z0-9_-]{1,80}$/) && $item !== '__proto__' && $item !== 'constructor' && $item !== 'prototype' && (newData.child(\"homebrew\").val() === false || (newData.child(\"label\").val().length > 0 && newData.child(\"category\").val().length > 0))",
++                "homebrew": {
++                  ".validate": "newData.isBoolean()"
++                },
++                "label": {
++                  ".validate": "newData.isString() && newData.val().length <= 100"
++                },
++                "category": {
++                  ".validate": "(newData.val() === '' || newData.val() === 'Armi e munizioni' || newData.val() === 'Armature e scudi' || newData.val() === 'Equipaggiamento' || newData.val() === 'Alchimia' || newData.val() === 'Strumenti' || newData.val() === 'Abbigliamento' || newData.val() === 'Vitto e alloggio' || newData.val() === 'Trasporti' || newData.val() === 'Prestazioni' || newData.val() === 'Cure' || newData.val() === 'Magia' || newData.val() === 'Beni commerciali')"
++                },
++                "price": {
++                  ".validate": "newData.isString() && newData.val().length <= 65"
++                },
++                "note": {
++                  ".validate": "newData.isString() && newData.val().length <= 500"
++                },
++                "status": {
++                  ".validate": "(newData.val() === '' || newData.val() === 'Da verificare' || newData.val() === 'Disponibile' || newData.val() === 'Non disponibile')"
++                },
++                "favorite": {
++                  ".validate": "newData.isBoolean()"
++                },
++                "$other": {
++                  ".validate": false
++                }
++              }
++            },
++            "$other": {
++              ".validate": false
++            }
+           },
+           "$other": {
+             ".validate": false
+           }
+-        },
+-        "$other": {
+-          ".validate": false
+-        }
+-      }
+-    },
+-    "market": {
++        }
++      }
++    },
++    "campaignContext": {
+       "v1": {
+-        ".read": "auth != null && auth.uid === 'NightmaresCISyntheticMaster1'",
+-        ".write": "auth != null && auth.uid === 'NightmaresCISyntheticMaster1' && newData.exists()",
+-        ".validate": "newData.hasChild('revision') && newData.child('revision').val() === (data.exists() ? data.child('revision').val() + 1 : 1)",
+-        "revision": {
+-          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
+-        },
+-        "data": {
+-          "entries": {},
++        "place": {
++          ".read": "(auth != null && auth.uid === 'NightmaresCISyntheticMaster1' && root.child('masterAccess/v1').child(auth.uid).val() === true) || (auth != null && root.child('campaign/v1/master').child('bindings').child(auth.uid).isString() && root.child('campaign/v1/master').child('owners').child(root.child('campaign/v1/master').child('bindings').child(auth.uid).val()).val() === auth.uid && root.child('campaign/v1/master').child('players').child(root.child('campaign/v1/master').child('bindings').child(auth.uid).val()).child('active').val() === true)",
++          ".write": "(auth != null && auth.uid === 'NightmaresCISyntheticMaster1' && root.child('masterAccess/v1').child(auth.uid).val() === true) && (!newData.exists() || (root.child('masterContent/v1/pressure').child('data/current').isString() && root.child('masterContent/v1/pressure').child('data/current').val() !== '' && newData.parent().parent().parent().child('masterContent/v1/pressure').child('data/current').val() !== '' && newData.parent().parent().parent().child('masterContent/v1/pressure').child('revision').val() === root.child('masterContent/v1/pressure').child('revision').val() + 1 && newData.parent().parent().parent().child('masterContent/v1/pressure').child('sharingRevision').val() === newData.parent().parent().parent().child('masterContent/v1/pressure').child('revision').val() && (newData.parent().parent().parent().child('masterContent/v1/pressure').child('data/current').val() === root.child('masterContent/v1/pressure').child('data/current').val() || (data.hasChild('label') && newData.child('label').val() === data.child('label').val()))))",
++          ".validate": "newData.getPriority() === null && newData.hasChildren([\"label\"]) && root.child('masterContent/v1/pressure').child('data/current').isString() && root.child('masterContent/v1/pressure').child('data/current').val() !== '' && newData.parent().parent().parent().child('masterContent/v1/pressure').child('data/current').val() !== '' && newData.parent().parent().parent().child('masterContent/v1/pressure').child('revision').val() === root.child('masterContent/v1/pressure').child('revision').val() + 1 && newData.parent().parent().parent().child('masterContent/v1/pressure').child('sharingRevision').val() === newData.parent().parent().parent().child('masterContent/v1/pressure').child('revision').val() && (newData.parent().parent().parent().child('masterContent/v1/pressure').child('data/current').val() === root.child('masterContent/v1/pressure').child('data/current').val() || (data.hasChild('label') && newData.child('label').val() === data.child('label').val()))",
++          "label": {
++            ".validate": "newData.isString() && newData.val().length <= 100 && newData.val().matches(/.*[^ \\t\\r\\n].*/)"
++          },
+           "$other": {
+             ".validate": false
+           }
+-        },
+-        "$other": {
+-          ".validate": false
+         }
+       }
+     }

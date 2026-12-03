@@ -61,15 +61,16 @@ def review_new_files():
     git("merge-base", "--is-ancestor", base, "HEAD")
     git("diff", "--check", base)
     require(not git("diff", "--name-only", "--diff-filter=DMRT", base).strip(), "Protected baseline file modified")
+    lab_dependencies = {"ci/firebase/package.json", "ci/firebase/package-lock.json"}
     adoption = "2017d650b2ed5cb69fcbaa6b4a4fb0d408b663de"
     git("merge-base", "--is-ancestor", adoption, "HEAD")
     changed = set(git("diff", "--name-only", "--diff-filter=CDMRTUXB", adoption).decode().splitlines())
-    require(changed <= {".github/workflows/nightmares-ci.yml", "ci/integrity.py", "ci/run.py", "ci/suites.json"},
+    require(changed <= lab_dependencies | {".github/workflows/nightmares-ci.yml", "ci/integrity.py", "ci/run.py", "ci/suites.json"},
             "File outside the permitted CI extension modified")
     qualified = "e53c043e530101bf471bc0b06d4eafbf18dc746b"
     git("merge-base", "--is-ancestor", qualified, "HEAD")
     ux_changes = set(git("diff", "--name-only", "--diff-filter=CDMRTUXB", qualified).decode().splitlines())
-    require(ux_changes <= {"ci/integrity.py", "ci/run.py", "ci/suites.json", "ci/b06d3/test_player.py",
+    require(ux_changes <= lab_dependencies | {"ci/integrity.py", "ci/run.py", "ci/suites.json", "ci/b06d3/test_player.py",
                           "ci/b06d3/test_auth.py", "alpha-020-b06d3-rc/README.md",
                           "player-200-b06d3-rc/index.html", "player-200-b06d3-rc/campaign.mjs", "player-200-b06d3-rc/sw.js"},
             "Protected qualified file modified")
@@ -90,9 +91,21 @@ def review_new_files():
     require(all(path in calendar_ci or path.startswith(calendar_dirs) for path in calendar_delta),
             "Consolidated release or unrelated file changed by World & Calendar")
     combat_dirs = ("alpha-040-combat-rc/", "player-040-combat-rc/", "ci/combat/")
-    combat_delta = set(git("diff", "--name-only", approved_calendar).decode().splitlines())
+    approved_combat = "51145209cca76da7273edefc53ceddca84aa726b"
+    git("merge-base", "--is-ancestor", approved_combat, "HEAD")
+    combat_delta = set(git("diff", "--name-only", approved_calendar, approved_combat).decode().splitlines())
     require(all(path in calendar_ci or path.startswith(combat_dirs) for path in combat_delta),
             "Consolidated release or unrelated file changed by Combat & Bestiary")
+    rules_dirs = ("alpha-050-rules-rc/", "player-050-rules-rc/", "ci/rules/")
+    p0_files = {"ci/offline_audit.py", "ci/b06d3/test_auth.py", "MISSION-008.1-REPORT.md", "MISSION-008.1-CONTINUATION.md",
+                "MISSION-008.1-P0-DESIGN.md", "MISSION-008.1-P0-SECURITY-RULES.md",
+                "MISSION-008.1-P0-IMPLEMENTATION.md", "MISSION-008.1-TOOLCHAIN-PLAN.md"}
+    rules_delta = set(git("diff", "--name-only", approved_combat).decode().splitlines())
+    require(all(path in calendar_ci | lab_dependencies | p0_files or path.startswith(rules_dirs) for path in rules_delta),
+            "Consolidated release or unrelated file changed by Rules & DM Screen")
+    private_assets = {"rules-data.mjs", "defects-data.mjs", "prices-data.mjs", "FONTI-REGOLE.md"}
+    for path in (ROOT / 'alpha-050-rules-rc').rglob('*'):
+        require(path.name not in private_assets, f"Static P0 content remains: {path.name}")
     added = set(git("diff", "--name-only", "--diff-filter=A", base).decode().splitlines())
     added.update(git("ls-files", "--others", "--exclude-standard").decode().splitlines())
     sensitive = re.compile(
@@ -107,6 +120,9 @@ def review_new_files():
     icons.update({path.replace("player-200-b06d3-rc/", "player-030-calendar-rc/"): digest
                   for path, digest in tuple(icons.items())})
     icons.update({path.replace("player-200-b06d3-rc/", "player-040-combat-rc/"): digest
+                  for path, digest in tuple(icons.items()) if path.startswith("player-200-b06d3-rc/")})
+    icons.update({path.replace("player-200-b06d3-rc/", folder + "/"): digest
+                  for folder in ("alpha-050-rules-rc", "player-050-rules-rc")
                   for path, digest in tuple(icons.items()) if path.startswith("player-200-b06d3-rc/")})
     from common import hash_bytes
     for filename in sorted(added | changed):
