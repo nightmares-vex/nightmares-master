@@ -347,6 +347,7 @@ export function mountNpcPanel(root, proposal) {
     }
 
     function renderList() {
+        const listPanel = node('section', undefined, 'npc-list-panel');
         const search = node('input');
         search.type = 'search';
         search.id = 'npc-search';
@@ -357,7 +358,7 @@ export function mountNpcPanel(root, proposal) {
         label.htmlFor = search.id;
         const searchField = node('div', undefined, 'utility-field');
         searchField.append(label, search);
-        const create = action('Nuovo PNG', () => startEditor(), busy);
+        const create = action('Nuovo PNG', () => selectEditor(), busy);
         create.className = 'npc-new utility-primary';
         const results = node('p', undefined, 'muted');
         results.setAttribute('role', 'status');
@@ -368,7 +369,8 @@ export function mountNpcPanel(root, proposal) {
             results.textContent = records.length + (records.length === 1 ? ' risultato' : ' risultati');
             list.replaceChildren(...records.map(record => {
                 const entry = node('li');
-                const open = action(record.name, () => startEditor(record), busy);
+                const open = action(record.name, () => selectEditor(record), busy);
+                if (editor?.id === record.id) open.setAttribute('aria-current', 'true');
                 const details = [record.race, record.location, record.occupation].filter(Boolean).join(' · ');
                 entry.append(open);
                 if (details) entry.append(node('span', details, 'muted'));
@@ -381,11 +383,20 @@ export function mountNpcPanel(root, proposal) {
         }
 
         search.addEventListener('input', () => { query = search.value; updateList(); });
-        body.append(create, searchField, results, list, renderBackup());
+        listPanel.append(create, searchField, results, list);
+        if (!editor) listPanel.append(renderBackup());
         updateList();
+        return listPanel;
+    }
+
+    function selectEditor(record) {
+        const open = () => startEditor(record);
+        if (editor?.dirty) ask('Scartare le modifiche alla scheda prima di cambiare selezione?', 'Scarta e continua', open);
+        else open();
     }
 
     function renderEditor() {
+        const details = node('section', undefined, 'npc-editor-panel');
         const draft = editor;
         const form = node('form', undefined, 'utility-form');
         const fields = node('div', undefined, 'utility-grid');
@@ -416,12 +427,13 @@ export function mountNpcPanel(root, proposal) {
         if (draft.review) actions.append(action('Rileggi il registro', rereadDraft, busy));
         form.append(fields, actions);
         for (const control of fields.querySelectorAll('input, select, textarea')) control.disabled = busy;
-        body.append(node('h2', draft.id ? 'Scheda PNG' : 'Nuovo PNG'), form);
+        details.append(node('h2', draft.id ? 'Scheda PNG' : 'Nuovo PNG'), form);
         if (draft.latest !== undefined) {
             const comparison = draft.latest ? Object.entries(labels).filter(([key]) => draft.latest[key])
                 .map(([key, title]) => title + ' — ' + draft.latest[key]).join('\n') : 'Il PNG non è più presente.';
-            body.append(node('p', 'Versione corrente nel registro', 'npc-compare-label'), node('p', comparison, 'npc-compare'));
+            details.append(node('p', 'Versione corrente nel registro', 'npc-compare-label'), node('p', comparison, 'npc-compare'));
         }
+        return details;
     }
 
     function render() {
@@ -432,8 +444,11 @@ export function mountNpcPanel(root, proposal) {
         updateStatus();
         if (phase === 'error') body.append(action('Riprova la lettura', refresh));
         if (phase !== 'ready') return;
-        if (editor) renderEditor();
-        else renderList();
+        if (editor) {
+            const layout = node('div', undefined, 'npc-split');
+            layout.append(renderList(), renderEditor());
+            body.append(layout);
+        } else body.append(renderList());
         if (confirmAction) {
             const confirmation = confirmAction;
             const panel = node('section', undefined, 'npc-confirm');

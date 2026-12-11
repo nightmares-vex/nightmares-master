@@ -540,3 +540,18 @@ main { padding: 14px clamp(14px, 2.4vw, 36px) 32px; }
     .home-session > button { justify-self: start; grid-column: 1 / -1; }
     .home-clock { font-size: 17px; }
 }
+
+/* Registro PNG: elenco e scheda condividono la vista solo quando c’è spazio. */
+.utility-tool.npc-panel { max-width: none; }
+.npc-list-panel,.npc-editor-panel,.npc-split { display: grid; min-width: 0; gap: 12px; align-content: start; }
+.npc-results li > * { min-width: 0; }
+.npc-results button[aria-current] { border-color: var(--accent); color: var(--accent); }
+.npc-list-panel .npc-new { justify-self: start; }
+.npc-editor-panel .utility-grid > * { min-width: 0; }
+@media (min-width: 1000px) {
+    .npc-split { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+    .npc-split .npc-results li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}
+@media (max-width: 999px) {
+    .npc-split .npc-list-panel { display: none; }
+}
