@@ -1,0 +1,2 @@
+PASS | Concorrenza calendariale: due scritture sulla stessa revisione producono un conflitto
+{"PASS":1,"FAIL":0}

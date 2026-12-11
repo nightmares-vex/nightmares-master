@@ -1,0 +1,26 @@
+{
+  "commit": "f5abe5bcdc6cda8f716a276728c3442debca6737",
+  "tree": "0194fa5fe6a2a49a8c82b4b4400d10af2486c933",
+  "official": false,
+  "command": [
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+    "-B",
+    "ci/rules/test_assisted_ritual_ui.py",
+    "--chrome",
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\browsers\\chromium-1255\\chrome-win64\\chrome.exe",
+    "--screens",
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runs\\diagnostic-assisted-01\\screens"
+  ],
+  "exit_code_wrapper": 1,
+  "exit_code_child": null,
+  "wrapper_error_after_child": true,
+  "log_start_utc": "2026-12-11T22:59:44.744962+00:00",
+  "log_last_write_utc": "2026-12-11T23:01:12.849586+00:00",
+  "log_span_seconds_approx": 88.105,
+  "observed_from_log": {
+    "expected": 5,
+    "observed_pass": 5,
+    "failed": 0,
+    "not_executed": 0
+  }
+}

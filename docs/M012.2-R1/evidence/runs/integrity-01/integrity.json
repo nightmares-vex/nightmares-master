@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "job": "integrity",
+  "counts": {},
+  "details": {
+    "required_jobs": [
+      "audit",
+      "firebase",
+      "integrity",
+      "javascript",
+      "playwright",
+      "python"
+    ],
+    "reviewed_new_files": 483,
+    "loopback_fixtures": true
+  }
+}

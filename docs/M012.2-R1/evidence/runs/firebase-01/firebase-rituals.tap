@@ -1,0 +1,138 @@
+i  emulators: Starting emulators: database
+i  emulators: Detected demo project ID "demo-nightmares-b06d2", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail.
+i  database: Database Emulator logging to database-debug.log
+i  Running script: node --test --test-reporter=tap test-ritual-rules.mjs
+TAP version 13
+# Subtest: projection preserves every 0.7.0 rules branch exactly
+ok 1 - projection preserves every 0.7.0 rules branch exactly
+  ---
+  duration_ms: 706.3522
+  type: 'test'
+  ...
+# [2026-12-11T22:53:23.105Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:23.197Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:23.300Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# Subtest: only the authorized Master can create a ritual, including a solitary one
+ok 2 - only the authorized Master can create a ritual, including a solitary one
+  ---
+  duration_ms: 374.137
+  type: 'test'
+  ...
+# [2026-12-11T22:53:23.472Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:23.518Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:23.561Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:23.594Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:23.643Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:23.686Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:23.731Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:23.781Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:23.828Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# Subtest: rules reject a fourth or repeated participant, mismatched totals, fractional shares and forged UID
+ok 3 - rules reject a fourth or repeated participant, mismatched totals, fractional shares and forged UID
+  ---
+  duration_ms: 484.3195
+  type: 'test'
+  ...
+# Subtest: players read only own seat and necessary fields, with Master content and parents denied
+ok 4 - players read only own seat and necessary fields, with Master content and parents denied
+  ---
+  duration_ms: 547.7412
+  type: 'test'
+  ...
+# [2026-12-11T22:53:24.565Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/assistant1/acceptedRevision failed: permission_denied 
+# [2026-12-11T22:53:24.611Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/assistant1/acceptedRevision failed: permission_denied 
+# [2026-12-11T22:53:24.658Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/assistant1/acceptedRevision failed: permission_denied 
+# [2026-12-11T22:53:24.750Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/assistant1/acceptedRevision failed: permission_denied 
+# [2026-12-11T22:53:24.800Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/assistant1/acceptedRevision failed: permission_denied 
+# [2026-12-11T22:53:24.844Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/assistant1/share failed: permission_denied 
+# [2026-12-11T22:53:24.890Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/phase failed: permission_denied 
+# [2026-12-11T22:53:24.936Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/phase failed: permission_denied 
+# Subtest: acceptance is confined to the bound PG, excludes attendees outside the ritual and resists replay
+ok 5 - acceptance is confined to the bound PG, excludes attendees outside the ritual and resists replay
+  ---
+  duration_ms: 512.211
+  type: 'test'
+  ...
+# [2026-12-11T22:53:25.230Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:25.307Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/assistant1/acceptedRevision failed: permission_denied 
+# Subtest: editing the shares clears confirmations, with stale writes denied after reconnection
+ok 6 - editing the shares clears confirmations, with stale writes denied after reconnection
+  ---
+  duration_ms: 402.9743
+  type: 'test'
+  ...
+# [2026-12-11T22:53:25.463Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:25.510Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:25.601Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/celebrant/acceptedRevision failed: permission_denied 
+# [2026-12-11T22:53:25.648Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:25.694Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# Subtest: cancellation is terminal and resolution requires all confirmations and preparation
+ok 7 - cancellation is terminal and resolution requires all confirmations and preparation
+  ---
+  duration_ms: 355.1295
+  type: 'test'
+  ...
+# [2026-12-11T22:53:25.913Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:25.962Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:26.051Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:26.099Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/phase failed: permission_denied 
+# Subtest: resolution freezes the agreed terms and cannot resolve again or be cancelled
+ok 8 - resolution freezes the agreed terms and cannot resolve again or be cancelled
+  ---
+  duration_ms: 404.2878
+  type: 'test'
+  ...
+# [2026-12-11T22:53:26.190Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:26.282Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# [2026-12-11T22:53:26.526Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# [2026-12-11T22:53:26.609Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38 failed: permission_denied 
+# Subtest: a session must already be active, match the ritual and remain active in the post-write state
+ok 9 - a session must already be active, match the ritual and remain active in the post-write state
+  ---
+  duration_ms: 556.6242
+  type: 'test'
+  ...
+# [2026-12-11T22:53:26.811Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/assistant1/acceptedRevision failed: permission_denied 
+# Subtest: binding changes deny stale Players, and the incoming owner cannot read an old allocation
+ok 10 - binding changes deny stale Players, and the incoming owner cannot read an old allocation
+  ---
+  duration_ms: 247.4052
+  type: 'test'
+  ...
+# Subtest: a new connection recovers the resolved allocation outside session, with preparation flags only for the celebrant
+ok 11 - a new connection recovers the resolved allocation outside session, with preparation flags only for the celebrant
+  ---
+  duration_ms: 542.0475
+  type: 'test'
+  ...
+# [2026-12-11T22:53:27.772Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/celebrant/receipt failed: permission_denied 
+# [2026-12-11T22:53:27.819Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/assistant1/receipt failed: permission_denied 
+# [2026-12-11T22:53:27.850Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/celebrant/receipt failed: permission_denied 
+# [2026-12-11T22:53:27.881Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/assistant1/receipt failed: permission_denied 
+# [2026-12-11T22:53:27.927Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/celebrant/receipt failed: permission_denied 
+# [2026-12-11T22:53:27.974Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/assistant1/receipt failed: permission_denied 
+# [2026-12-11T22:53:28.020Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/celebrant/receipt failed: permission_denied 
+# [2026-12-11T22:53:28.067Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/assistant1/receipt failed: permission_denied 
+# [2026-12-11T22:53:28.114Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/celebrant/receipt failed: permission_denied 
+# [2026-12-11T22:53:28.160Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/714acb9546414ab8828a8ff63ac80f38/participants/assistant1/receipt failed: permission_denied 
+# Subtest: application receipts are closed to every actor until atomic persistence is qualified
+ok 12 - application receipts are closed to every actor until atomic persistence is qualified
+  ---
+  duration_ms: 714.4651
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6214.6912
++  Script exited successfully (code 0)
+i  emulators: Shutting down emulators.
+i  database: Stopping Database Emulator
+!  Database Emulator has exited upon receiving signal: SIGINT
+i  hub: Stopping emulator hub
+i  logging: Stopping Logging Emulator

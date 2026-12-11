@@ -1,0 +1,56 @@
+PASS | desktop-crud-session-search-and-drafts
+PASS | generator-prefill-and-p0-availability
+PASS | backup-validation-cancel-revocation-and-restore
+Traceback (most recent call last):
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r1\nightmares-master-secure\ci\rules\test_npc_ui.py", line 487, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r1\nightmares-master-secure\ci\rules\test_npc_ui.py", line 480, in main
+    run()
+    ~~~^^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r1\nightmares-master-secure\ci\rules\test_npc_ui.py", line 474, in <lambda>
+    'two-context-conflicts-and-stable-identifiers': lambda: check_concurrency(browser, base),
+                                                            ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r1\nightmares-master-secure\ci\rules\test_npc_ui.py", line 322, in check_concurrency
+    expect(second.get_by_text('Revisione artificiale 2', exact=False)).to_be_visible()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r1\qualification\runtime\python\site-packages\playwright\sync_api\_generated.py", line 14844, in to_be_visible
+    self._sync(
+    ~~~~~~~~~~^
+        self._impl_obj.to_be_visible(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            timeout=to_milliseconds(timeout), visible=visible
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        )
+        ^
+    )
+    ^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r1\qualification\runtime\python\site-packages\playwright\_impl\_sync_base.py", line 124, in _sync
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r1\qualification\runtime\python\site-packages\playwright\_impl\assertions.py", line 869, in to_be_visible
+    await self._expect_impl(
+    ...<5 lines>...
+    )
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r1\qualification\runtime\python\site-packages\playwright\_impl\assertions.py", line 122, in _expect_impl
+    _record_soft_or_raise(
+    ~~~~~~~~~~~~~~~~~~~~~^
+        AssertionError(
+        ^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        self._is_soft,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r1\qualification\runtime\python\site-packages\playwright\_impl\_assertions.py", line 50, in _record_soft_or_raise
+    raise error
+AssertionError: Locator expected to be visible
+Actual value: None
+Error: strict mode violation: locator("#utility-page").get_by_text("Revisione artificiale 2") resolved to 2 elements:
+    1) <button type="button" aria-current="true">Revisione artificiale 2</button> aka get_by_role("button", name="Revisione artificiale")
+    2) <p class="npc-compare">Nome e cognome — Revisione artificiale 2</p> aka get_by_text("Nome e cognome — Revisione")
+ 
+Call log:
+  - Expect "to_be_visible" locator("#utility-page").get_by_text("Revisione artificiale 2") with timeout 5000ms
+  - waiting for locator("#utility-page").get_by_text("Revisione artificiale 2")
+

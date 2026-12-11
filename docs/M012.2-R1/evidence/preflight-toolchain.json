@@ -1,0 +1,18 @@
+{
+  "windowsIdentity": "link_desktop\\vex-dev",
+  "git": "git version 2.56.1.windows.1",
+  "os": "Microsoft Windows NT 10.0.19044.0",
+  "archivesSha256": {
+    "pyyaml-6.0.3-cp314-cp314-win_amd64.whl.zip": "4a2e8cebe2ff6ab7d1050ecd59c25d4c8bd7e6f400f5f82b96557ac0abafd0ac",
+    "playwright-1.65.2-py3-none-win_amd64.whl.zip": "d0aec9e1c97b6f497f3d9f2ad6e1b7f299968e61239d71f100298b0690f3c776",
+    "python-3.14.10-embed-amd64.zip": "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159",
+    "node-v24.22.3-win-x64.zip": "e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f",
+    "greenlet-3.5.6-cp314-cp314-win_amd64.whl.zip": "f8f0bd690e1a41294ac87905e8121c81a3761ec2583c768f13467428606c8c7a"
+  },
+  "browserSha256": "9B5B0B9D91B08BC432F53DDF9946AAEC7AB100B3F887819656C2EE63CDE1757E",
+  "browserPreviousLabSha256": "9B5B0B9D91B08BC432F53DDF9946AAEC7AB100B3F887819656C2EE63CDE1757E",
+  "nodeAuthenticode": "Valid",
+  "pythonAuthenticode": "Valid",
+  "browserAuthenticode": "NotSigned",
+  "emulatorSha256": "B70D99344CAF17C98B6F910FA8F6EDF32A7C016CB1035E8915F70D38901EB97F"
+}

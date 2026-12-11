@@ -1,0 +1,26 @@
+{
+  "commit": "f5abe5bcdc6cda8f716a276728c3442debca6737",
+  "tree": "0194fa5fe6a2a49a8c82b4b4400d10af2486c933",
+  "official": false,
+  "command": [
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+    "-B",
+    "ci/rules/test_npc_ui.py",
+    "--chrome",
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\browsers\\chromium-1255\\chrome-win64\\chrome.exe",
+    "--screens",
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runs\\diagnostic-npcs-01\\screens"
+  ],
+  "exit_code_wrapper": 1,
+  "exit_code_child": null,
+  "wrapper_error_after_child": true,
+  "log_start_utc": "2026-12-11T22:59:44.623358+00:00",
+  "log_last_write_utc": "2026-12-11T22:59:53.345850+00:00",
+  "log_span_seconds_approx": 8.722,
+  "observed_from_log": {
+    "expected": 7,
+    "observed_pass": 3,
+    "failed": 1,
+    "not_executed": 3
+  }
+}

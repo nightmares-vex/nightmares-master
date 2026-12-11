@@ -1,0 +1,36 @@
+{
+  "integrity": {
+    "result": "success",
+    "outputs": {
+      "result": "{\"status\":\"PASS\",\"counts\":{}}"
+    }
+  },
+  "javascript": {
+    "result": "success",
+    "outputs": {
+      "result": "{\"status\":\"PASS\",\"counts\":{\"javascript\":165,\"javascript_calendar\":8,\"javascript_combat\":11,\"javascript_world\":15,\"travel_engine\":11,\"utility_engine\":33,\"npc_domain\":17,\"ritual_domain\":12}}"
+    }
+  },
+  "python": {
+    "result": "success",
+    "outputs": {
+      "result": "{\"status\":\"PASS\",\"counts\":{\"python\":12}}"
+    }
+  },
+  "firebase": {
+    "result": "success",
+    "outputs": {
+      "result": "{\"status\":\"PASS\",\"counts\":{\"firebase\":71,\"firebase_b06d3\":5,\"firebase_invite_ack\":1,\"firebase_calendar\":6,\"firebase_combat\":11,\"firebase_world\":6,\"firebase_npcs\":15,\"firebase_rituals\":12,\"firebase_assisted_rituals\":7}}"
+    }
+  },
+  "playwright": {
+    "result": "failure",
+    "outputs": {}
+  },
+  "audit": {
+    "result": "success",
+    "outputs": {
+      "result": "{\"status\":\"PASS\",\"counts\":{}}"
+    }
+  }
+}

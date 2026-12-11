@@ -1,0 +1,13 @@
+{
+  "categories": [
+    "credential_like_literal",
+    "credential_environment_assignment",
+    "windows_private_store",
+    "operational_uid",
+    "operational_project"
+  ],
+  "files_scanned": 128,
+  "redactions_by_path": {},
+  "screenshots_excluded_from_evidence": 35,
+  "previous_dossier_duplicates_included": false
+}

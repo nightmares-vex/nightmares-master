@@ -1,0 +1,112 @@
+i  emulators: Starting emulators: database
+i  emulators: Detected demo project ID "demo-nightmares-b06d2", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail.
+i  database: Database Emulator logging to database-debug.log
+i  Running script: node --test --test-reporter=tap test-combat-rules.mjs
+TAP version 13
+# Subtest: Master pubblica una revisione atomica
+ok 1 - Master pubblica una revisione atomica
+  ---
+  duration_ms: 747.5599
+  type: 'test'
+  ...
+# Subtest: Player legge esclusivamente la propria proiezione
+ok 2 - Player legge esclusivamente la propria proiezione
+  ---
+  duration_ms: 273.0575
+  type: 'test'
+  ...
+# Subtest: Anonimi e utenti non associati ricevono rifiuto
+ok 3 - Anonimi e utenti non associati ricevono rifiuto
+  ---
+  duration_ms: 184.3305
+  type: 'test'
+  ...
+# Subtest: Revoca e archiviazione negano la lettura del dato precedentemente pubblicato
+ok 4 - Revoca e archiviazione negano la lettura del dato precedentemente pubblicato
+  ---
+  duration_ms: 280.7684
+  type: 'test'
+  ...
+# [2026-12-11T22:52:52.341Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1 failed: permission_denied 
+# [2026-12-11T22:52:52.386Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1/views/a/round failed: permission_denied 
+# Subtest: Un Player non pubblica o conclude lo scontro
+ok 5 - Un Player non pubblica o conclude lo scontro
+  ---
+  duration_ms: 170.6148
+  type: 'test'
+  ...
+# [2026-12-11T22:52:52.525Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1 failed: permission_denied 
+# [2026-12-11T22:52:52.556Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1 failed: permission_denied 
+# [2026-12-11T22:52:52.603Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1 failed: permission_denied 
+# [2026-12-11T22:52:52.649Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1 failed: permission_denied 
+# Subtest: Rifiuto di revisioni obsolete, tipi errati e campi privati
+ok 6 - Rifiuto di revisioni obsolete, tipi errati e campi privati
+  ---
+  duration_ms: 262.7537
+  type: 'test'
+  ...
+# Subtest: Conclusione rimuove tutte le viste senza rimuovere i dati permanenti
+ok 7 - Conclusione rimuove tutte le viste senza rimuovere i dati permanenti
+  ---
+  duration_ms: 216.655
+  type: 'test'
+  ...
+# [2026-12-11T22:52:53.205Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1/answers/a failed: permission_denied 
+# [2026-12-11T22:52:53.253Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1/answers/b failed: permission_denied 
+# [2026-12-11T22:52:53.300Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1/requests/a/id failed: permission_denied 
+# [2026-12-11T22:52:53.424Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1/answers/a failed: permission_denied 
+# [2026-12-11T22:52:53.474Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1/answers/a failed: permission_denied 
+# Subtest: Richiesta e iniziativa strettamente individuali durante la preparazione
+ok 8 - Richiesta e iniziativa strettamente individuali durante la preparazione
+  ---
+  duration_ms: 608.4938
+  type: 'test'
+  ...
+# [2026-12-11T22:52:53.626Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1/answers/a failed: permission_denied 
+# [2026-12-11T22:52:53.673Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1/answers/a failed: permission_denied 
+# [2026-12-11T22:52:53.719Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1/answers/a failed: permission_denied 
+# [2026-12-11T22:52:53.751Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1/answers/a failed: permission_denied 
+# [2026-12-11T22:52:53.796Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1/answers/a failed: permission_denied 
+# [2026-12-11T22:52:53.843Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1/answers/a failed: permission_denied 
+# [2026-12-11T22:52:53.897Z]  @firebase/database: FIREBASE WARNING: update at /combat/v1 failed: permission_denied 
+# [2026-12-11T22:52:53.997Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1/answers/a failed: permission_denied 
+# Subtest: Valori e identificatori obsoleti, estranei o non numerici sono respinti
+ok 9 - Valori e identificatori obsoleti, estranei o non numerici sono respinti
+  ---
+  duration_ms: 569.7607
+  type: 'test'
+  ...
+# [2026-12-11T22:52:54.261Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1/answers/a failed: permission_denied 
+# [2026-12-11T22:52:54.415Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1/answers/a failed: permission_denied 
+# [2026-12-11T22:52:54.556Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1/answers/a failed: permission_denied 
+# Subtest: Revoca, assenza o chiusura della sessione invalidano la richiesta
+ok 10 - Revoca, assenza o chiusura della sessione invalidano la richiesta
+  ---
+  duration_ms: 511.9368
+  type: 'test'
+  ...
+# [2026-12-11T22:52:54.774Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1/answers/a failed: permission_denied 
+# [2026-12-11T22:52:54.866Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1 failed: permission_denied 
+# [2026-12-11T22:52:54.897Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1 failed: permission_denied 
+# [2026-12-11T22:52:55.067Z]  @firebase/database: FIREBASE WARNING: set at /combat/v1/answers/a failed: permission_denied 
+# Subtest: Annullamento e avvio chiudono la richiesta; il token turno resta privato
+ok 11 - Annullamento e avvio chiudono la richiesta; il token turno resta privato
+  ---
+  duration_ms: 510.8401
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4676.2755
++  Script exited successfully (code 0)
+i  emulators: Shutting down emulators.
+i  database: Stopping Database Emulator
+!  Database Emulator has exited upon receiving signal: SIGINT
+i  hub: Stopping emulator hub
+i  logging: Stopping Logging Emulator

@@ -1,0 +1,388 @@
+{
+  "manifest": {
+    "baseline": "e1dba17d2ad6f0be0653c6723e756bae663ea20c",
+    "build": "06D2",
+    "runtimes": {
+      "node": "24.22.3",
+      "python": "3.14.10",
+      "java": "21",
+      "playwright": "1.65.2"
+    },
+    "master": "alpha-020-b06d2-rc",
+    "player": "player-020-b06d2-lab",
+    "tools": "build06d2-tools",
+    "legacy_master": [
+      "alpha-020-b06b-rc",
+      "alpha-020-b06c-rc",
+      "alpha-020-b06d1-rc"
+    ],
+    "legacy_player": "player-020-b06d1-lab",
+    "javascript_files": [
+      "test_environment.mjs",
+      "test_backup.mjs",
+      "test_bindings.mjs",
+      "test_messages.mjs",
+      "test_sessions.mjs"
+    ],
+    "expected": {
+      "javascript": 165,
+      "python": 12,
+      "firebase": 71,
+      "browser_packaged": 9,
+      "browser_extended": 22,
+      "browser_migration": 1,
+      "firebase_b06d3": 5,
+      "browser_b06d3": 7,
+      "firebase_invite_ack": 1,
+      "browser_ux_0052": 11,
+      "browser_ux_009": 5,
+      "javascript_calendar": 8,
+      "firebase_calendar": 6,
+      "browser_calendar": 5,
+      "browser_calendar_wheel": 6,
+      "browser_calendar_deployment": 4,
+      "javascript_combat": 11,
+      "firebase_combat": 11,
+      "browser_combat": 6,
+      "browser_combat_ergonomics": 4,
+      "browser_combat_invitation": 4,
+      "javascript_world": 15,
+      "firebase_world": 6,
+      "browser_world": 5,
+      "travel_engine": 11,
+      "travel_ui": 3,
+      "utility_engine": 33,
+      "utility_ui": 7,
+      "npc_domain": 17,
+      "firebase_npcs": 15,
+      "npc_ui": 7,
+      "ritual_domain": 12,
+      "firebase_rituals": 12,
+      "firebase_assisted_rituals": 7,
+      "browser_assisted_rituals": 5
+    },
+    "required_jobs": {
+      "integrity": [],
+      "javascript": [
+        "javascript",
+        "javascript_calendar",
+        "javascript_combat",
+        "javascript_world",
+        "travel_engine",
+        "utility_engine",
+        "npc_domain",
+        "ritual_domain"
+      ],
+      "python": [
+        "python"
+      ],
+      "firebase": [
+        "firebase",
+        "firebase_b06d3",
+        "firebase_invite_ack",
+        "firebase_calendar",
+        "firebase_combat",
+        "firebase_world",
+        "firebase_npcs",
+        "firebase_rituals",
+        "firebase_assisted_rituals"
+      ],
+      "playwright": [
+        "browser_packaged",
+        "browser_extended",
+        "browser_migration",
+        "browser_b06d3",
+        "browser_ux_0052",
+        "browser_ux_009",
+        "browser_calendar",
+        "browser_calendar_wheel",
+        "browser_calendar_deployment",
+        "browser_combat",
+        "browser_combat_ergonomics",
+        "browser_combat_invitation",
+        "browser_world",
+        "travel_ui",
+        "utility_ui",
+        "npc_ui",
+        "browser_assisted_rituals"
+      ],
+      "audit": []
+    }
+  },
+  "official_browser": {
+    "browser_packaged": {
+      "expected": 9,
+      "observed_pass": 9,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "not_executed": 0,
+      "runner_logs": [
+        "test_browser.log",
+        "test_session_browser.log"
+      ]
+    },
+    "browser_extended": {
+      "expected": 22,
+      "observed_pass": 22,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "not_executed": 0,
+      "runner_logs": [
+        "playwright-preview.txt"
+      ]
+    },
+    "browser_migration": {
+      "expected": 1,
+      "observed_pass": 1,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "not_executed": 0,
+      "runner_logs": [
+        "playwright-preview-migration.txt"
+      ]
+    },
+    "browser_b06d3": {
+      "expected": 7,
+      "observed_pass": 7,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "not_executed": 0,
+      "runner_logs": [
+        "playwright-player-b06d3.log"
+      ]
+    },
+    "browser_ux_0052": {
+      "expected": 11,
+      "observed_pass": 11,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "not_executed": 0,
+      "runner_logs": [
+        "playwright-ux-0052.log"
+      ]
+    },
+    "browser_ux_009": {
+      "expected": 5,
+      "observed_pass": 5,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "not_executed": 0,
+      "runner_logs": [
+        "playwright-ux-009.log"
+      ]
+    },
+    "browser_calendar": {
+      "expected": 5,
+      "observed_pass": 5,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "not_executed": 0,
+      "runner_logs": [
+        "playwright-calendar.log"
+      ]
+    },
+    "browser_calendar_wheel": {
+      "expected": 6,
+      "observed_pass": 6,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "not_executed": 0,
+      "runner_logs": [
+        "playwright-calendar-wheel.log"
+      ]
+    },
+    "browser_calendar_deployment": {
+      "expected": 4,
+      "observed_pass": 4,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "not_executed": 0,
+      "runner_logs": [
+        "playwright-calendar-deployment.log"
+      ]
+    },
+    "browser_combat": {
+      "expected": 6,
+      "observed_pass": 6,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "not_executed": 0,
+      "runner_logs": [
+        "playwright-combat.log"
+      ]
+    },
+    "browser_combat_ergonomics": {
+      "expected": 4,
+      "observed_pass": 4,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "not_executed": 0,
+      "runner_logs": [
+        "playwright-combat-ergonomics.log"
+      ]
+    },
+    "browser_combat_invitation": {
+      "expected": 4,
+      "observed_pass": 4,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "not_executed": 0,
+      "runner_logs": [
+        "playwright-combat-invitation.log"
+      ]
+    },
+    "browser_world": {
+      "expected": 5,
+      "observed_pass": 0,
+      "failed": 1,
+      "blocked": 0,
+      "skipped": 0,
+      "not_executed": 4,
+      "runner_logs": [
+        "playwright-world.log"
+      ]
+    },
+    "travel_ui": {
+      "expected": 3,
+      "observed_pass": 0,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "not_executed": 3,
+      "runner_logs": [
+        "playwright-travel.log"
+      ]
+    },
+    "utility_ui": {
+      "expected": 7,
+      "observed_pass": 0,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "not_executed": 7,
+      "runner_logs": [
+        "playwright-utility.log"
+      ]
+    },
+    "npc_ui": {
+      "expected": 7,
+      "observed_pass": 0,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "not_executed": 7,
+      "runner_logs": [
+        "playwright-npcs.log"
+      ]
+    },
+    "browser_assisted_rituals": {
+      "expected": 5,
+      "observed_pass": 0,
+      "failed": 0,
+      "blocked": 0,
+      "skipped": 0,
+      "not_executed": 5,
+      "runner_logs": [
+        "playwright-assisted-rituals.log"
+      ]
+    }
+  },
+  "direct_diagnostics": {
+    "travel": {
+      "expected": 3,
+      "observed_pass": 3,
+      "failed": 0,
+      "not_executed": 0
+    },
+    "utility": {
+      "expected": 7,
+      "observed_pass": 7,
+      "failed": 0,
+      "not_executed": 0
+    },
+    "npcs": {
+      "expected": 7,
+      "observed_pass": 3,
+      "failed": 1,
+      "not_executed": 3
+    },
+    "assisted": {
+      "expected": 5,
+      "observed_pass": 5,
+      "failed": 0,
+      "not_executed": 0
+    }
+  },
+  "official_gate": {
+    "status": "FAIL",
+    "expected": 529,
+    "jobs": {
+      "integrity": {
+        "conclusion": "success",
+        "validated_counts": {}
+      },
+      "javascript": {
+        "conclusion": "success",
+        "validated_counts": {
+          "javascript": 165,
+          "javascript_calendar": 8,
+          "javascript_combat": 11,
+          "javascript_world": 15,
+          "travel_engine": 11,
+          "utility_engine": 33,
+          "npc_domain": 17,
+          "ritual_domain": 12
+        }
+      },
+      "python": {
+        "conclusion": "success",
+        "validated_counts": {
+          "python": 12
+        }
+      },
+      "firebase": {
+        "conclusion": "success",
+        "validated_counts": {
+          "firebase": 71,
+          "firebase_b06d3": 5,
+          "firebase_invite_ack": 1,
+          "firebase_calendar": 6,
+          "firebase_combat": 11,
+          "firebase_world": 6,
+          "firebase_npcs": 15,
+          "firebase_rituals": 12,
+          "firebase_assisted_rituals": 7
+        }
+      },
+      "playwright": {
+        "conclusion": "failure",
+        "validated_counts": {}
+      },
+      "audit": {
+        "conclusion": "success",
+        "validated_counts": {}
+      }
+    },
+    "errors": [
+      "playwright: failure, missing or invalid evidence"
+    ]
+  },
+  "functional_gate_validated": 418,
+  "functional_pass_observed_in_official_runs": 502,
+  "functional_failed": 1,
+  "functional_blocked": 0,
+  "functional_skipped": 0,
+  "functional_not_executed": 26
+}

@@ -1,0 +1,9 @@
+{
+  "test": "Concorrenza calendariale",
+  "commit": "f5abe5bcdc6cda8f716a276728c3442debca6737",
+  "tree": "0194fa5fe6a2a49a8c82b4b4400d10af2486c933",
+  "path": "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\supplemental-snapshot\\docs\\M012.2\\evidence\\tools\\master-ui.mjs",
+  "guard": "file:///C:/Users/Vex-Dev/.codex/worktrees/mission-012.2-r1/nightmares-master-secure/ci/loopback-only.mjs",
+  "exitCode": 0,
+  "elapsedSeconds": 3.872
+}

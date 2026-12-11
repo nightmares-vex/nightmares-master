@@ -1,0 +1,18 @@
+{
+  "checks": [
+    {
+      "name": "Concorrenza calendariale: due scritture sulla stessa revisione producono un conflitto",
+      "status": "PASS"
+    }
+  ],
+  "screenshots": [],
+  "fonts": [],
+  "externalRequests": [],
+  "pageErrors": [],
+  "chrome": "159.0.8154.6",
+  "playwright": "1.65.1",
+  "total": {
+    "PASS": 1,
+    "FAIL": 0
+  }
+}

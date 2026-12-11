@@ -1,0 +1,208 @@
+TAP version 13
+# Subtest: GEN-001 · human: availability and distinct names for every fixed sex and age
+ok 1 - GEN-001 · human: availability and distinct names for every fixed sex and age
+  ---
+  duration_ms: 3.5288
+  type: 'test'
+  ...
+# Subtest: GEN-001 · elf: availability and distinct names for every fixed sex and age
+ok 2 - GEN-001 · elf: availability and distinct names for every fixed sex and age
+  ---
+  duration_ms: 0.648
+  type: 'test'
+  ...
+# Subtest: GEN-001 · halfElf: availability and distinct names for every fixed sex and age
+ok 3 - GEN-001 · halfElf: availability and distinct names for every fixed sex and age
+  ---
+  duration_ms: 0.4535
+  type: 'test'
+  ...
+# Subtest: GEN-001 · dwarf: availability and distinct names for every fixed sex and age
+ok 4 - GEN-001 · dwarf: availability and distinct names for every fixed sex and age
+  ---
+  duration_ms: 0.4339
+  type: 'test'
+  ...
+# Subtest: GEN-001 · gnome: availability and distinct names for every fixed sex and age
+ok 5 - GEN-001 · gnome: availability and distinct names for every fixed sex and age
+  ---
+  duration_ms: 0.4499
+  type: 'test'
+  ...
+# Subtest: GEN-001 · halfling: availability and distinct names for every fixed sex and age
+ok 6 - GEN-001 · halfling: availability and distinct names for every fixed sex and age
+  ---
+  duration_ms: 0.4246
+  type: 'test'
+  ...
+# Subtest: GEN-001 · halfOrc: availability and distinct names for every fixed sex and age
+ok 7 - GEN-001 · halfOrc: availability and distinct names for every fixed sex and age
+  ---
+  duration_ms: 0.6389
+  type: 'test'
+  ...
+# Subtest: GEN-001 · random sex and age draw from the allowed pools
+ok 8 - GEN-001 · random sex and age draw from the allowed pools
+  ---
+  duration_ms: 0.3893
+  type: 'test'
+  ...
+# Subtest: GEN-001 · surnames come from the selected race and are separately reusable
+ok 9 - GEN-001 · surnames come from the selected race and are separately reusable
+  ---
+  duration_ms: 0.4557
+  type: 'test'
+  ...
+# Subtest: GEN-001 · invalid and missing filters are rejected before random draws
+ok 10 - GEN-001 · invalid and missing filters are rejected before random draws
+  ---
+  duration_ms: 0.581
+  type: 'test'
+  ...
+# Subtest: GEN-001 · deterministic calls are repeatable and do not consume the dataset
+ok 11 - GEN-001 · deterministic calls are repeatable and do not consume the dataset
+  ---
+  duration_ms: 0.4691
+  type: 'test'
+  ...
+# Subtest: CALC-001 · caso di riferimento: 19 PF, 9 danni, ordinario
+ok 12 - CALC-001 · caso di riferimento: 19 PF, 9 danni, ordinario
+  ---
+  duration_ms: 0.3345
+  type: 'test'
+  ...
+# Subtest: CALC-001 · caso di riferimento: 19 PF, 10 danni, ordinario
+ok 13 - CALC-001 · caso di riferimento: 19 PF, 10 danni, ordinario
+  ---
+  duration_ms: 0.6271
+  type: 'test'
+  ...
+# Subtest: CALC-001 · caso di riferimento: 47 PF, 23 danni, ordinario
+ok 14 - CALC-001 · caso di riferimento: 47 PF, 23 danni, ordinario
+  ---
+  duration_ms: 0.0941
+  type: 'test'
+  ...
+# Subtest: CALC-001 · caso di riferimento: 47 PF, 24 danni, ordinario
+ok 15 - CALC-001 · caso di riferimento: 47 PF, 24 danni, ordinario
+  ---
+  duration_ms: 0.1035
+  type: 'test'
+  ...
+# Subtest: CALC-001 · caso di riferimento: 40 PF, 14 danni, critical
+ok 16 - CALC-001 · caso di riferimento: 40 PF, 14 danni, critical
+  ---
+  duration_ms: 0.0688
+  type: 'test'
+  ...
+# Subtest: CALC-001 · caso di riferimento: 40 PF, 22 danni, ordinario
+ok 17 - CALC-001 · caso di riferimento: 40 PF, 22 danni, ordinario
+  ---
+  duration_ms: 0.0568
+  type: 'test'
+  ...
+# Subtest: CALC-001 · caso di riferimento: 40 PF, 22 danni, critical
+ok 18 - CALC-001 · caso di riferimento: 40 PF, 22 danni, critical
+  ---
+  duration_ms: 0.1232
+  type: 'test'
+  ...
+# Subtest: CALC-001 · caso di riferimento: 40 PF, 22 danni, nonlethal
+ok 19 - CALC-001 · caso di riferimento: 40 PF, 22 danni, nonlethal
+  ---
+  duration_ms: 0.0764
+  type: 'test'
+  ...
+# Subtest: CALC-001 · critical immunity removes the critical trigger and the bonus only
+ok 20 - CALC-001 · critical immunity removes the critical trigger and the bonus only
+  ---
+  duration_ms: 0.1437
+  type: 'test'
+  ...
+# Subtest: CALC-001 · nonlethal damage overrides both ordinary triggers
+ok 21 - CALC-001 · nonlethal damage overrides both ordinary triggers
+  ---
+  duration_ms: 0.1374
+  type: 'test'
+  ...
+# Subtest: CALC-001 · explicit risk can require a save for nonlethal or zero damage
+ok 22 - CALC-001 · explicit risk can require a save for nonlethal or zero damage
+  ---
+  duration_ms: 0.1408
+  type: 'test'
+  ...
+# Subtest: CALC-001 · a confirmed critical requires effective lethal damage
+ok 23 - CALC-001 · a confirmed critical requires effective lethal damage
+  ---
+  duration_ms: 0.0893
+  type: 'test'
+  ...
+# Subtest: CALC-001 · multiple criteria add the critical/threshold bonus only once
+ok 24 - CALC-001 · multiple criteria add the critical/threshold bonus only once
+  ---
+  duration_ms: 0.0865
+  type: 'test'
+  ...
+# Subtest: CALC-001 · melee: base CD -1 without artificial limits or rounding
+ok 25 - CALC-001 · melee: base CD -1 without artificial limits or rounding
+  ---
+  duration_ms: 0.0783
+  type: 'test'
+  ...
+# Subtest: CALC-001 · ranged: base CD 12 without artificial limits or rounding
+ok 26 - CALC-001 · ranged: base CD 12 without artificial limits or rounding
+  ---
+  duration_ms: 0.0888
+  type: 'test'
+  ...
+# Subtest: CALC-001 · spellSave: base CD 17.25 without artificial limits or rounding
+ok 27 - CALC-001 · spellSave: base CD 17.25 without artificial limits or rounding
+  ---
+  duration_ms: 0.0808
+  type: 'test'
+  ...
+# Subtest: CALC-001 · spellNoSave: base CD 8 without artificial limits or rounding
+ok 28 - CALC-001 · spellNoSave: base CD 8 without artificial limits or rounding
+  ---
+  duration_ms: 0.0886
+  type: 'test'
+  ...
+# Subtest: CALC-001 · spellNoSave: base CD 30 without artificial limits or rounding
+ok 29 - CALC-001 · spellNoSave: base CD 30 without artificial limits or rounding
+  ---
+  duration_ms: 0.043
+  type: 'test'
+  ...
+# Subtest: CALC-001 · effect: base CD 103.5 without artificial limits or rounding
+ok 30 - CALC-001 · effect: base CD 103.5 without artificial limits or rounding
+  ---
+  duration_ms: 0.065
+  type: 'test'
+  ...
+# Subtest: CALC-001 · missing PF or damage cannot produce a save decision
+ok 31 - CALC-001 · missing PF or damage cannot produce a save decision
+  ---
+  duration_ms: 0.1198
+  type: 'test'
+  ...
+# Subtest: CALC-001 · invalid vital and spell values are rejected independently
+ok 32 - CALC-001 · invalid vital and spell values are rejected independently
+  ---
+  duration_ms: 0.1545
+  type: 'test'
+  ...
+# Subtest: CALC-001 · missing contextual values leave a required save without a final CD
+ok 33 - CALC-001 · missing contextual values leave a required save without a final CD
+  ---
+  duration_ms: 0.1142
+  type: 'test'
+  ...
+1..33
+# tests 33
+# suites 0
+# pass 33
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 117.0114

@@ -1,0 +1,114 @@
+{
+  "checks": [
+    {
+      "name": "Shell, inventario delle 22 destinazioni, mobile, focus e accesso pubblico",
+      "status": "PASS"
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "screens/accesso-negato-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "file": "screens/plancia-vuota-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "client": 1440,
+      "scroll": 1440
+    },
+    {
+      "file": "screens/plancia-vuota-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "file": "screens/navigazione-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "client": 1440,
+      "scroll": 1440
+    },
+    {
+      "file": "screens/navigazione-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "client": 1280,
+      "scroll": 1280
+    },
+    {
+      "file": "screens/navigazione-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "client": 800,
+      "scroll": 800
+    },
+    {
+      "file": "screens/navigazione-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390
+    }
+  ],
+  "fonts": [
+    {
+      "selector": ".brand strong",
+      "declared": {
+        "font": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif",
+        "size": "19px"
+      },
+      "fonts": [
+        {
+          "familyName": "Palatino Linotype",
+          "postScriptName": "PalatinoLinotype-Bold",
+          "isCustomFont": false,
+          "glyphCount": 16
+        }
+      ]
+    },
+    {
+      "selector": "#utility-page h1",
+      "declared": {
+        "font": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif",
+        "size": "23px"
+      },
+      "fonts": [
+        {
+          "familyName": "Palatino Linotype",
+          "postScriptName": "PalatinoLinotype-Bold",
+          "isCustomFont": false,
+          "glyphCount": 12
+        }
+      ]
+    },
+    {
+      "selector": "#utility-page .utility-status",
+      "declared": {
+        "font": "system-ui, -apple-system, \"Segoe UI\", sans-serif",
+        "size": "15px"
+      },
+      "fonts": [
+        {
+          "familyName": "Segoe UI",
+          "postScriptName": "SegoeUI",
+          "isCustomFont": false,
+          "glyphCount": 43
+        }
+      ]
+    }
+  ],
+  "externalRequests": [],
+  "pageErrors": [],
+  "chrome": "159.0.8154.6",
+  "playwright": "1.65.1",
+  "total": {
+    "PASS": 1,
+    "FAIL": 0
+  }
+}

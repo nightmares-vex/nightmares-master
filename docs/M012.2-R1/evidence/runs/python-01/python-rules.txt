@@ -1,0 +1,17 @@
+test_current_invite_coexist (__main__.SessionRules.test_current_invite_coexist) ... ok
+test_exact_diff (__main__.SessionRules.test_exact_diff) ... ok
+test_join_only_leaf (__main__.SessionRules.test_join_only_leaf) ... ok
+test_join_requires_lobby_and_session (__main__.SessionRules.test_join_requires_lobby_and_session) ... ok
+test_master_only_root_write (__main__.SessionRules.test_master_only_root_write) ... ok
+test_no_mutation (__main__.SessionRules.test_no_mutation) ... ok
+test_parent_no_grants (__main__.SessionRules.test_parent_no_grants) ... ok
+test_private_projections (__main__.SessionRules.test_private_projections) ... ok
+test_progress_read_only (__main__.SessionRules.test_progress_read_only) ... ok
+test_reject_modified_baseline (__main__.SessionRules.test_reject_modified_baseline) ... ok
+test_reproducible (__main__.SessionRules.test_reproducible) ... ok
+test_revision_and_receipts (__main__.SessionRules.test_revision_and_receipts) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.003s
+
+OK

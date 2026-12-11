@@ -1,0 +1,26 @@
+{
+  "checks": [
+    {
+      "name": "PWA Master/Player: scope distinti, cache isolate, offline e riapertura scheda locale",
+      "status": "PASS"
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "screens/shell-offline-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "client": 1440,
+      "scroll": 1440
+    }
+  ],
+  "fonts": [],
+  "externalRequests": [],
+  "pageErrors": [],
+  "chrome": "159.0.8154.6",
+  "playwright": "1.65.1",
+  "total": {
+    "PASS": 1,
+    "FAIL": 0
+  }
+}

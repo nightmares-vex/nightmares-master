@@ -1,0 +1,25 @@
+{
+  "job": "audit",
+  "attempt": "01",
+  "identity": "link_desktop\\vex-dev",
+  "commit": "f5abe5bcdc6cda8f716a276728c3442debca6737",
+  "tree": "0194fa5fe6a2a49a8c82b4b4400d10af2486c933",
+  "executable": "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+  "arguments": [
+    "-B",
+    "ci/run.py",
+    "audit",
+    "--out",
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runs\\audit-01"
+  ],
+  "versions": {
+    "node": "v24.22.3",
+    "npm": "11.19.1",
+    "python": "3.14.10",
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
+  },
+  "startedUtc": "2026-12-11T22:51:52.9551074+00:00",
+  "endedUtc": "2026-12-11T22:51:57.6337544+00:00",
+  "elapsedSeconds": 4.675,
+  "exitCode": 1
+}

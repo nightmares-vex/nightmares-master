@@ -1,0 +1,4 @@
+PASS | desktop
+PASS | mobile
+PASS | offline
+{"FAC-01": "PASS", "FAC-02": "PASS", "FAC-03": "PASS", "FAC-04": "PASS", "FAC-05": "PASS", "FAC-06": "PASS", "FAC-07": "PASS", "FAC-08": "PASS", "FAC-09": "PASS", "FAC-10": "PASS", "FAC-11": "PASS", "FAC-12": "PASS", "FAC-13": "PASS", "FAC-14": "PASS", "FAC-15": "PASS", "FAC-16": "PASS"}
