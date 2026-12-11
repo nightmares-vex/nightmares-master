@@ -5,7 +5,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from test_browser import MASTER, serve
+from test_browser import MASTER, open_master_menu, serve
 
 
 EXPECTED_LOCATIONS = [
@@ -71,7 +71,8 @@ def control(panel, label):
 
 
 def open_travel(page, touch=False):
-    navigation = page.locator('#bottom-nav').get_by_role('button', name='Viaggi e percorsi', exact=True)
+    open_master_menu(page, touch=touch)
+    navigation = page.locator('#bottom-nav').get_by_role('button', name='Viaggi e percorsi', exact=True, include_hidden=True)
     (navigation.tap if touch else navigation.click)()
     panel = page.locator('#travel-panel')
     expect(panel.get_by_role('heading', name='Viaggi e percorsi')).to_be_visible()

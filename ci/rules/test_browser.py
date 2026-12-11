@@ -75,6 +75,12 @@ export const connect=async(session,state,connection,error,access)=>{
 '''
 
 
+def open_master_menu(page, *, touch=False):
+    toggle = page.locator('#master-menu')
+    if toggle.is_visible() and toggle.get_attribute('aria-expanded') == 'false':
+        (toggle.tap if touch else toggle.click)()
+
+
 def run(args):
     with serve() as base, sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=args.chrome, chromium_sandbox=True)
@@ -135,13 +141,14 @@ def run(args):
         print('PASS | Apertura autorizzata, tre livelli e layout del compendio')
 
         nav = master.locator('#bottom-nav')
+        open_master_menu(master)
         expect(button(nav, 'Pressione')).to_have_count(1)
         expect(button(nav, 'Cerchi')).to_have_count(0)
         master.locator('#search').fill('Cerchi')
         search_results = master.locator('#search-results')
         expect(search_results.get_by_role('button')).to_have_count(1)
         search_results.get_by_role('button', name='Pressione').click()
-        expect(button(nav, 'Pressione')).to_have_attribute('aria-current', 'page')
+        expect(nav.locator('button[data-open=pressure]')).to_have_attribute('aria-current', 'page')
         registry = master.locator('#world-pressure')
         expect(registry.locator('.world-pressure-value')).to_have_text('8 / 100')
         master.evaluate("""() => {
@@ -150,7 +157,7 @@ def run(args):
             document.getElementById('page').append(link);
             link.click();
         }""")
-        expect(button(nav, 'Pressione')).to_have_attribute('aria-current', 'page')
+        expect(nav.locator('button[data-open=pressure]')).to_have_attribute('aria-current', 'page')
         circles = registry.locator('.world-circle-section')
         expect(circles.get_by_role('heading', name='Cerchi Abiurativi')).to_be_visible()
         cards = circles.locator('.world-circle')

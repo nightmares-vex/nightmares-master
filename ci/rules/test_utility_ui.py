@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
-from test_browser import MASTER, serve
+from test_browser import MASTER, open_master_menu, serve
 from test_travel_pwa_release import cache_state, serve as serve_versions, update, wait_controller
 from test_travel_ui import context, screenshot
 
@@ -58,10 +58,11 @@ def button(root, name):
 
 
 def utility_nav(page):
-    return button(page.locator('#quick-nav'), 'Utility')
+    return page.locator('#quick-nav').get_by_role('button', name='Utility', exact=True, include_hidden=True)
 
 
 def open_tool(page, key, *, touch=False):
+    open_master_menu(page, touch=touch)
     navigation = utility_nav(page)
     (navigation.tap if touch else navigation.click)()
     expect(navigation).to_have_attribute('aria-current', 'page')

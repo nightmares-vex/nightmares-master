@@ -1,6 +1,7 @@
 from pathlib import PurePosixPath
 import json
 import re
+from zipfile import ZipFile
 
 import yaml
 
@@ -186,8 +187,26 @@ def review_new_files():
         "player-050-rules-rc/campaign.mjs", "player-050-rules-rc/index.html",
         "player-050-rules-rc/ritual-exchange.mjs", "player-050-rules-rc/ritual-notices.mjs", "player-050-rules-rc/sw.js",
     }
-    assisted_delta = set(git("diff", "--name-only", approved_r2).decode().splitlines()) | untracked
+    assisted_baseline = "657e3291bdd38806ce050561bf2e7b24761720c6"
+    git("merge-base", "--is-ancestor", assisted_baseline, "HEAD")
+    assisted_delta = set(git("diff", "--name-only", approved_r2, assisted_baseline).decode().splitlines())
     require(assisted_delta <= assisted_files, "File outside the M011.2 assisted integration scope modified")
+    design_baseline = "bda19bfb7758ae3f3e61611fd709def4be403357"
+    git("merge-base", "--is-ancestor", design_baseline, "HEAD")
+    design_files = set(git("diff", "--name-only", assisted_baseline, design_baseline).decode().splitlines())
+    design_dossiers = ("docs/M012.1/", "docs/M012.1-R1/")
+    require(all(path.startswith(design_dossiers) for path in design_files), "Design baseline contains runtime changes")
+    master_scope = {
+        "alpha-050-rules-rc/index.html", "alpha-050-rules-rc/ux.css", "alpha-050-rules-rc/rules.css",
+        "alpha-050-rules-rc/js/app.js", "alpha-050-rules-rc/js/calendar-panel.js",
+        "alpha-050-rules-rc/js/npc-panel.mjs", "alpha-050-rules-rc/js/world-panel.mjs",
+        "alpha-050-rules-rc/js/ritual-panel.mjs", "alpha-050-rules-rc/sw.js",
+        "ci/integrity.py", "ci/rules/test_browser.py", "ci/rules/test_npc_ui.py",
+        "ci/rules/test_utility_ui.py", "ci/rules/test_travel_ui.py", "ci/rules/test_assisted_ritual_ui.py",
+    }
+    master_delta = set(git("diff", "--name-only", design_baseline).decode().splitlines()) | untracked
+    require(all(path in master_scope or path.startswith("docs/M012.2/") for path in master_delta),
+            "File outside the M012.2 Master scope modified")
     private_assets = {"rules-data.mjs", "defects-data.mjs", "prices-data.mjs", "FONTI-REGOLE.md"}
     for path in (ROOT / 'alpha-050-rules-rc').rglob('*'):
         require(path.name not in private_assets, f"Static P0 content remains: {path.name}")
@@ -211,11 +230,29 @@ def review_new_files():
                   for path, digest in tuple(icons.items()) if path.startswith("player-200-b06d3-rc/")})
     from common import hash_bytes
     reviewed = (added | changed | release_delta | utility_delta | npc_delta | delta_070 |
-                ritual_delta | remediation_delta | persistence_delta | assisted_delta)
+                ritual_delta | remediation_delta | persistence_delta | assisted_delta | design_files | master_delta)
     for filename in sorted(reviewed):
         path = PurePosixPath(filename)
         require(not set(path.parts) & {"node_modules", "__pycache__", ".cache", ".firebase"}, f"Unexpected build output: {filename}")
-        require(path.suffix not in {".zip", ".log", ".tap", ".jar", ".bak"}, f"Unexpected artifact: {filename}")
+        dossier = filename.startswith((*design_dossiers, "docs/M012.2/"))
+        if dossier and path.suffix == ".png":
+            require((ROOT / filename).read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), f"Invalid screenshot: {filename}")
+            continue
+        if dossier and path.name in {"MISSION-012.1-EVIDENCE.zip", "MISSION-012.1-R1-EVIDENCE.zip", "MISSION-012.2-EVIDENCE.zip"}:
+            with ZipFile(ROOT / filename) as archive:
+                seen_entries = set()
+                for entry in archive.infolist():
+                    member = PurePosixPath(entry.filename)
+                    require(not member.is_absolute() and ".." not in member.parts and "\\" not in entry.filename and
+                            member.suffix != ".zip" and entry.filename not in seen_entries and not entry.is_dir(),
+                            f"Unexpected archive entry in {filename}")
+                    seen_entries.add(entry.filename)
+                    target = ROOT / path.parent / member
+                    require(target.is_file() and target.stat().st_size == entry.file_size and
+                            archive.read(entry) == target.read_bytes(), f"Untracked archive content in {filename}")
+            continue
+        allowed_log = filename.startswith("docs/M012.2/evidence/logs/") and path.suffix in {".log", ".tap"}
+        require(allowed_log or path.suffix not in {".zip", ".log", ".tap", ".jar", ".bak"}, f"Unexpected artifact: {filename}")
         if filename in icons:
             require(hash_bytes((ROOT / filename).read_bytes()) == icons[filename], "Stable PWA icon changed")
             continue

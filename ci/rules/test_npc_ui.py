@@ -7,7 +7,7 @@ import subprocess
 
 from playwright.sync_api import expect, sync_playwright
 
-from test_browser import MASTER, ROOT, serve
+from test_browser import MASTER, ROOT, open_master_menu, serve
 from test_travel_pwa_release import cache_state, serve as serve_versions, update, wait_controller
 from test_travel_ui import context, screenshot
 from test_utility_ui import button, calculator_example, metric, names_list, open_tool, utility_nav
@@ -16,7 +16,7 @@ PATH = 'masterContent/v1/npcs'
 SUBJECT = 'Cifrario sintetico S47'
 OLD_COMMIT = 'dac1e4557177d2745139678d013f966cb9f924c2'
 OLD_CACHE = 'p0-2-utility-m010-1'
-NEW_CACHE = 'p0-2-080-ritual-2'
+NEW_CACHE = 'p0-2-080-ritual-2-m012-2'
 PROD_COMMIT = 'ea8169d3ef58b84523ed7ba6991ae071dc14fce8'
 PROD_CACHE = 'p0-2-travel-060-rc'
 ADAPTER = """
@@ -125,6 +125,7 @@ def campaign(ctx, base, backend, grant=True):
 
 
 def open_register(page, touch=False):
+    open_master_menu(page, touch=touch)
     navigation = utility_nav(page)
     (navigation.tap if touch else navigation.click)()
     panel = page.locator('#utility-page')
