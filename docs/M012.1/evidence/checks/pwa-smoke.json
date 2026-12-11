@@ -1,0 +1,8 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "checks": [
+    "HTTP: cinque URL di sviluppo esclusi restituiscono 404; byte serviti verificati contro il manifest.",
+    "Scope e cache: i due service worker controllano le pagine e i due prefissi coesistono.",
+    "Riapertura con server spento: Master torna al gate di accesso; Player rilegge la scheda artificiale dal medesimo profilo browser."
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "verifiedPng": 100,
+  "asIs": 56,
+  "toBe": 44,
+  "viewport": [
+    "1440x900",
+    "1280x800",
+    "800x1280",
+    "390x844"
+  ],
+  "localLinks": 168,
+  "textFilesScanned": 25,
+  "unexpectedBaselineRequests": [
+    "/favicon.ico"
+  ],
+  "chrome": "Chrome/158.0.8127.108",
+  "externalRequestAttempts": 0,
+  "browserUnhandledExceptions": 0,
+  "checks": [
+    "Dimensioni e firma PNG.",
+    "Inventario esatto delle catture e verifica link relativi.",
+    "Scansione testuale con pattern di credenziali, chiavi private e origini applicative Firebase.",
+    "Simbolo della Congrega confrontato con la baseline.",
+    "Zero file tracciati modificati fuori dal dossier."
+  ]
+}

@@ -1,0 +1,375 @@
+{
+  "schema": 1,
+  "baseline": "657e3291bdd38806ce050561bf2e7b24761720c6",
+  "tree": "9ab1959af6666c7b7a23e5db7a2be7adbac65c51",
+  "files": [
+    {
+      "path": ".nojekyll",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "alpha-020-b06d2-rc/js/backup.js",
+      "bytes": 9118,
+      "sha256": "1b9b1fd5b8e9c78dc3fe983a5f0ceab7be53d50d4d8115290f7f3e03b8a9f560"
+    },
+    {
+      "path": "alpha-020-b06d2-rc/js/bindings.js",
+      "bytes": 2865,
+      "sha256": "5ea55dfca515990dd5922cf82b035a1bbee29ff59045fa76c4d979cb0c1c993b"
+    },
+    {
+      "path": "alpha-020-b06d2-rc/js/cloud-store.js",
+      "bytes": 5237,
+      "sha256": "3e364661b31057a5b38ad0494bae92d104ac1b4f39352ab0d31ea3940cb4142a"
+    },
+    {
+      "path": "alpha-020-b06d2-rc/js/environment.js",
+      "bytes": 872,
+      "sha256": "198305f2401ff5deacab9e288ec27a8adb0967513beba6c5d9893a12b8b61046"
+    },
+    {
+      "path": "alpha-020-b06d2-rc/js/firebase-config.js",
+      "bytes": 452,
+      "sha256": "91fd679af27a808d093d755febe1cd9128082f24958e930ea772dad791950f45"
+    },
+    {
+      "path": "alpha-020-b06d2-rc/js/identity-reader.js",
+      "bytes": 2357,
+      "sha256": "20f346b12b5365df4f29442963891451e3269634d1eda4a9da5639649cbc959a"
+    },
+    {
+      "path": "alpha-020-b06d2-rc/js/inbox-reader.js",
+      "bytes": 1807,
+      "sha256": "f8f06c1acfc15a45f5b64c24431a4907664828547612352f9ea1d84bba9e6cee"
+    },
+    {
+      "path": "alpha-020-b06d2-rc/js/messages.js",
+      "bytes": 3402,
+      "sha256": "c2ced28e27eebb9c89fb9a9e2878b8c9e83ab25bdf27f365bda0a6516818396a"
+    },
+    {
+      "path": "alpha-020-b06d2-rc/js/preview-store.js",
+      "bytes": 3486,
+      "sha256": "eb58edd022bb4c7f6ad46df5c044630a9673746c80420abd3fc3043bca944970"
+    },
+    {
+      "path": "alpha-020-b06d2-rc/js/session-domain.js",
+      "bytes": 4798,
+      "sha256": "3ebc84e8db520383ae193a8de8a1cd3dd3e8fb9e79a6808117db7ac597c55b25"
+    },
+    {
+      "path": "alpha-020-b06d2-rc/js/session-reader.js",
+      "bytes": 2196,
+      "sha256": "6af7bd7a053a1eff5142ee74fda60b5b17af868333a3814e53a5812b2ab1a082"
+    },
+    {
+      "path": "alpha-020-b06d2-rc/js/shared-session.js",
+      "bytes": 5801,
+      "sha256": "7b62c1d5e905868626709df32235b4db45bae3833d50dac2dde4f7b9bd85940c"
+    },
+    {
+      "path": "alpha-020-b06d2-rc/js/transaction.js",
+      "bytes": 2531,
+      "sha256": "fcaa410982ef68839bc16cf99e9c9531951e585972849ab3182821cc09960baa"
+    },
+    {
+      "path": "alpha-050-rules-rc/BESTIARIO-LICENZA.md",
+      "bytes": 1690,
+      "sha256": "199e45d6db00f7244b3fdc079e2f9a9b248239815d6522279f4352d2cc02faa7"
+    },
+    {
+      "path": "alpha-050-rules-rc/OPEN-GAME-LICENSE.md",
+      "bytes": 6585,
+      "sha256": "8945e873dfdead14ea6da18b25d0841ee87c1c97dec296b1adf1d4c63b6eb8c4"
+    },
+    {
+      "path": "alpha-050-rules-rc/icon-192.png",
+      "bytes": 8082,
+      "sha256": "cea557049376760258b87efa49eaf14af16519e569092b1a16d5c4d671fb015b"
+    },
+    {
+      "path": "alpha-050-rules-rc/icon-512.png",
+      "bytes": 28034,
+      "sha256": "5bea8a94330b6bf35e4e11524ffb6184888dbb713d31bf6dad2be476615cad41"
+    },
+    {
+      "path": "alpha-050-rules-rc/index.html",
+      "bytes": 95127,
+      "sha256": "6b620786413208204b904a08b68fac58f187415ff0e1f8996a454660783b3116"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/app.js",
+      "bytes": 47016,
+      "sha256": "3d787abc58e3afa36d81947f2cd85a3a60cea9c2845af8a030cc28729105b221"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/bestiary-data.mjs",
+      "bytes": 128386,
+      "sha256": "97b558a54b70bbfc27b51b9fd9e30a0ca37a3f2a72b257ca1a67457699261b03"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/bestiary.mjs",
+      "bytes": 522,
+      "sha256": "8b363e4426443000029a076df912517ac4f7e841cbcd70cc5734550b4c6f80a9"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/calendar-panel.js",
+      "bytes": 12178,
+      "sha256": "b0463a280fb17887aeaf87f52f2506294adf5e25174884566eb04fece638e78e"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/calendar-store.js",
+      "bytes": 3450,
+      "sha256": "183eeae2439dc947c03ca331ec53016d472a590b1ea304ab3ca296cfdd66503e"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/calendar-wheel.js",
+      "bytes": 3438,
+      "sha256": "abe92786f9a4320b0247cdf739c973e839a46f301e61243a2172617238ce6f32"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/candidate-cloud.js",
+      "bytes": 2417,
+      "sha256": "5199cfa230cedab719286d6d2b4ced2a7d9f969645e8fcf2870e433521457dfc"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/candidate-preview.js",
+      "bytes": 1395,
+      "sha256": "a09adffa9cc5732dfb1b8e4f150db915b07337a53242318eb46588ecd439a2e0"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/combat-domain.mjs",
+      "bytes": 6013,
+      "sha256": "579f4032a25d8202da707823623990b19597338b41f39d59c277cf4ffd6427c1"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/combat-panel.mjs",
+      "bytes": 23476,
+      "sha256": "f4b0e5554e2b0d81bf2eee5d07105b7b8c5e117ae7fcf8e03c1751b49a4e4a0f"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/combat-store.mjs",
+      "bytes": 7545,
+      "sha256": "25de07cdd9020ee59c1b44eb5db5e881ab5553860f887379443944d7191d4efe"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/dm-screen.mjs",
+      "bytes": 8064,
+      "sha256": "88d1b81765ea154cd0d7151908fcccb3757bce6b55e9073d776db660beed3620"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/environment.js",
+      "bytes": 405,
+      "sha256": "379867426be9ad94acf4f0689bb74bb468e23726617308134585ee9057bca4b5"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/name-data.mjs",
+      "bytes": 7982,
+      "sha256": "88e8e24d80cb57f856f1ac95f63dd924e10f6def7aef13b49fc6a3dfc9b44045"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/name-generator.mjs",
+      "bytes": 1414,
+      "sha256": "e893d630e1a5b93ba6e0f6c93282d3f4056cf6456f9ffac961aaea418f941106"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/npc-backup.mjs",
+      "bytes": 2013,
+      "sha256": "04e005547fe19251aa96271da69abd99be6b649ab692ee5cb9c57f3d6abac0a4"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/npc-domain.mjs",
+      "bytes": 6959,
+      "sha256": "45467300ca5ff7ad77b1995213fd07ef6e52edb99a793c27f0c18bf25db03662"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/npc-panel.mjs",
+      "bytes": 18699,
+      "sha256": "dd4df6409841ac70e8c267702587ca0b0c3cdfb79b19c26752fb0e5d418e455d"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/npc-store.mjs",
+      "bytes": 1868,
+      "sha256": "e35eef632d8496d3678dc818414e68ce07732c10f06c9a67d668a7a8504bf4d0"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/prices-panel.mjs",
+      "bytes": 8414,
+      "sha256": "8fd4632178a4d8b350eeefc3a01543ce1a84d73da9c3deeb112be6cccac3948c"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/private-session.mjs",
+      "bytes": 2864,
+      "sha256": "067105d5e8f6829aebcfb532fce0fb2a79f65550e2cf6de54922464302676878"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/register-sw.js",
+      "bytes": 400,
+      "sha256": "41a0ff37d01dd528844e2f01b108ab6452839e5d20a7cf11336a87d6fc1315d6"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/ritual-domain.mjs",
+      "bytes": 5844,
+      "sha256": "53c7c864e24e3f0a19838943a4571ad2ff09eb24a7c6a83b0b4102ef86dd94b6"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/ritual-panel.mjs",
+      "bytes": 12388,
+      "sha256": "52a47f233c955adb18acd52a24d7fe9feaf642e410b6ae140dc9b02b28e56ecb"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/rules-search.mjs",
+      "bytes": 434,
+      "sha256": "d1dd5bd4f872470d7231b9351a5ab5abd45781420acb5e4f9ea92d6184ab2beb"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/trauma-calculator.mjs",
+      "bytes": 2623,
+      "sha256": "acc0c90565c1c31a93e79a187e6d4eb6bc890ed82c9a1c2cbbc314906dbda263"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/travel-data.mjs",
+      "bytes": 2460,
+      "sha256": "8bd7444ed88145dd637c791a0dd31ac49250f47c27052c1842b0c202a47898b8"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/travel-domain.mjs",
+      "bytes": 5713,
+      "sha256": "3114cbac2c6a912f2ef61ea141f848969789cac4cd312e94c7d3ed3ca15d5aab"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/travel-panel.mjs",
+      "bytes": 15728,
+      "sha256": "eefdb004f8554dd81ed422b7cd44fee8aead4013bb24c4ad998de0ae856418e4"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/utility-panel.mjs",
+      "bytes": 12990,
+      "sha256": "8cc974b27503bdf06c082bba7b7e6f33f6dfccca6d1750384529f7556014f310"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/ux-elements.js",
+      "bytes": 4728,
+      "sha256": "f58a44d83507d72464926d3b0596cdaa8bb0b3b6d30640a819aa4dd0f1871a90"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/world-domain.mjs",
+      "bytes": 8974,
+      "sha256": "aab9afff923cf846d1793f08570309bc833c27e3b36e1fa6c2dff3e182896b1f"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/world-panel.mjs",
+      "bytes": 19615,
+      "sha256": "d5dbe2e15765673c3f107749380d01460516d253e8ce0e90b7c5a9e58d8a1dad"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/world-store.mjs",
+      "bytes": 4006,
+      "sha256": "5f6d231802ba41cfd46165d62efe20400cc577761b60f0583715aed5bb1ff3c5"
+    },
+    {
+      "path": "alpha-050-rules-rc/manifest.webmanifest",
+      "bytes": 589,
+      "sha256": "82cda5cb7cc39dce230edc630897f957226e39de3e2bf927802d7b3be81602d4"
+    },
+    {
+      "path": "alpha-050-rules-rc/rules.css",
+      "bytes": 18160,
+      "sha256": "f88e220eb68570f1f9d44e687559c3f2aec3a9e1be4add4fbba215246a31cded"
+    },
+    {
+      "path": "alpha-050-rules-rc/sw.js",
+      "bytes": 1778,
+      "sha256": "a02249addb31367c016dc099325c40be4161cac267c965c1604f312982940562"
+    },
+    {
+      "path": "alpha-050-rules-rc/ux.css",
+      "bytes": 7488,
+      "sha256": "900ac8c358ad61b3d3f1267432716e329afc9deebafcc8d8f532699a4defb274"
+    },
+    {
+      "path": "player-050-rules-rc/calendar-panel.mjs",
+      "bytes": 3843,
+      "sha256": "62232913602bea9426f038613153f2497748ca13fa0a45e124732bdef620b329"
+    },
+    {
+      "path": "player-050-rules-rc/calendar.mjs",
+      "bytes": 4757,
+      "sha256": "57bf9dbd887f0ec1597bb02d7e0c672de6faa7b86064e5d1cf1cb56face6dcbc"
+    },
+    {
+      "path": "player-050-rules-rc/campaign.mjs",
+      "bytes": 19800,
+      "sha256": "2c53ccb207cfdcc99ab99c504a3725db8ebd1e538a0399b0d8d901642169b405"
+    },
+    {
+      "path": "player-050-rules-rc/combat-indicator.mjs",
+      "bytes": 9124,
+      "sha256": "f390d18bad09f7cde13c52171fb839ac5d75e535176fa0d6f7492a9fca7f24d3"
+    },
+    {
+      "path": "player-050-rules-rc/deployment.mjs",
+      "bytes": 1597,
+      "sha256": "9a268ec3ac7dcb8657c9f92bd6a379a744c70833eacfe0ad77b52b1d94771940"
+    },
+    {
+      "path": "player-050-rules-rc/icon-192.png",
+      "bytes": 8082,
+      "sha256": "cea557049376760258b87efa49eaf14af16519e569092b1a16d5c4d671fb015b"
+    },
+    {
+      "path": "player-050-rules-rc/icon-512.png",
+      "bytes": 28034,
+      "sha256": "5bea8a94330b6bf35e4e11524ffb6184888dbb713d31bf6dad2be476615cad41"
+    },
+    {
+      "path": "player-050-rules-rc/index.html",
+      "bytes": 770544,
+      "sha256": "842abf909a7dcc7657581f59ea19adaa2c57b0a7ddff01b6853bb9efd61a1830"
+    },
+    {
+      "path": "player-050-rules-rc/invite-dialog.mjs",
+      "bytes": 2538,
+      "sha256": "633f559612b8da244abc0435bffd380fb4d9483732b5469205b709fcbe56a9b4"
+    },
+    {
+      "path": "player-050-rules-rc/mail-dialog.mjs",
+      "bytes": 3138,
+      "sha256": "ad46a384dc6ce214e916133211f18abef0aa03b59ba52ca4dd5681d5103d8412"
+    },
+    {
+      "path": "player-050-rules-rc/manifest.webmanifest",
+      "bytes": 584,
+      "sha256": "86aab75f36a90be3d58c6fe30b3de76b7f3793d8a39f171a4aca978f44e6da20"
+    },
+    {
+      "path": "player-050-rules-rc/ritual-exchange.mjs",
+      "bytes": 3604,
+      "sha256": "32f64fa61700d25ef457cba3bff5319e1bb274501790f6bf2ffb9985547da32c"
+    },
+    {
+      "path": "player-050-rules-rc/ritual-notices.mjs",
+      "bytes": 9025,
+      "sha256": "f9f1a2f70d8297db8632f63e077fd9b53842a0f36182dc1d8fc617796ae3fade"
+    },
+    {
+      "path": "player-050-rules-rc/sw.js",
+      "bytes": 1643,
+      "sha256": "5bcebfeb6d659c8a94836c99408a7e2fc12dae0ceb99b1aeeb6124eb20443704"
+    }
+  ],
+  "negativePaths": [
+    "ci",
+    "docs",
+    ".github",
+    "index.html",
+    "alpha",
+    "player-200-b06d3-rc",
+    "alpha-020-b06d2-rc/index.html",
+    "alpha-020-b06d2-rc/js/app.js",
+    "alpha-050-rules-rc/README.md",
+    "MISSION-011.2-REPORT.md"
+  ],
+  "excludedBaselinePaths": 272
+}

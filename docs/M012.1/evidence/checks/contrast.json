@@ -1,0 +1,185 @@
+{
+  "Master": {
+    "text": {
+      "fg": "#f0ece4",
+      "bg": "#292e34",
+      "minimo": 4.5,
+      "rapporto": 11.61,
+      "pass": true
+    },
+    "muted": {
+      "fg": "#b4bdc3",
+      "bg": "#292e34",
+      "minimo": 4.5,
+      "rapporto": 7.17,
+      "pass": true
+    },
+    "border": {
+      "fg": "#84929f",
+      "bg": "#292e34",
+      "minimo": 3,
+      "rapporto": 4.3,
+      "pass": true
+    },
+    "focus": {
+      "fg": "#ffdf9c",
+      "bg": "#292e34",
+      "minimo": 3,
+      "rapporto": 10.61,
+      "pass": true
+    },
+    "primary": {
+      "fg": "#171b20",
+      "bg": "#dfc694",
+      "minimo": 4.5,
+      "rapporto": 10.41,
+      "pass": true
+    }
+  },
+  "Player": {
+    "text": {
+      "fg": "#f0ece4",
+      "bg": "#2b3641",
+      "minimo": 4.5,
+      "rapporto": 10.44,
+      "pass": true
+    },
+    "muted": {
+      "fg": "#b4bdc3",
+      "bg": "#2b3641",
+      "minimo": 4.5,
+      "rapporto": 6.45,
+      "pass": true
+    },
+    "border": {
+      "fg": "#84929f",
+      "bg": "#2b3641",
+      "minimo": 3,
+      "rapporto": 3.86,
+      "pass": true
+    },
+    "focus": {
+      "fg": "#c6dcff",
+      "bg": "#2b3641",
+      "minimo": 3,
+      "rapporto": 8.84,
+      "pass": true
+    },
+    "primary": {
+      "fg": "#171b20",
+      "bg": "#92acd6",
+      "minimo": 4.5,
+      "rapporto": 7.49,
+      "pass": true
+    }
+  },
+  "stati": {
+    "info": {
+      "fg": "#a8c9ec",
+      "bg": "#2b3641",
+      "minimo": 4.5,
+      "rapporto": 7.17,
+      "pass": true
+    },
+    "good": {
+      "fg": "#a7d2b5",
+      "bg": "#2b3641",
+      "minimo": 4.5,
+      "rapporto": 7.34,
+      "pass": true
+    },
+    "warn": {
+      "fg": "#f2c58d",
+      "bg": "#2b3641",
+      "minimo": 4.5,
+      "rapporto": 7.7,
+      "pass": true
+    },
+    "bad": {
+      "fg": "#f0a29b",
+      "bg": "#2b3641",
+      "minimo": 4.5,
+      "rapporto": 6.06,
+      "pass": true
+    }
+  },
+  "classi": {
+    "Barbaro": {
+      "fg": "#171b20",
+      "bg": "#c27b6d",
+      "minimo": 4.5,
+      "rapporto": 5.23,
+      "pass": true
+    },
+    "Bardo": {
+      "fg": "#171b20",
+      "bg": "#bf9a62",
+      "minimo": 4.5,
+      "rapporto": 6.6,
+      "pass": true
+    },
+    "Chierico": {
+      "fg": "#171b20",
+      "bg": "#d8d3c3",
+      "minimo": 4.5,
+      "rapporto": 11.55,
+      "pass": true
+    },
+    "Druido": {
+      "fg": "#171b20",
+      "bg": "#91ac85",
+      "minimo": 4.5,
+      "rapporto": 6.95,
+      "pass": true
+    },
+    "Guerriero": {
+      "fg": "#171b20",
+      "bg": "#91a0ae",
+      "minimo": 4.5,
+      "rapporto": 6.46,
+      "pass": true
+    },
+    "Ladro": {
+      "fg": "#171b20",
+      "bg": "#ad9bbb",
+      "minimo": 4.5,
+      "rapporto": 6.74,
+      "pass": true
+    },
+    "Mago": {
+      "fg": "#171b20",
+      "bg": "#92acd6",
+      "minimo": 4.5,
+      "rapporto": 7.49,
+      "pass": true
+    },
+    "Monaco": {
+      "fg": "#171b20",
+      "bg": "#b29476",
+      "minimo": 4.5,
+      "rapporto": 6.09,
+      "pass": true
+    },
+    "Paladino": {
+      "fg": "#171b20",
+      "bg": "#cbb274",
+      "minimo": 4.5,
+      "rapporto": 8.37,
+      "pass": true
+    },
+    "Ranger": {
+      "fg": "#171b20",
+      "bg": "#87ada3",
+      "minimo": 4.5,
+      "rapporto": 7.03,
+      "pass": true
+    },
+    "Stregone": {
+      "fg": "#171b20",
+      "bg": "#c28eb0",
+      "minimo": 4.5,
+      "rapporto": 6.42,
+      "pass": true
+    }
+  }
+}

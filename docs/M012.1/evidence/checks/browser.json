@@ -1,0 +1,848 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "evidence": [
+    {
+      "path": "screens/as-is/master-calendar-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-calendar-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-calendar-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 785,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-calendar-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-calendar-wheel-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 366,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-calendar-wheel-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 366,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-calendar-wheel-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 785,
+      "scrollY": 864,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-calendar-wheel-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 1258,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-registry-gate-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-registry-gate-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1280,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-registry-gate-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 800,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-registry-gate-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-registry-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-registry-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-registry-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 800,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-registry-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-home-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-home-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-home-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 785,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-home-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/player-home-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 0,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-home-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 0,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-home-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 800,
+      "scrollY": 0,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-home-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 0,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-home-personal-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 241,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-home-personal-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 341,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-home-personal-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 800,
+      "scrollY": 0,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-home-personal-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 607,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-sheet-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 0,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-sheet-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 0,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-sheet-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 800,
+      "scrollY": 0,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-sheet-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 0,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-mechanics-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 0,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-mechanics-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 0,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-mechanics-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 785,
+      "scrollY": 0,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-mechanics-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 0,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-campaign-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 88,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-campaign-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 88,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-campaign-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 800,
+      "scrollY": 0,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-campaign-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 92,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/master-rituals-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-rituals-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-rituals-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 800,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/master-rituals-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 0,
+      "title": "Master Companion — The World of the Nightmares"
+    },
+    {
+      "path": "screens/as-is/player-rituals-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 426,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-rituals-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 526,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-rituals-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 785,
+      "scrollY": 57,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-rituals-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 663,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-rituals-confirmed-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 445,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-rituals-confirmed-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 545,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-rituals-confirmed-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 785,
+      "scrollY": 76,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-rituals-confirmed-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 663,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-rituals-resolved-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 563,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-rituals-resolved-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 607,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-rituals-resolved-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 785,
+      "scrollY": 194,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/as-is/player-rituals-resolved-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 663,
+      "title": "The World of the Nightmares — Player Companion"
+    },
+    {
+      "path": "screens/to-be/master-home-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-home-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-home-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 785,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-home-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-calendar-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-calendar-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-calendar-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 785,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-calendar-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-calendar-wheel-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 96,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-calendar-wheel-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 187,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-calendar-wheel-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 785,
+      "scrollY": 272,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-calendar-wheel-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 857,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-registry-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-registry-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-registry-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 785,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-registry-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-rituals-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-rituals-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-rituals-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 785,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/master-rituals-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-home-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-home-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-home-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 785,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-home-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-sheet-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-sheet-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-sheet-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 785,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-sheet-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-mechanics-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-mechanics-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-mechanics-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 785,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-mechanics-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-campaign-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-campaign-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-campaign-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 785,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-campaign-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-rituals-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-rituals-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-rituals-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 785,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-rituals-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-rituals-declared-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-rituals-declared-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "scrollWidth": 1265,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-rituals-declared-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "scrollWidth": 785,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    },
+    {
+      "path": "screens/to-be/player-rituals-declared-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "scrollY": 0,
+      "title": "Nightmares · Prototipi M012.1"
+    }
+  ],
+  "actions": [
+    "Anteprima runtime: cinque associazioni artificiali, data Master ricevuta dal Player, scheda sintetica, proposta, adesioni, risoluzione e quota Player visualizzata.",
+    "Prototipi: ordine colonne desktop/mobile, apertura aiuto via touch, invocazione da tastiera, focus dopo aggiornamento e chiusura del dialog, adesione/dichiarazione simulate, assenza di overflow orizzontale globale e traffico esterno."
+  ],
+  "unexpected": [
+    {
+      "blocked": 0,
+      "missing": [],
+      "exceptions": 0
+    },
+    {
+      "blocked": 0,
+      "missing": [
+        "/favicon.ico"
+      ],
+      "exceptions": 0
+    },
+    {
+      "blocked": 0,
+      "missing": [],
+      "exceptions": 0
+    },
+    {
+      "blocked": 0,
+      "missing": [],
+      "exceptions": 0
+    },
+    {
+      "blocked": 0,
+      "missing": [],
+      "exceptions": 0
+    },
+    {
+      "blocked": 0,
+      "missing": [],
+      "exceptions": 0
+    },
+    {
+      "blocked": 0,
+      "missing": [],
+      "exceptions": 0
+    }
+  ]
+}
