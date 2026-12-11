@@ -27,10 +27,11 @@ export function createWorld({realm,canWrite,isSession}) {
         for(const box of document.querySelectorAll('[data-world-feedback]'))box.textContent=text;
     }
     function indicator(){
-        const here=pressure.places[pressure.current];
+        const available=active&&pressureReady&&navigator.onLine;
+        const here=available?pressure.places[pressure.current]:undefined;
         const fields={
-            location:here?.label??'Non impostata',
-            locationDetail:here?'Località corrente':'Seleziona la località della campagna.',
+            location:here?.label??(available?'Non impostata':'Non disponibile'),
+            locationDetail:here?'Località corrente':available?'Seleziona la località della campagna.':active&&navigator.onLine?'Contesto locale in aggiornamento o non disponibile.':'Contesto locale non disponibile.',
             pressure:here?(here.pressure===null?'Crollata':here.pressure+' / 100'):'Non disponibile',
             pressureInfo:here?.pressure>100?'Valore oltre il riferimento di 100.':'',
             circles:here?String(operationalCircles(here)):'Non disponibili',

@@ -45,8 +45,14 @@ const $=id=>document.getElementById(id);
 const byId=id=>modules.find(m=>m.id===(id==='circles'?'pressure':id));
 const quick=['dm','bestiary','spells','prices','utility','dragons','treasure'];
 const utilityTools=['names','trauma','npc'];
-const bottom=['home','session','players','accounts','messages','archive','calendar','places','combat','travel','npc','rituals','pressure'];
-let active='home',authorized=false,service=null,demo=false,signingOut=false;
+const navigationGroups=[
+ ['Sessione e gruppo',['home','session','players','messages']],
+ ['Campagna',['calendar','places','pressure','combat','travel','rituals']],
+ ['Registri e accessi',['npc','accounts','archive']],
+];
+const homeShortcuts=['dm','combat','npc','rituals','travel'];
+const compactNavigation=matchMedia('(max-width: 999px)');
+let active='home',authorized=false,service=null,signingOut=false;
 const mailboxView={filter:'all',expanded:new Set()};
 const environment=resolveEnvironment(location);
 const preview=environment==='preview';
@@ -100,10 +106,40 @@ const calendarPanel=createCalendarPanel({canWrite:()=>ready&&authorized&&loaded&
 function status(text,state=''){const e=$('connection');e.textContent=text;e.dataset.state=state;}
 function loginStatus(text,error=false){$('login-status').textContent=text;$('login-status').className='status'+(error?' error':'');}
 function buttonFor(m,type){const b=document.createElement('button');b.type='button';b.className=type;b.dataset.open=m.id;b.append(icon(m.icon));if(type==='module'){const copy=document.createElement('span');copy.className='module-copy';const strong=document.createElement('strong');strong.textContent=m.name;const small=document.createElement('small');small.textContent=['combat','bestiary'].includes(m.id)?'Disponibile · 0.4.0':m.id==='calendar'?'Disponibile · 0.3.0':m.id==='travel'?'Disponibile':['dm','places','pressure','prices'].includes(m.id)?'Disponibile · 0.5.0':'Previsto · '+m.version;copy.append(strong,small);const arrow=document.createElement('span');arrow.className='arrow';arrow.textContent='›';b.append(copy,arrow);}else{const t=document.createElement('span');t.textContent=m.navName??m.name;b.append(t);}return b;}
-function updateNav(){document.querySelectorAll('.quick-nav [data-open],.bottom-nav [data-open]').forEach(b=>{const destination=utilityTools.includes(active)?'utility':active;const selected=b.dataset.open===destination||b.dataset.open===active;b.classList.toggle('active',selected);if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
-function initNav(){const q=$('quick-nav'),n=$('bottom-nav');q.replaceChildren(...quick.map(id=>buttonFor(byId(id),'quick')));n.replaceChildren(...bottom.map(id=>buttonFor(byId(id),'nav-item')));}
+function updateNav(){
+ const current=active==='names'||active==='trauma'?'utility':byId(active)?.id;
+ for(const button of $('master-navigation').querySelectorAll('[data-open]')){
+  const selected=button.dataset.open===current;
+  button.classList.toggle('active',selected);
+  if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+ }
+}
+function navGroup(title,ids){
+ const group=make('div',undefined,'nav-group');
+ group.append(make('p',title,'nav-group-title'),...ids.map(id=>buttonFor(byId(id),'nav-item')));
+ return group;
+}
+function initNav(){
+ const main=$('bottom-nav'),tools=$('quick-nav');
+ main.replaceChildren(...navigationGroups.map(([title,ids])=>navGroup(title,ids)));
+ tools.replaceChildren(navGroup('Strumenti',quick));
+}
+function updateMenu(expanded){
+ const toggle=$('master-menu');
+ toggle.hidden=!compactNavigation.matches;
+ toggle.setAttribute('aria-expanded',String(expanded));
+ $('master-navigation').hidden=compactNavigation.matches&&!expanded;
+}
+compactNavigation.addEventListener('change',()=>updateMenu(false));
+$('master-menu').addEventListener('click',()=>updateMenu($('master-menu').getAttribute('aria-expanded')!=='true'));
+$('master-navigation').addEventListener('keydown',event=>{
+ if(event.key!=='Escape'||!compactNavigation.matches)return;
+ updateMenu(false);
+ $('master-menu').focus();
+});
+updateMenu(false);
 function mount(parent,id){const el=make('div');el.id=id;parent.append(el);}
-function render(id,proposal){if(!authorized)return;const m=byId(id)||byId('home');const page=$('page');if(m.id==='travel'&&page.querySelector('#travel-panel'))return;if(m.id===active&&page.querySelector('#utility-page'))return;releaseUtility();active=m.id;page.replaceChildren();page.inert=false;if(!loaded){page.append(make('p','Caricamento archivio…','muted'));if(flash)page.append(make('p',flash,'work-notice'));updateNav();return;}if(m.id==='home'){page.append($('home-template').content.cloneNode(true));$('demo-control').hidden=true;updateHome();}else if(m.id==='session'){sessionPage(page);mount(page,'world-session');}else if(m.id==='players'){playerPage(page);}else if(m.id==='accounts'){accountsPage(page);}else if(m.id==='messages'){messagePage(page);}else if(m.id==='rituals'){mountRituals(page);}else if(['combat','bestiary'].includes(m.id)){const panel=make('div');panel.id='combat-module';panel.dataset.view=m.id;page.append(panel);combatPanel.repaint();}else if(m.id==='calendar'){pageHead(page,'Calendario della Ferita','Data della campagna e ricorrenze dei personaggi.');const calendar=make('div');calendar.id='master-calendar';page.append(calendar);}else if(['pressure','places'].includes(m.id)){mount(page,'world-pressure');}else if(m.id==='prices'){mount(page,'world-market');}else if(m.id==='travel'){openTravel(page);}else if(m.id==='utility'||utilityTools.includes(m.id)){openUtility(page,m,proposal);}else if(m.id==='archive'){archivePage(page);const calendar=make('div');calendar.id='master-calendar-archive';page.append(calendar);mount(page,'world-backup');}else{const back=document.createElement('button');back.className='back';back.dataset.open='home';back.textContent='← Home';const section=document.createElement('section');section.className='panel placeholder';const tag=document.createElement('span');tag.className='planned';tag.textContent='In roadmap · '+m.version;const h=document.createElement('h2');h.textContent=m.name;const p=document.createElement('p');p.textContent=m.description;const note=document.createElement('p');note.className='muted';note.textContent='Modulo predisposto. Le funzioni operative saranno implementate nella release indicata; nessun dato è stato creato.';section.append(tag,h,p,note);page.append(back,section);}if(m.id==='session'||m.id==='players'||m.id==='accounts'||m.id==='messages'){page.inert=pending||!ready;if(pending||!ready){const note=make('p',pending?'Salvataggio in attesa di conferma…':'Connessione non pronta: modifiche bloccate.','work-notice');page.prepend(note);}}calendarPanel.repaint();world.render();updateNav();window.scrollTo(0,0);}
+function render(id,proposal){if(!authorized)return;const m=byId(id)||byId('home');const page=$('page');if(m.id==='travel'&&page.querySelector('#travel-panel'))return;if(m.id===active&&page.querySelector('#utility-page'))return;releaseUtility();active=m.id;page.replaceChildren();page.inert=false;if(!loaded){page.append(make('p','Caricamento archivio…','muted'));if(flash)page.append(make('p',flash,'work-notice'));updateNav();return;}if(m.id==='home'){page.append($('home-template').content.cloneNode(true));updateHome();}else if(m.id==='session'){sessionPage(page);mount(page,'world-session');}else if(m.id==='players'){playerPage(page);}else if(m.id==='accounts'){accountsPage(page);}else if(m.id==='messages'){messagePage(page);}else if(m.id==='rituals'){mountRituals(page);}else if(['combat','bestiary'].includes(m.id)){const panel=make('div');panel.id='combat-module';panel.dataset.view=m.id;page.append(panel);combatPanel.repaint();}else if(m.id==='calendar'){pageHead(page,'Calendario della Ferita','Data della campagna e ricorrenze dei personaggi.');const calendar=make('div');calendar.id='master-calendar';page.append(calendar);}else if(['pressure','places'].includes(m.id)){mount(page,'world-pressure');}else if(m.id==='prices'){mount(page,'world-market');}else if(m.id==='travel'){openTravel(page);}else if(m.id==='utility'||utilityTools.includes(m.id)){openUtility(page,m,proposal);}else if(m.id==='archive'){archivePage(page);const calendar=make('div');calendar.id='master-calendar-archive';page.append(calendar);mount(page,'world-backup');}else{const back=document.createElement('button');back.className='back';back.dataset.open='home';back.textContent='← Home';const section=document.createElement('section');section.className='panel placeholder';const tag=document.createElement('span');tag.className='planned';tag.textContent='In roadmap · '+m.version;const h=document.createElement('h2');h.textContent=m.name;const p=document.createElement('p');p.textContent=m.description;const note=document.createElement('p');note.className='muted';note.textContent='Modulo predisposto. Le funzioni operative saranno implementate nella release indicata; nessun dato è stato creato.';section.append(tag,h,p,note);page.append(back,section);}if(m.id==='session'||m.id==='players'||m.id==='accounts'||m.id==='messages'){page.inert=pending||!ready;if(pending||!ready){const note=make('p',pending?'Salvataggio in attesa di conferma…':'Connessione non pronta: modifiche bloccate.','work-notice');page.prepend(note);}}calendarPanel.repaint();world.render();updateNav();window.scrollTo(0,0);}
 function openTravel(page){
  const panel=make('section');
  panel.id='travel-panel';
@@ -163,11 +199,13 @@ function openModule(id,proposal,discard=false){
  clearSearch();
  dmScreen.close();
  render(id,proposal);
+ updateMenu(false);
+ $('page').focus({preventScroll:true});
  ritualPanel?.sync();
 }
 function clearSearch(){$('search').value='';$('search-results').replaceChildren();$('search-results').hidden=true;}
 function search(){const query=$('search').value.trim().toLocaleLowerCase('it');const results=$('search-results');results.replaceChildren();results.hidden=!query;if(!query)return;const found=modules.filter(m=>(m.name+' '+m.description).toLocaleLowerCase('it').includes(query));for(const m of found){const b=document.createElement('button');b.type='button';b.dataset.open=m.id;const name=document.createElement('span');name.textContent=m.name;const v=document.createElement('span');v.className='muted';v.textContent=m.version;b.append(name,v);results.append(b);}if(!found.length){const p=document.createElement('p');p.className='muted';p.textContent='Nessun modulo corrispondente.';results.append(p);}}
-function session(ok){releaseUtility();epoch++;mailboxView.filter='all';mailboxView.expanded.clear();mailDraft={to:'',text:''};archiveDraft=null;archiveStatus='';flash='';loaded=false;ready=false;pending=false;review=null;campaign={...initialState(),revision:0};authorized=ok;$('workspace').hidden=!ok;$('bottom-nav').hidden=!ok;$('login').hidden=ok;$('logout').hidden=!ok||preview;if(!ok){dmScreen.reset();$('page').replaceChildren();clearSearch();$('email').value='';$('password').value='';return;}initNav();render('home');}
+function session(ok){releaseUtility();epoch++;mailboxView.filter='all';mailboxView.expanded.clear();mailDraft={to:'',text:''};archiveDraft=null;archiveStatus='';flash='';loaded=false;ready=false;pending=false;review=null;campaign={...initialState(),revision:0};authorized=ok;$('workspace').hidden=!ok;updateMenu(false);$('login').hidden=ok;$('logout').hidden=!ok||preview;if(!ok){dmScreen.reset();$('page').replaceChildren();clearSearch();$('email').value='';$('password').value='';return;}initNav();render('home');}
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-open]');
  if(b?.dataset.open==='dm'){
@@ -229,9 +267,45 @@ function attendancePanel(session){
 }
 function sessionPage(page){pageHead(page,'Sessione','Lobby, durata reale, partecipanti e ricompense.');const a=campaign.current;if(!a){const [w,title]=field('Titolo della sessione','text','Sessione '+(Object.keys(campaign.sessions).length+1),{required:true,maxLength:120});const f=make('form',undefined,'work-form');const openButton=make('button','Apri lobby','primary');openButton.disabled=Object.keys(campaign.owners??{}).length<5;f.append(w,openButton);f.addEventListener('submit',e=>{e.preventDefault();command({type:'OPEN_SHARED',id:uid('session'),title:title.value,at:now()},'Lobby aperta.');});page.append(block('Nessuna sessione attiva',make('p','PG registrati: '+roster().length+'/7','muted'),f,make('p','Servono almeno 5 PG attivi con account associato. Tutti gli associati ricevono l’invito.','muted'),action('Gestisci personaggi',()=>openModule('players'))));}else{const state=a.state==='lobby'?'Lobby aperta':review?'Riepilogo':'Sessione in corso';const header=block(a.title,make('p',state,'eyebrow'));if(a.state==='active'){const clock=make('div',fmt(review?review.at-a.startedAt:elapsed(campaign,now())),'work-clock');clock.dataset.liveClock='1';header.append(clock);}page.append(header);if(!review)page.append(attendancePanel(a));else header.append(make('p',present().length+' partecipanti effettivi · '+Object.keys(a.startedWith??{}).length+' presenti all’avvio','muted'));if(a.state==='lobby'){page.append(group(action('Avvia sessione',()=>command({type:campaign.invites?'START_SHARED':'START',id:a.id,at:now(),present:present()},'Sessione avviata.'),'primary',present().length<5),action('Annulla lobby',()=>{if(confirm('Annullare la lobby? Nessun EXP verrà assegnato.'))command({type:campaign.invites?'CANCEL_SHARED':'CANCEL_LOBBY',id:a.id,at:now()},'Lobby annullata.');})));}else if(!review){page.append(group(action('Concludi sessione',()=>{review={at:now(),xp:'0'};render(active);},'primary',!present().length)));}else{const [w,x]=field('EXP complessivi','number',review.xp,{required:true,min:0,step:1});const split=make('div',undefined,'award-list');const summary=make('p');const ok=action('Conferma e archivia',()=>{const c={type:campaign.invites?'FINALIZE_SHARED':'FINALIZE',id:a.id,at:review.at,totalXp:Number(x.value)};if(!x.checkValidity()||!Number.isSafeInteger(c.totalXp)||!present().length)return;if(!confirm('Archiviare definitivamente la sessione e assegnare gli EXP indicati?'))return;review=null;command(c,'Sessione archiviata. EXP registrati una sola volta.');},'primary');function estimate(){review.xp=x.value;const total=Number(x.value),valid=x.checkValidity()&&Number.isSafeInteger(total)&&present().length>0;ok.disabled=!valid;split.replaceChildren();if(!valid){summary.textContent='Valore EXP non valido.';return;}const each=Math.floor(total/present().length);for(const [id,p] of roster())split.append(make('div',p.name+' · '+num(present().includes(id)?each:0)+' EXP'));summary.textContent='Distribuiti: '+num(each*present().length)+' EXP · Resto non assegnato: '+num(total-each*present().length)+' EXP';}x.addEventListener('input',estimate);estimate();page.append(block('Riepilogo prima della chiusura',w,split,summary,group(ok,action('Torna alla sessione',()=>{review=null;render(active);})),make('p','Il tempo di fine è fissato all’apertura del riepilogo. Se torni alla sessione, il timer riprende dal tempo effettivo.','muted')));}}
  const history=make('div',undefined,'work-list');for(const h of Object.values(campaign.sessions).sort((a,b)=>(b.endedAt??b.cancelledAt??0)-(a.endedAt??a.cancelledAt??0))){const d=make('details',undefined,'history-entry');const sum=make('summary',h.title+' · '+(h.state==='closed'?'Conclusa':'Annullata'));d.append(sum);if(h.state==='closed'){d.append(make('p',fmt(h.durationMs)+' · '+num(h.totalXp)+' EXP · Resto '+num(h.remainder),'muted'));for(const [id,val] of Object.entries(h.awards??{}))d.append(make('p',(campaign.players[id]?.name??id)+' · '+num(val)+' EXP'));}history.append(d);}if(!history.childElementCount)history.append(make('p','Nessuna sessione archiviata.','muted'));page.append(block('Storico sessioni',history));}
-function updateHome(){updateMailHome();const a=campaign.current;const vals={sessionState:a?(a.state==='lobby'?'Lobby':review?'Riepilogo':'Attiva'):'Non attiva',sessionTitle:a?.title??'Nessuna sessione attiva',sessionInfo:roster().length+' PG registrati · '+present().length+' presenti',timer:a?.state==='active'?fmt(review?review.at-a.startedAt:elapsed(campaign,now())):'—:—:—',presence:present().length+' / 7 presenti'};for(const [k,v] of Object.entries(vals)){const e=document.querySelector('[data-field="'+k+'"]');if(e)e.textContent=v;}if(roster().length){$('party-empty').hidden=true;$('party-demo').hidden=false;const rows=$('party-rows');rows.replaceChildren();for(const [id,p] of roster()){const tr=make('tr');for(const [i,v] of [p.name,a?(present().includes(id)?'Presente':'Assente'):'—','—','—','—'].entries())tr.append(make(i===0?'th':'td',v));rows.append(tr);}}}
+function updateHomeConnection(){
+ const freshness=$('home-freshness');
+ if(!freshness)return;
+ const online=ready&&navigator.onLine;
+ freshness.hidden=online&&!pending;
+ freshness.textContent=online?'Archivio in aggiornamento.':'Connessione non pronta · Ultimi dati disponibili di questa sessione.';
+}
+function updateHome(){
+ updateMailHome();
+ updateHomeConnection();
+ const current=campaign.current;
+ const previous=Object.values(campaign.sessions).reduce((latest,session)=>
+  session.state==='closed'&&(!latest||session.endedAt>latest.endedAt)?session:latest,null);
+ const members=roster(),attendance=new Set(present());
+ const state=current?(current.state==='lobby'?'Lobby aperta':review?'Riepilogo':'Attiva'):(previous?'Ultima sessione terminata':'Non attiva');
+ const values={
+  sessionState:state,sessionTitle:current?.title??previous?.title??'Nessuna sessione attiva',
+  sessionInfo:members.length+' PG registrati'+(current?' · '+attendance.size+' presenti':''),
+  timer:current?.state==='active'?fmt(review?review.at-current.startedAt:elapsed(campaign,now())):
+   (!current&&previous&&Number.isFinite(previous.durationMs)?fmt(previous.durationMs):'—:—:—'),
+  presence:current?attendance.size+' / '+members.length+' presenti':members.length+' PG registrati',
+ };
+ for(const [key,value] of Object.entries(values))document.querySelector('[data-field="'+key+'"]').textContent=value;
+ $('party-empty').hidden=members.length>0;
+ $('home-roster').hidden=!members.length;
+ const rows=$('party-rows');
+ rows.replaceChildren();
+ for(const [id,player] of members){
+  const name=make('th',player.name);
+  name.scope='row';
+  const row=make('tr');
+  row.append(name,make('td',num(player.level)),make('td',num(xpTotal(campaign,id))),
+   make('td',current?(attendance.has(id)?'Presente':'Assente'):'—'));
+  rows.append(row);
+ }
+ $('home-shortcuts').replaceChildren(...homeShortcuts.map(id=>buttonFor(byId(id),'home-shortcut')));
+}
 // Production messages remain disabled until account/character authorization is implemented.
-function updateMailHome(){const total=deliveryCount(campaign),unread=Object.values(campaign.inboxes??{}).flatMap(Object.values).filter(m=>!m.read).length;for(const [k,v] of Object.entries({unread:String(unread),messageTitle:total?total+' consegne':'Nessuna comunicazione',messageInfo:unread+' in attesa di presa visione'})){const el=document.querySelector('[data-field="'+k+'"]');if(el)el.textContent=v;}}
+function updateMailHome(){const total=deliveryCount(campaign),unread=Object.values(campaign.inboxes??{}).flatMap(Object.values).filter(m=>!m.read).length;for(const [k,v] of Object.entries({messageTitle:total?total+' consegne':'Nessuna comunicazione',messageInfo:unread+' in attesa di presa visione'})){const el=document.querySelector('[data-field="'+k+'"]');if(el)el.textContent=v;}}
 function messagePage(page){pageHead(page,'Comunicazioni riservate','Messaggi individuali o broadcast ai PG attivi associati.');
  const eligible=roster().filter(([id])=>campaign.owners?.[id]);const target=make('select');target.setAttribute('aria-label','Destinatario');for(const [id,name] of [['','Seleziona destinatario'],['all','Tutti i PG attivi associati'],...eligible.map(([id,p])=>[id,p.name])]){const opt=make('option',name);opt.value=id;target.append(opt);}
  target.value=mailDraft.to;if(target.selectedIndex<0)target.value='';target.onchange=()=>{mailDraft.to=target.value;};
@@ -297,6 +371,6 @@ $('logout').addEventListener('click',async()=>{
 if(preview){$('preview-banner').hidden=false;session(true);try{service=previewStore(receive,connection,errorMessage);calendarPanel.connect(previewCalendar());combatPanel.connect(previewCombat());}catch{connection(false);errorMessage('Anteprima non disponibile: apri dal server locale con un browser compatibile.');}}
 else if(environment==='campaign'){$('real-banner').hidden=false;try{const {connect}=await import('./candidate-cloud.js');service=await connect((ok,store,publish)=>{if(!ok)setPrivate(null);session(ok);calendarPanel.connect(store);combatPanel.connect(publish);},receive,connection,errorMessage,setPrivate);$('login-button').disabled=false;loginStatus('Accedi con l’account Master.');}catch{loginStatus('Configurazione cloud non disponibile.',true);}}
 else{loginStatus('Origine non autorizzata. Apri l’anteprima su localhost con ?preview=1. Non inserire credenziali.',true);}
-window.addEventListener('online',()=>{calendarPanel.repaint();combatPanel.sync();world.render();synchronizeUtility();if(active==='rituals'&&!ritualPanel)render(active);ritualPanel?.sync();});
-window.addEventListener('offline',()=>{if(!preview)dmScreen.close();calendarPanel.repaint();combatPanel.sync();world.render();synchronizeUtility();ritualPanel?.sync();});
+window.addEventListener('online',()=>{updateHomeConnection();calendarPanel.repaint();combatPanel.sync();world.render();synchronizeUtility();if(active==='rituals'&&!ritualPanel)render(active);ritualPanel?.sync();});
+window.addEventListener('offline',()=>{updateHomeConnection();if(!preview)dmScreen.close();calendarPanel.repaint();combatPanel.sync();world.render();synchronizeUtility();ritualPanel?.sync();});
 setInterval(tick,250);
