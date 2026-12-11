@@ -14,13 +14,65 @@ const field = (label, input) => {
 const input = (type, options = {}) => Object.assign(el('input'), { type, ...options });
 const number = (min, max, value) => input('number', { min, max, step: 1, value, required: true });
 
+const helpTopics = {
+    proposal: ['Proposta e quote', [
+        'Avvia una sessione e scegli un celebrante presente con account associato. Sono ammessi fino a due assistenti distinti, presenti e associati.',
+        'Indica incantesimo, livello effettivo e livello dello slot. Il Carico totale segue il livello dello slot, con un minimo di un punto. Ogni partecipante riceve almeno un punto e al celebrante spetta il residuo.',
+        'Una modifica a incantesimo, livelli, partecipanti o quote crea una nuova revisione. Chiedi nuovamente le adesioni alla proposta corrente.',
+    ]],
+    resolution: ['Attestazione e risoluzione', [
+        'Attendi le adesioni della revisione corrente. Per risolvere, indica almeno 10 minuti di preparazione, attesta che i partecipanti erano presenti e qualificati e che l’incantesimo era accessibile al celebrante.',
+        'Registra se le condizioni erano adeguate e se la preparazione si è svolta senza interruzioni. La risoluzione comunica le quote assegnate.',
+    ]],
+    share: ['Quote e dichiarazioni', [
+        'Dopo la risoluzione, ogni partecipante applica manualmente la propria quota e può dichiararne l’applicazione al Master.',
+        'Lo stato attesta la ricezione della dichiarazione del partecipante. L’effettiva applicazione resta da gestire tra partecipante e Master.',
+    ]],
+};
+
 export function createRitualPanel({ campaign, preview, access }) {
     const panel = el('section', '', 'panel work-panel');
     panel.id = 'ritual-module';
     const feedback = el('p', '', 'work-notice');
     feedback.setAttribute('role', 'status');
     const edit = el('div'), cards = el('div', '', 'work-list'), actions = el('div', '', 'work-actions');
-    panel.append(el('h2', 'Rituali cooperativi'), feedback, actions, edit, cards);
+    const heading = el('div', undefined, 'ritual-heading');
+    const help = el('dialog', undefined, 'ritual-help');
+    const helpTitle = el('h2', 'Guida ai rituali');
+    helpTitle.id = 'ritual-help-title';
+    help.setAttribute('aria-labelledby', helpTitle.id);
+    const closeHelp = button('Chiudi aiuto', () => help.close());
+    const helpBody = el('div', undefined, 'ritual-help-body');
+    const helpHeader = el('div', undefined, 'dialog-head');
+    helpHeader.append(helpTitle, closeHelp);
+    help.append(helpHeader, helpBody);
+    let helpOpener;
+    function helpButton(label, topics) {
+        const control = button(label, () => {
+            helpOpener = control;
+            helpBody.replaceChildren(...topics.map(topic => {
+                const [title, lines] = helpTopics[topic];
+                const section = el('section');
+                section.append(el('h3', title), ...lines.map(line => el('p', line)));
+                return section;
+            }));
+            help.showModal();
+            closeHelp.focus();
+        });
+        control.className = 'ritual-help-trigger';
+        control.setAttribute('aria-haspopup', 'dialog');
+        const icon = el('span', 'ⓘ');
+        icon.setAttribute('aria-hidden', 'true');
+        control.prepend(icon);
+        return control;
+    }
+    const overviewHelp = helpButton('Guida ai rituali', ['proposal', 'resolution', 'share']);
+    help.addEventListener('close', () => {
+        if (panel.isConnected && access()) (helpOpener?.isConnected ? helpOpener : overviewHelp).focus({ preventScroll: true });
+        helpOpener = undefined;
+    });
+    heading.append(el('h2', 'Rituali cooperativi'), overviewHelp);
+    panel.append(heading, feedback, actions, edit, cards, help);
     let rows = {}, source, stop, busy = false, draftSession, readEpoch = 0;
 
     function current() { return ritualSession(campaign(), preview); }
@@ -49,6 +101,7 @@ export function createRitualPanel({ campaign, preview, access }) {
         const granted = panel.isConnected && access();
         const next = granted ? (preview ? previewSource : granted) : null;
         if (next !== source) {
+            if (help.open && !next) help.close();
             stop?.();
             stop = null;
             source = next;
@@ -104,7 +157,8 @@ export function createRitualPanel({ campaign, preview, access }) {
         form.addEventListener('input', summarize);
         summarize();
         const save = Object.assign(el('button', 'Invia proposta', 'primary'), { type: 'submit' });
-        form.append(total, timing, save, button('Chiudi proposta', () => edit.replaceChildren()));
+        form.append(total, timing, helpButton('Aiuto sulla proposta', ['proposal']),
+            save, button('Chiudi proposta', () => edit.replaceChildren()));
         form.addEventListener('submit', event => {
             event.preventDefault();
             const terms = { spell: spell.value.trim(), level: level.valueAsNumber, slot: slot.valueAsNumber,
@@ -164,6 +218,7 @@ export function createRitualPanel({ campaign, preview, access }) {
             field('Partecipanti qualificati e presenti per tutta la preparazione', present),
             field('Incantesimo normalmente accessibile al celebrante', accessible),
             field('Condizioni adeguate', adequate), field('Preparazione senza interruzioni', uninterrupted),
+            helpButton('Aiuto sulla risoluzione', ['resolution', 'share']),
             Object.assign(el('button', 'Risolvi e comunica le quote', 'primary'), { type: 'submit' }),
             button('Chiudi attestazione', () => edit.replaceChildren()));
         form.addEventListener('submit', event => {
@@ -195,13 +250,15 @@ export function createRitualPanel({ campaign, preview, access }) {
             if (record.sessionId !== session?.id && !pending) continue;
             const card = el('article', '', 'panel work-panel');
             const phase = { open: 'Proposta', resolved: 'Risolto', cancelled: 'Annullato' }[record.phase];
-            card.append(el('h3', record.spell + ' · ' + phase), el('p', 'Livello ' + record.level + ' · Slot ' + record.slot));
+            card.append(el('h3', record.spell + ' · ' + phase), el('p',
+                'Revisione ' + record.revision + ' · Livello effettivo ' + record.level + ' · Slot ' + record.slot));
+            if (record.phase === 'resolved') card.append(helpButton('Aiuto su quote e dichiarazioni', ['share']));
             for (const [seat, row] of Object.entries(record.participants)) {
                 const state = record.phase === 'resolved' ?
-                    (row.declaredRevision === record.revision ? 'Applicazione dichiarata' : 'In attesa di applicazione') :
-                    (record.phase === 'open' ? (row.acceptedRevision === record.revision ? 'Aderito' : 'In attesa di adesione') : 'Annullato');
+                    (row.declaredRevision === record.revision ? 'Applicazione dichiarata' : 'In attesa di dichiarazione') :
+                    (record.phase === 'open' ? (row.acceptedRevision === record.revision ? 'Adesione confermata' : 'In attesa di adesione') : 'Annullato');
                 const name = campaign().players[row.pg]?.name ?? row.pg;
-                card.append(el('p', (seat === 'celebrant' ? 'Celebrante' : 'Assistente') + ' · ' + name + ' · ' + row.share + ' Carico · ' + state));
+                card.append(el('p', (seat === 'celebrant' ? 'Celebrante' : 'Assistente') + ' · ' + name + ' · Quota di Carico ' + row.share + ' · ' + state));
             }
             if (record.phase === 'open' && active && record.sessionId === session.id && source) {
                 const tools = el('div', '', 'work-actions');

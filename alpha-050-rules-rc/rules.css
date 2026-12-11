@@ -555,3 +555,12 @@ main { padding: 14px clamp(14px, 2.4vw, 36px) 32px; }
 @media (max-width: 999px) {
     .npc-split .npc-list-panel { display: none; }
 }
+
+/* Aiuto Rituali Master. Il dialogo nativo gestisce Escape e il focus modale. */
+.ritual-heading { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.ritual-help-trigger { display: inline-flex; gap: 7px; align-items: center; justify-content: center; align-self: start; min-height: 44px; }
+.ritual-help-trigger span { color: var(--accent); }
+.ritual-help { width: min(590px, calc(100% - 24px)); }
+.ritual-help-body { display: grid; gap: 14px; }
+.ritual-help-body h3 { margin: 0; font: 700 16px/1.3 var(--master-heading); }
+#ritual-module form > .ritual-help-trigger { justify-self: start; }

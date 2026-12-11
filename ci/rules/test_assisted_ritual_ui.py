@@ -129,7 +129,7 @@ def scenario(browser, base, screens):
         button(panel, 'Risolvi e comunica le quote').click()
         expect(notice(lead).get_by_text('Bonus rituale di circostanza +2.')).to_be_visible()
         expect(notice(helper).get_by_text('Bonus rituale di circostanza +0.')).to_be_visible()
-        expect(card.get_by_text('In attesa di applicazione', exact=False)).to_have_count(3)
+        expect(card.get_by_text('In attesa di dichiarazione', exact=False)).to_have_count(3)
         screenshots(helper, screens / 'player-quota-tablet.png')
         focused = fixture(helper, 'PG 2')
         focused['state']['profile']['classes'] = [{'name': 'Mago', 'level': 1}]
