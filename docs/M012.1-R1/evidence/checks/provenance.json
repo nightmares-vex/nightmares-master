@@ -1,0 +1,69 @@
+{
+  "repository": "https://github.com/mickylink7/nightmares-companion",
+  "method": "Copia ZIP del PO, confronto GitHub REST senza autenticazione con SHA Git dei blob calcolati sui byte decompressi",
+  "archive": "nightmares-companion-f4f96a7e576bc4e57daffa531e82600a09e64c51.zip",
+  "archiveSha256": "6441f544741d1006c4430b594c6bd7c779b3462a34409e6a4b1e619f19459c50",
+  "archiveBytes": 555502,
+  "commit": "f4f96a7e576bc4e57daffa531e82600a09e64c51",
+  "publicTree": "2daef5350efdb583883b309259c322e4b20cc108",
+  "parentCount": 0,
+  "manifest": {
+    "name": "The World of the Nightmares — Player Companion",
+    "id": "./",
+    "scope": "./",
+    "startUrl": "./index.html"
+  },
+  "workerMarkers": [
+    "100-release1"
+  ],
+  "files": [
+    {
+      "path": ".nojekyll",
+      "bytes": 0,
+      "gitBlob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "LEGGIMI.txt",
+      "bytes": 3082,
+      "gitBlob": "a45081015e197ea784b54b4b25bdd9bb93061875",
+      "sha256": "283f0215e2cbb959d072bc0832fd9b40ff4e24992e92e2f99f50736bf32f3dc6"
+    },
+    {
+      "path": "README.md",
+      "bytes": 72,
+      "gitBlob": "93b8817a2f1b662678662b9a17c562d839a17f74",
+      "sha256": "94b072d9399b93c90e50c1cc6367edea36ef161794f70dd7c2061aa9a9745a6f"
+    },
+    {
+      "path": "icon-192.png",
+      "bytes": 8082,
+      "gitBlob": "375a3a8213426033fa99c93aea88814a9de61fa0",
+      "sha256": "cea557049376760258b87efa49eaf14af16519e569092b1a16d5c4d671fb015b"
+    },
+    {
+      "path": "icon-512.png",
+      "bytes": 28034,
+      "gitBlob": "1a99532ace3a851f39c3c6d0fe6d903b7baadf95",
+      "sha256": "5bea8a94330b6bf35e4e11524ffb6184888dbb713d31bf6dad2be476615cad41"
+    },
+    {
+      "path": "index.html",
+      "bytes": 751996,
+      "gitBlob": "45aead9c696e390ccb196901a2595c9f8298949f",
+      "sha256": "54396ab84d5bb4e3e5eb5ccc80637c6cc679c106ac8cd6335f710d9a990c5898"
+    },
+    {
+      "path": "manifest.webmanifest",
+      "bytes": 414,
+      "gitBlob": "a5d7ff79a5829709d05a6e62d4affc9dc2ba2638",
+      "sha256": "8005ae82f9180b676823f8db43839ef660cefadc368c024d88ebe27f5804b32d"
+    },
+    {
+      "path": "sw.js",
+      "bytes": 1444,
+      "gitBlob": "04af1192ddbee93ddd6e72267e114f462a8610ba",
+      "sha256": "2101249d9e63acb4aea68259fbeabc6496f02360e41546b92a9100475dab1b7d"
+    }
+  ]
+}

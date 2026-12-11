@@ -1,0 +1,264 @@
+{
+  "mode": "history",
+  "screenshots": [
+    {
+      "path": "screens/history/player-home-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "path": "screens/history/player-home-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1280,
+      "scrollWidth": 1280
+    },
+    {
+      "path": "screens/history/player-home-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/history/player-home-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 390,
+      "scrollWidth": 390
+    },
+    {
+      "path": "screens/history/player-sheet-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "path": "screens/history/player-sheet-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1280,
+      "scrollWidth": 1280
+    },
+    {
+      "path": "screens/history/player-sheet-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/history/player-sheet-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 390,
+      "scrollWidth": 390
+    },
+    {
+      "path": "screens/history/player-wounds-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1425,
+      "scrollWidth": 1425
+    },
+    {
+      "path": "screens/history/player-wounds-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1265,
+      "scrollWidth": 1265
+    },
+    {
+      "path": "screens/history/player-wounds-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/history/player-wounds-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    {
+      "path": "screens/history/player-stress-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "path": "screens/history/player-stress-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1280,
+      "scrollWidth": 1280
+    },
+    {
+      "path": "screens/history/player-stress-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/history/player-stress-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    {
+      "path": "screens/history/player-magic-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "path": "screens/history/player-magic-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1265,
+      "scrollWidth": 1265
+    },
+    {
+      "path": "screens/history/player-magic-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/history/player-magic-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    {
+      "path": "screens/history/player-class-barbaro-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1280,
+      "scrollWidth": 1280
+    },
+    {
+      "path": "screens/history/player-class-barbaro-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/history/player-class-druido-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1280,
+      "scrollWidth": 1280
+    },
+    {
+      "path": "screens/history/player-class-druido-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/history/player-class-stregone-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1280,
+      "scrollWidth": 1280
+    },
+    {
+      "path": "screens/history/player-class-stregone-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/as-is-addendum/player-wounds-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1425,
+      "scrollWidth": 1425
+    },
+    {
+      "path": "screens/as-is-addendum/player-wounds-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1265,
+      "scrollWidth": 1265
+    },
+    {
+      "path": "screens/as-is-addendum/player-wounds-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/as-is-addendum/player-wounds-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    {
+      "path": "screens/as-is-addendum/player-stress-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1425,
+      "scrollWidth": 1425
+    },
+    {
+      "path": "screens/as-is-addendum/player-stress-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1265,
+      "scrollWidth": 1265
+    },
+    {
+      "path": "screens/as-is-addendum/player-stress-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/as-is-addendum/player-stress-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    }
+  ],
+  "checks": [
+    "Cinque viste storiche verificate sui byte originali. Tre classi supplementari su entrambi i tablet. Cooperazione assente.",
+    "Ferite e Stress 0.8.0 RC documentate con fixture locale aggiuntiva. Le acquisizioni originali restano immutate."
+  ],
+  "network": [
+    {
+      "blocked": 0,
+      "missing": [
+        "/favicon.ico"
+      ],
+      "exceptions": 0
+    },
+    {
+      "blocked": 0,
+      "missing": [
+        "/favicon.ico"
+      ],
+      "exceptions": 0
+    }
+  ],
+  "chrome": "Chrome/158.0.8127.108"
+}

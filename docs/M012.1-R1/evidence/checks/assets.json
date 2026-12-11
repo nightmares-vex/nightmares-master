@@ -1,0 +1,13 @@
+{
+  "originalMarkHistoricalAndBaseline": true,
+  "anatomicalSourcesIdentical": [
+    "Femmina",
+    "Maschio"
+  ],
+  "anatomySample": "Figura campione rasterizzata dai tracciati e dall’incisione originali, stato artificiale della testa trattata",
+  "artwork": {
+    "mark": "0e7c530a86e5b3bf3f49e18e183ef1f19391d919a5c9c79b9974677dbd6571a4",
+    "anatomy": "1a6c378b27f3d4c984ae41f17a0e12228fbd66db9bafa114e719c635e2c8556e",
+    "portrait": "c64b50c3b95c86700f8992af4d13b61b66274f9d03bb3e9757ff218b1adc31f2"
+  }
+}

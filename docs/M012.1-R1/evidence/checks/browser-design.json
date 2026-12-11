@@ -1,0 +1,452 @@
+{
+  "mode": "design",
+  "screenshots": [
+    {
+      "path": "screens/r1/master-home-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1425,
+      "scrollWidth": 1425
+    },
+    {
+      "path": "screens/r1/master-home-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1265,
+      "scrollWidth": 1265
+    },
+    {
+      "path": "screens/r1/master-home-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 785,
+      "scrollWidth": 785
+    },
+    {
+      "path": "screens/r1/master-home-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    {
+      "path": "screens/r1/master-calendar-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1425,
+      "scrollWidth": 1425
+    },
+    {
+      "path": "screens/r1/master-calendar-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1265,
+      "scrollWidth": 1265
+    },
+    {
+      "path": "screens/r1/master-calendar-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 785,
+      "scrollWidth": 785
+    },
+    {
+      "path": "screens/r1/master-calendar-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    {
+      "path": "screens/r1/master-calendar-wheel-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1425,
+      "scrollWidth": 1425
+    },
+    {
+      "path": "screens/r1/master-calendar-wheel-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1265,
+      "scrollWidth": 1265
+    },
+    {
+      "path": "screens/r1/master-calendar-wheel-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 785,
+      "scrollWidth": 785
+    },
+    {
+      "path": "screens/r1/master-calendar-wheel-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    {
+      "path": "screens/r1/master-registry-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1425,
+      "scrollWidth": 1425
+    },
+    {
+      "path": "screens/r1/master-registry-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1265,
+      "scrollWidth": 1265
+    },
+    {
+      "path": "screens/r1/master-registry-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 785,
+      "scrollWidth": 785
+    },
+    {
+      "path": "screens/r1/master-registry-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    {
+      "path": "screens/r1/master-rituals-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1425,
+      "scrollWidth": 1425
+    },
+    {
+      "path": "screens/r1/master-rituals-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1265,
+      "scrollWidth": 1265
+    },
+    {
+      "path": "screens/r1/master-rituals-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 785,
+      "scrollWidth": 785
+    },
+    {
+      "path": "screens/r1/master-rituals-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    {
+      "path": "screens/r1/player-home-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "path": "screens/r1/player-home-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1280,
+      "scrollWidth": 1280
+    },
+    {
+      "path": "screens/r1/player-home-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/r1/player-home-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    {
+      "path": "screens/r1/player-home-progress-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "path": "screens/r1/player-home-progress-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1280,
+      "scrollWidth": 1280
+    },
+    {
+      "path": "screens/r1/player-home-progress-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/r1/player-home-progress-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    {
+      "path": "screens/r1/player-sheet-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "path": "screens/r1/player-sheet-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1280,
+      "scrollWidth": 1280
+    },
+    {
+      "path": "screens/r1/player-sheet-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/r1/player-sheet-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    {
+      "path": "screens/r1/player-wounds-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "path": "screens/r1/player-wounds-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1265,
+      "scrollWidth": 1265
+    },
+    {
+      "path": "screens/r1/player-wounds-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/r1/player-wounds-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    {
+      "path": "screens/r1/player-stress-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "path": "screens/r1/player-stress-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1280,
+      "scrollWidth": 1280
+    },
+    {
+      "path": "screens/r1/player-stress-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/r1/player-stress-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 390,
+      "scrollWidth": 390
+    },
+    {
+      "path": "screens/r1/player-magic-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "path": "screens/r1/player-magic-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1280,
+      "scrollWidth": 1280
+    },
+    {
+      "path": "screens/r1/player-magic-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/r1/player-magic-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 390,
+      "scrollWidth": 390
+    },
+    {
+      "path": "screens/r1/player-campaign-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "path": "screens/r1/player-campaign-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1280,
+      "scrollWidth": 1280
+    },
+    {
+      "path": "screens/r1/player-campaign-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/r1/player-campaign-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 390,
+      "scrollWidth": 390
+    },
+    {
+      "path": "screens/r1/player-rituals-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "path": "screens/r1/player-rituals-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1280,
+      "scrollWidth": 1280
+    },
+    {
+      "path": "screens/r1/player-rituals-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/r1/player-rituals-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 390,
+      "scrollWidth": 390
+    },
+    {
+      "path": "screens/r1/player-class-barbaro-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1280,
+      "scrollWidth": 1280
+    },
+    {
+      "path": "screens/r1/player-class-barbaro-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/r1/player-class-druido-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1280,
+      "scrollWidth": 1280
+    },
+    {
+      "path": "screens/r1/player-class-druido-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/r1/player-class-stregone-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1280,
+      "scrollWidth": 1280
+    },
+    {
+      "path": "screens/r1/player-class-stregone-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/r1/player-rituals-declared-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "clientWidth": 1440,
+      "scrollWidth": 1440
+    },
+    {
+      "path": "screens/r1/player-rituals-declared-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "clientWidth": 1280,
+      "scrollWidth": 1280
+    },
+    {
+      "path": "screens/r1/player-rituals-declared-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "clientWidth": 800,
+      "scrollWidth": 800
+    },
+    {
+      "path": "screens/r1/player-rituals-declared-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "clientWidth": 390,
+      "scrollWidth": 390
+    }
+  ],
+  "checks": [
+    "44 controlli tema/viewport su 11 classi, colore distinto, accessi diretti e Carico condizionale.",
+    "Calendario Master a colonne o in sequenza con comando manuale da tastiera e focus preservato. Barra Player subito sotto la data con segmenti e marker verificati.",
+    "Avviso rituale neutro dismissibile, adesione e dichiarazione nel prototipo. Nessun caricamento esterno."
+  ],
+  "network": [
+    {
+      "blocked": 0,
+      "missing": [],
+      "exceptions": 0
+    }
+  ],
+  "chrome": "Chrome/158.0.8127.108"
+}

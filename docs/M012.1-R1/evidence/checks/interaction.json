@@ -1,0 +1,92 @@
+{
+  "checks": [
+    "Help Rituali Master aperto con tap emulato. Dialog aperto da tastiera, focus iniziale, Escape e ritorno al comando.",
+    "Ferite, Stress e Carico Magico raggiunti in un tap dalla barra a 390 px, tre target >= 44 × 44 CSS px.",
+    "Registro Master: selezione aggiorna il dettaglio e la ricerca filtra la lista.",
+    "33 coppie cromatiche Player campionate: azione primaria, navigazione attiva e intestazione su superficie tinta, tutte >= 4,5:1."
+  ],
+  "contrasts": [
+    {
+      "theme": "barbaro",
+      "accent": "#c27b6d",
+      "primary": 5.47,
+      "navigation": 4.59,
+      "heroCaption": 4.89
+    },
+    {
+      "theme": "bardo",
+      "accent": "#bf9a62",
+      "primary": 6.9,
+      "navigation": 5.79,
+      "heroCaption": 5.27
+    },
+    {
+      "theme": "chierico",
+      "accent": "#d8d3c3",
+      "primary": 12.08,
+      "navigation": 10.14,
+      "heroCaption": 6.17
+    },
+    {
+      "theme": "druido",
+      "accent": "#91ac85",
+      "primary": 7.27,
+      "navigation": 6.11,
+      "heroCaption": 5.35
+    },
+    {
+      "theme": "guerriero",
+      "accent": "#91a0ae",
+      "primary": 6.76,
+      "navigation": 5.67,
+      "heroCaption": 5.23
+    },
+    {
+      "theme": "ladro",
+      "accent": "#ad9bbb",
+      "primary": 7.05,
+      "navigation": 5.92,
+      "heroCaption": 5.3
+    },
+    {
+      "theme": "mago",
+      "accent": "#92acd6",
+      "primary": 7.84,
+      "navigation": 6.58,
+      "heroCaption": 5.45
+    },
+    {
+      "theme": "monaco",
+      "accent": "#b29476",
+      "primary": 6.37,
+      "navigation": 5.34,
+      "heroCaption": 5.15
+    },
+    {
+      "theme": "paladino",
+      "accent": "#cbb274",
+      "primary": 8.75,
+      "navigation": 7.35,
+      "heroCaption": 5.65
+    },
+    {
+      "theme": "ranger",
+      "accent": "#87ada3",
+      "primary": 7.35,
+      "navigation": 6.17,
+      "heroCaption": 5.36
+    },
+    {
+      "theme": "stregone",
+      "accent": "#c28eb0",
+      "primary": 6.71,
+      "navigation": 5.63,
+      "heroCaption": 5.22
+    }
+  ],
+  "network": {
+    "blocked": 0,
+    "missing": [],
+    "exceptions": 0
+  }
+}

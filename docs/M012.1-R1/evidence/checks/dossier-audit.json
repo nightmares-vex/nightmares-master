@@ -1,0 +1,19 @@
+{
+  "originalChecks": 129,
+  "originalsReferenced": 96,
+  "historicalScreens": 26,
+  "extraAsIs": 8,
+  "designScreens": 62,
+  "comparisonBoards": 6,
+  "localLinks": 244,
+  "textFilesScanned": 24,
+  "networkExternalAttempts": 0,
+  "browserUnhandledExceptions": 0,
+  "incidentalLocalMissing": [
+    "/favicon.ico",
+    "/favicon.ico"
+  ],
+  "classes": 11,
+  "themeViewportChecks": 44,
+  "contrastPairs": 33
+}
