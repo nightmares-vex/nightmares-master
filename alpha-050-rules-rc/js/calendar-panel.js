@@ -69,7 +69,11 @@ export function createCalendarPanel({ canWrite, players, realm }) {
 
     function repaint() {
         const date = document.getElementById('master-calendar-date');
-        if (date) date.textContent = state?.clock ? formatDate(state.clock.date) : 'Data da impostare';
+        if (date) {
+            date.textContent = state?.clock ? formatDate(state.clock.date) : unavailableDate();
+        }
+        const home = document.getElementById('home-birthdays');
+        if (home) renderHomeBirthdays(home);
         const module = document.getElementById('master-calendar');
         if (module) renderCalendar(module);
         const archive = document.getElementById('master-calendar-archive');
@@ -135,23 +139,56 @@ export function createCalendarPanel({ canWrite, players, realm }) {
         return node;
     }
 
+    function unavailableDate() {
+        if (state) return 'Data da impostare';
+        if (!store || !navigator.onLine || notice) return 'Calendario non disponibile';
+        return 'Calendario in aggiornamento…';
+    }
+
+    function upcoming(roster, births, date) {
+        if (date === undefined) return [];
+        return Object.entries(births).filter(([id]) => roster[id]?.active)
+            .map(([id, birth]) => [id, nextBirthday(birth, date)])
+            .filter(([, next]) => next !== null).sort((a, b) => a[1] - b[1]);
+    }
+
+    function renderHomeBirthdays(target) {
+        const roster = players();
+        const dates = upcoming(roster, state?.births ?? {}, state?.clock?.date).slice(0, 3);
+        const fallback = state?.clock ? 'Nessuna ricorrenza disponibile.' : unavailableDate();
+        target.replaceChildren(...(dates.length ? dates.map(([id, date]) =>
+            element('p', roster[id].name + ' · ' + formatDate(date), 'home-event-next'))
+            : [element('p', fallback, 'muted')]));
+    }
+
     function renderCalendar(target) {
         const date = state?.clock?.date;
         const disabled = !enabled();
-        target.replaceChildren(section('Data della campagna',
-            element('p', date === undefined ? 'Data da impostare dal 94 della Veglia, 400 d.C.' : formatDate(date),
-                'calendar-current')));
-        const current = target.firstElementChild;
+        const focus = target.contains(document.activeElement) ? document.activeElement.dataset.calendarAction : undefined;
+        const correctionOpen = target.querySelector('[data-calendar-correction]')?.open;
+        const management = element('div', undefined, 'calendar-management');
+        const reference = element('div', undefined, 'calendar-reference');
+        const info = element('p', date === undefined ? unavailableDate() : formatDate(date), 'calendar-current');
+        const datePanel = section('Data della campagna', info);
+        if (state?.clock && !navigator.onLine) {
+            datePanel.append(element('p', 'Ultima data ricevuta · Connessione assente.', 'muted'));
+        }
+        reference.append(datePanel, calendarWheel(date));
+        const current = section('Gestione della data');
+        management.append(current);
         if (date !== undefined) {
             const controls = element('div', '', 'calendar-actions');
             const move = days => write(value => ({ ...value, clock: advance(value.clock, days) }), 'Data avanzata.');
             for (const days of [1, 5, 10]) {
-                controls.append(button(`+${days} ${days === 1 ? 'giorno' : 'giorni'}`, () => move(days), disabled, 'primary'));
+                const quick = button('+' + days + (days === 1 ? ' giorno' : ' giorni'), () => move(days), disabled, 'primary');
+                quick.dataset.calendarAction = String(days);
+                controls.append(quick);
             }
             const other = element('form', '', 'calendar-actions');
             const [label, amount] = input('Altri giorni', '', disabled, 3650000, 1);
             const submit = button('Avanza', null, disabled);
             submit.type = 'submit';
+            submit.dataset.calendarAction = 'advance';
             other.append(label, submit);
             other.onsubmit = event => { event.preventDefault(); void move(amount.valueAsNumber); };
             current.append(controls, other);
@@ -162,38 +199,41 @@ export function createCalendarPanel({ canWrite, players, realm }) {
             if (date !== undefined && !confirm('Correggere la data in ' + formatDate(next) + '?')) return;
             void write(value => ({ ...value, clock: { date: next } }), 'Data salvata.');
         }, openingYear);
-        if (date === undefined) current.append(form);
-        else {
+        if (date === undefined) {
+            current.append(element('p', 'Data iniziale dal 94 della Veglia, 400 d.C.', 'muted'), form);
+        } else {
             const edit = element('details');
+            edit.dataset.calendarCorrection = '';
+            edit.open = Boolean(correctionOpen);
             edit.append(element('summary', 'Correggi la data'), form);
             current.append(edit);
         }
-        target.append(status());
+        const feedback = status();
+        if (!busy && !notice && disabled) feedback.textContent = 'Scrittura calendariale non disponibile.';
+        current.append(feedback);
         const roster = players();
         const activeBirths = Object.fromEntries(Object.entries(state?.births ?? {}).filter(([id]) => roster[id]?.active));
         const recent = state?.clock?.from === undefined ? [] : crossedBirthdays(activeBirths, state.clock.from, date);
-        const soon = date === undefined ? [] : Object.entries(activeBirths)
-            .map(([id, birth]) => [id, nextBirthday(birth, date)])
-            .filter(([, next]) => next !== null).sort((a, b) => a[1] - b[1]);
+        const soon = upcoming(roster, activeBirths, date);
         const birthdays = section('Compleanni',
             element('h3', 'Ultimo avanzamento'),
             ...(recent.length ? recent.map(({ id, first, last, count }) => element('p', count === 1
-                ? `${roster[id].name} · ${formatDate(first)}`
-                : `${roster[id].name} · ${count} compleanni, dal ${formatDate(first)} al ${formatDate(last)}`))
+                ? roster[id].name + ' · ' + formatDate(first)
+                : roster[id].name + ' · ' + count + ' compleanni, dal ' + formatDate(first) + ' al ' + formatDate(last)))
                 : [element('p', 'Nessun compleanno attraversato.', 'muted')]),
             element('h3', 'Prossimi compleanni'),
-            ...(soon.length ? soon.map(([id, next]) => element('p', `${roster[id].name} · ${formatDate(next)}`))
+            ...(soon.length ? soon.map(([id, next]) => element('p', roster[id].name + ' · ' + formatDate(next)))
                 : [element('p', 'Nessuna ricorrenza disponibile.', 'muted')]));
-        target.append(birthdays);
+        reference.append(birthdays);
         const birthPanel = section('Date di nascita');
         for (const [id, player] of Object.entries(roster)) {
             const birth = state?.births[id];
             const years = birth === undefined || date === undefined ? null : ageOn(birth, date);
             const edit = element('details');
             const description = birth === undefined ? 'Da impostare' : formatDate(birth);
-            const age = years !== null ? ` · ${years} ${years === 1 ? 'anno' : 'anni'}` :
+            const age = years !== null ? ' · ' + years + (years === 1 ? ' anno' : ' anni') :
                 (birth !== undefined && date !== undefined ? ' · Non ancora nato' : '');
-            edit.append(element('summary', `${player.name} · ${description}${age}`),
+            edit.append(element('summary', player.name + ' · ' + description + age),
                 dateForm('Salva nascita', birth, disabled, next => {
                     void write(value => ({ ...value, births: { ...value.births, [id]: next } }), 'Data di nascita salvata.');
                 }));
@@ -207,7 +247,17 @@ export function createCalendarPanel({ canWrite, players, realm }) {
             birthPanel.append(edit);
         }
         if (!Object.keys(roster).length) birthPanel.append(element('p', 'Nessun personaggio nel registro.', 'muted'));
-        target.append(birthPanel, calendarWheel(date));
+        management.append(birthPanel);
+        target.replaceChildren(management, reference);
+        if (focus) {
+            const restore = target.querySelector('button[data-calendar-action="' + focus + '"]:enabled');
+            if (restore) restore.focus({ preventScroll: true });
+            else {
+                feedback.tabIndex = -1;
+                feedback.dataset.calendarAction = focus;
+                feedback.focus({ preventScroll: true });
+            }
+        }
     }
 
     function renderArchive(target) {
