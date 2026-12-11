@@ -1,0 +1,15 @@
+{
+  "certifiedHistorical": 529,
+  "observedLocalHistoricalPasses": 284,
+  "blockedHistorical": 245,
+  "newCasesPassed": 7,
+  "pngFullViewports": 42,
+  "typographyCloseups": 1,
+  "comparisonBoards": 4,
+  "localLinks": 126,
+  "textFilesScanned": 35,
+  "networkExternalAttempts": 0,
+  "browserUnhandledExceptions": 0,
+  "originalChecks": 261,
+  "originalsReferenced": 40
+}

@@ -1,0 +1,7 @@
+{
+  "review_new_files": "PASS",
+  "reviewed_additions": 554,
+  "fixture_hashes": "PASS",
+  "scope_check": "unchanged implementation of the review_new_files function in ci/integrity.py",
+  "workflow_job": "BLOCKED - pinned toolchain and PyYAML unavailable"
+}

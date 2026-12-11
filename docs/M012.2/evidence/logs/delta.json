@@ -1,0 +1,125 @@
+{
+  "technical": "f5abe5bcdc6cda8f716a276728c3442debca6737",
+  "tree": "0194fa5fe6a2a49a8c82b4b4400d10af2486c933",
+  "functional": "657e3291bdd38806ce050561bf2e7b24761720c6",
+  "design": "bda19bfb7758ae3f3e61611fd709def4be403357",
+  "runtime": [
+    [
+      "M",
+      "alpha-050-rules-rc/index.html"
+    ],
+    [
+      "M",
+      "alpha-050-rules-rc/js/app.js"
+    ],
+    [
+      "M",
+      "alpha-050-rules-rc/js/calendar-panel.js"
+    ],
+    [
+      "M",
+      "alpha-050-rules-rc/js/npc-panel.mjs"
+    ],
+    [
+      "M",
+      "alpha-050-rules-rc/js/ritual-panel.mjs"
+    ],
+    [
+      "M",
+      "alpha-050-rules-rc/js/world-panel.mjs"
+    ],
+    [
+      "M",
+      "alpha-050-rules-rc/rules.css"
+    ],
+    [
+      "M",
+      "alpha-050-rules-rc/sw.js"
+    ],
+    [
+      "M",
+      "alpha-050-rules-rc/ux.css"
+    ]
+  ],
+  "testsAndVerification": [
+    [
+      "M",
+      "ci/integrity.py"
+    ],
+    [
+      "M",
+      "ci/rules/test_assisted_ritual_ui.py"
+    ],
+    [
+      "M",
+      "ci/rules/test_browser.py"
+    ],
+    [
+      "M",
+      "ci/rules/test_npc_ui.py"
+    ],
+    [
+      "M",
+      "ci/rules/test_travel_ui.py"
+    ],
+    [
+      "M",
+      "ci/rules/test_utility_ui.py"
+    ],
+    [
+      "A",
+      "docs/M012.2/evidence/tools/historical-local.py"
+    ],
+    [
+      "A",
+      "docs/M012.2/evidence/tools/master-ui.mjs"
+    ]
+  ],
+  "documentationAndEvidenceTools": [
+    [
+      "A",
+      "docs/M012.2/M012.2-NAVIGATION-PARITY-MATRIX.md"
+    ],
+    [
+      "A",
+      "docs/M012.2/evidence/tools/boards.ps1"
+    ]
+  ],
+  "fromR1": 19,
+  "fromFunctional": 282,
+  "inheritedDesignEvidence": 263,
+  "commits": [
+    {
+      "commit": "a8e89a94351f99f2e41294e639d75f3c504fa122",
+      "purpose": "M012.2: consolidate Master shell navigation and dashboard"
+    },
+    {
+      "commit": "30b64a9bd25d53ceb1b99d12b67a21590b872c59",
+      "purpose": "M012.2: separate Master calendar management and reference"
+    },
+    {
+      "commit": "1c1327346bb21d8f1c4f371fb56d2595ff84ce93",
+      "purpose": "M012.2: integrate NPC list and editor within the existing access gate"
+    },
+    {
+      "commit": "b916dea68710a59cf11ba54c4be36b1ef2c97885",
+      "purpose": "M012.2: add contextual ritual help and preserve Master cache continuity"
+    },
+    {
+      "commit": "f5abe5bcdc6cda8f716a276728c3442debca6737",
+      "purpose": "M012.2: align regression checks with the Master UI candidate"
+    }
+  ],
+  "stable": [
+    "Player runtime",
+    "Security Rules and lockfiles",
+    "Firebase adapters",
+    "Master manifest",
+    "calendar/v1 store and arithmetic",
+    "ritual domain and Player exchange",
+    "NPC domain/store/backup",
+    "world domain/store",
+    "CSP",
+    "embedded Congrega and favicon"
+  ]
+}

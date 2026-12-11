@@ -1,0 +1,169 @@
+{
+  "approvedBaselines": [
+    "a4c70ecd576338533d6c3bc420a735f4715b3b18",
+    "bda19bfb7758ae3f3e61611fd709def4be403357"
+  ],
+  "originalChecksumEntries": 261,
+  "references": [
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-calendar-desktop.png",
+      "sha256": "3e8282996ff3f5edae020176987ddb5016c24e1b4412f2f621614d9c5862c152"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-calendar-smartphone.png",
+      "sha256": "7e0a24eee9450b0cf6d1b2c5b4524225863cbd457d8a7f5feba04829724193bd"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-calendar-tablet-landscape.png",
+      "sha256": "3e312619b720c7992893111b000414aedfb67170f38bda665df53be876968cd7"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-calendar-tablet-portrait.png",
+      "sha256": "70eee282be91210e5712d61c42e0fdbcd45570a9f6387716b5f05ee318c93a47"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-calendar-wheel-desktop.png",
+      "sha256": "7258b549a427642a51738703ffe1187a502a776bc86255db644d687eb80f702a"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-calendar-wheel-smartphone.png",
+      "sha256": "1eaa7015036799048948c8db468a0ad8635f8435da221fb8c80a0f270c514ddf"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-calendar-wheel-tablet-landscape.png",
+      "sha256": "e9d1551b2a9b4ca5c1762fe34ba8f98ff219f1a2b9df1d997b61dc38fa9ee862"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-calendar-wheel-tablet-portrait.png",
+      "sha256": "23c75203ad78d9104e40c2c41450fac22f4f7f365840a6c4e4484e2d43ddc068"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-home-desktop.png",
+      "sha256": "fcbad5222881b2f76473135b4a2e56d67ee2192771304e4dea2c419612edb2be"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-home-smartphone.png",
+      "sha256": "d49f497d977106012ce7ec07ae00f9d33c82fe649c89abd210b382be0c7ef3a5"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-home-tablet-landscape.png",
+      "sha256": "86c205cfae09fa4247f93d339a6619db29ce05a5e8ebb671f4cc0ac8e139ebe4"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-home-tablet-portrait.png",
+      "sha256": "beaf41831b9b8e8e667a6a8d860a8e65ea7e9cc64ea3344c03439cf788ccdf74"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-registry-desktop.png",
+      "sha256": "e45d63842910361955a96ce5264c87b3dd74f54794ad25b9097ea98b29945d48"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-registry-smartphone.png",
+      "sha256": "3cdf7f3912df1e288878a57fd7f5242790cbee9a7e70fa105911610c0dfd488a"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-registry-tablet-landscape.png",
+      "sha256": "c8935eebe9b63588a88e70da6a31f067cd0c41f91b0df8c8a455f9219c17ee2c"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-registry-tablet-portrait.png",
+      "sha256": "3eb9e5b82ae798f6db1de8cadbfe42639c40c50df6a0c252c83a71e4d9fd0df4"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-rituals-desktop.png",
+      "sha256": "22b58c52dd1dbe17be82902641ec4ad9725e845fed5f5afad5f3d237c0825efa"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-rituals-smartphone.png",
+      "sha256": "4ecda719debc268f042fa00ff3f5c140ba160b0d2b68eeb3ae634100e6ad23c4"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-rituals-tablet-landscape.png",
+      "sha256": "7513359e69d85693e458a406a619dbe32ac729ff3000d748dd5c97de131efcb0"
+    },
+    {
+      "path": "docs/M012.1-R1/evidence/screens/r1/master-rituals-tablet-portrait.png",
+      "sha256": "fad80cdaa81f578ee3c898cd23ea12861367a7096e5d3d373294a06eddd4a325"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-calendar-desktop.png",
+      "sha256": "eef22e43943cba8fdd06d934f81876edb798c3d0c26136fb8309a6ca60928905"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-calendar-smartphone.png",
+      "sha256": "35ce376ca398c92773d35458dc6dd68aff206ec0a86882f9947e41f5a35520ae"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-calendar-tablet-landscape.png",
+      "sha256": "e7afd21fc7abc20b06b641727734b612782d1d3d1ee867a0024939db231bf95a"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-calendar-tablet-portrait.png",
+      "sha256": "b7ebd74ae06f72e3a0d8e6f7d37d44cd2f1a0d3235256ea0ccbbdbfdea7c8c66"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-calendar-wheel-desktop.png",
+      "sha256": "58ec0c05be67066e4265e742e46344d6345c92a55bb38743fc59f82e17a6e676"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-calendar-wheel-smartphone.png",
+      "sha256": "c0bd38f3f805b8f9591eeee6912d6187b451d32fec5c45a68dcac743173eb001"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-calendar-wheel-tablet-landscape.png",
+      "sha256": "53c4204a8eac09fb987dd0cafedd5902dea5b7e4d088df5fdac358d890844ae6"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-calendar-wheel-tablet-portrait.png",
+      "sha256": "858fc2fac5873736c4f0a737cab1c13edfb33b12c9d5685e8f09ae096bbcaf00"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-home-desktop.png",
+      "sha256": "fe60a7265d55e1c7ca6caeb226216d5e4920d40aa1919f249f7e388fcf880fea"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-home-smartphone.png",
+      "sha256": "8c8821d2043cd379472ad3864157794cc38dbafffecbd6620462fe58299f0dde"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-home-tablet-landscape.png",
+      "sha256": "8c9faaeddf0edc7693d11c6bd6d335845e8a5e79e6f93964ffa1937f698bfcc0"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-home-tablet-portrait.png",
+      "sha256": "5096c905a31efaff2ef370aa0649bba14837e9566f1b139e3a6aae6c4a1c9591"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-registry-desktop.png",
+      "sha256": "b4ca37a543d07b93b481165ac20ff14f2336d224f8840db46262eb4e478cb00f"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-registry-smartphone.png",
+      "sha256": "9990a09f58cd976eb4b08d7b068b5a6c31cb2bd68ded5f99278ffce808f67ba8"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-registry-tablet-landscape.png",
+      "sha256": "5e20dfd4e15c61b5441b1c309861f513315409631f1c07e6ed43e87fc6b137aa"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-registry-tablet-portrait.png",
+      "sha256": "5f1f97cc00cd7f83f472aafe7d50bea01b50d2c9f61947e5a858543b7a0f0341"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-rituals-desktop.png",
+      "sha256": "5cb8e6b6259bdd5ba725d3d1fc52365962ee19225b55c93702fd32fd4cf5669a"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-rituals-smartphone.png",
+      "sha256": "e1c886ee0a75a7fbbadff4c6eac73b6bbb729bb50cbb32514f37f36e4120b45b"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-rituals-tablet-landscape.png",
+      "sha256": "c5e2f6dd68fe8003669e012aff96815997753f5647874f09534f875497df830c"
+    },
+    {
+      "path": "docs/M012.1/evidence/screens/as-is/master-rituals-tablet-portrait.png",
+      "sha256": "0b140154e497cfb3bf7101aeefed3b1f9a4b1fe608dd33276d6d220e3727bb9e"
+    }
+  ]
+}

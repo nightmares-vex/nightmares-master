@@ -1,0 +1,148 @@
+{
+  "counts": {
+    "info": 0,
+    "low": 0,
+    "moderate": 14,
+    "high": 0,
+    "critical": 0,
+    "total": 14
+  },
+  "records": [
+    {
+      "name": "@google-cloud/pubsub",
+      "severity": "moderate",
+      "direct": false,
+      "advisoryIds": [],
+      "via": [
+        "@opentelemetry/core"
+      ]
+    },
+    {
+      "name": "@opentelemetry/core",
+      "severity": "moderate",
+      "direct": false,
+      "advisoryIds": [
+        1153174
+      ],
+      "via": []
+    },
+    {
+      "name": "archiver",
+      "severity": "moderate",
+      "direct": false,
+      "advisoryIds": [],
+      "via": [
+        "archiver-utils",
+        "zip-stream"
+      ]
+    },
+    {
+      "name": "archiver-utils",
+      "severity": "moderate",
+      "direct": false,
+      "advisoryIds": [],
+      "via": [
+        "glob"
+      ]
+    },
+    {
+      "name": "exegesis",
+      "severity": "moderate",
+      "direct": false,
+      "advisoryIds": [],
+      "via": [
+        "glob"
+      ]
+    },
+    {
+      "name": "firebase-tools",
+      "severity": "moderate",
+      "direct": true,
+      "advisoryIds": [],
+      "via": [
+        "@google-cloud/pubsub",
+        "archiver",
+        "exegesis",
+        "gaxios",
+        "glob"
+      ]
+    },
+    {
+      "name": "gaxios",
+      "severity": "moderate",
+      "direct": false,
+      "advisoryIds": [],
+      "via": [
+        "rimraf",
+        "uuid"
+      ]
+    },
+    {
+      "name": "gcp-metadata",
+      "severity": "moderate",
+      "direct": false,
+      "advisoryIds": [],
+      "via": [
+        "gaxios"
+      ]
+    },
+    {
+      "name": "glob",
+      "severity": "moderate",
+      "direct": false,
+      "advisoryIds": [
+        1250742,
+        1251594
+      ],
+      "via": [
+        "minimatch"
+      ]
+    },
+    {
+      "name": "google-gax",
+      "severity": "moderate",
+      "direct": false,
+      "advisoryIds": [],
+      "via": [
+        "rimraf"
+      ]
+    },
+    {
+      "name": "minimatch",
+      "severity": "moderate",
+      "direct": false,
+      "advisoryIds": [
+        1244623,
+        1251034
+      ],
+      "via": []
+    },
+    {
+      "name": "rimraf",
+      "severity": "moderate",
+      "direct": false,
+      "advisoryIds": [],
+      "via": [
+        "glob"
+      ]
+    },
+    {
+      "name": "uuid",
+      "severity": "moderate",
+      "direct": false,
+      "advisoryIds": [
+        1119441
+      ],
+      "via": []
+    },
+    {
+      "name": "zip-stream",
+      "severity": "moderate",
+      "direct": false,
+      "advisoryIds": [],
+      "via": [
+        "archiver-utils"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2\nightmares-master-secure\ci\run.py", line 439, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2\nightmares-master-secure\ci\run.py", line 408, in main
+    require(sys.version.split()[0] == SUITES["runtimes"]["python"], "Unexpected Python version")
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2\nightmares-master-secure\ci\common.py", line 20, in require
+    raise RuntimeError(message)
+RuntimeError: Unexpected Python version

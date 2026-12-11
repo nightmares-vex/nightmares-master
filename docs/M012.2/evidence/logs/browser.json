@@ -1,0 +1,443 @@
+{
+  "checks": [
+    {
+      "name": "Shell, inventario delle 22 destinazioni, mobile, focus e accesso pubblico",
+      "status": "PASS"
+    },
+    {
+      "name": "Sessione, quorum, roster ed EXP; calendario Master/Player e ricorrenze",
+      "status": "PASS"
+    },
+    {
+      "name": "Concorrenza calendariale: due scritture sulla stessa revisione producono un conflitto",
+      "status": "PASS"
+    },
+    {
+      "name": "Pressione Locale, Cerchi, compendio e revoca P0 con fixture locale esistente",
+      "status": "PASS"
+    },
+    {
+      "name": "Registro PNG reale in laboratorio: elenco/dettaglio, ricerca, bozza, backup, riduzione viewport e revoca",
+      "status": "PASS"
+    },
+    {
+      "name": "Rituali, help da mouse/tastiera/touch e Scenario B tra Master e Player",
+      "status": "PASS"
+    },
+    {
+      "name": "PWA Master/Player: scope distinti, cache isolate, offline e riapertura scheda locale",
+      "status": "PASS"
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "screens/accesso-negato-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "file": "screens/plancia-vuota-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "client": 1440,
+      "scroll": 1440
+    },
+    {
+      "file": "screens/plancia-vuota-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "file": "screens/navigazione-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "client": 1440,
+      "scroll": 1440
+    },
+    {
+      "file": "screens/navigazione-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "client": 1280,
+      "scroll": 1280
+    },
+    {
+      "file": "screens/navigazione-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "client": 800,
+      "scroll": 800
+    },
+    {
+      "file": "screens/navigazione-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "file": "screens/plancia-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "client": 1440,
+      "scroll": 1440
+    },
+    {
+      "file": "screens/plancia-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "client": 1280,
+      "scroll": 1280
+    },
+    {
+      "file": "screens/plancia-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "client": 800,
+      "scroll": 800
+    },
+    {
+      "file": "screens/plancia-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "file": "screens/calendario-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "client": 1440,
+      "scroll": 1440
+    },
+    {
+      "file": "screens/calendario-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "client": 1280,
+      "scroll": 1280
+    },
+    {
+      "file": "screens/calendario-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "client": 800,
+      "scroll": 800
+    },
+    {
+      "file": "screens/calendario-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "file": "screens/ruota-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "client": 1440,
+      "scroll": 1440
+    },
+    {
+      "file": "screens/ruota-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "client": 1280,
+      "scroll": 1280
+    },
+    {
+      "file": "screens/ruota-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "client": 800,
+      "scroll": 800
+    },
+    {
+      "file": "screens/ruota-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "file": "screens/pressione-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "client": 1440,
+      "scroll": 1440
+    },
+    {
+      "file": "screens/pressione-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "client": 1280,
+      "scroll": 1280
+    },
+    {
+      "file": "screens/pressione-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "client": 800,
+      "scroll": 800
+    },
+    {
+      "file": "screens/pressione-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "file": "screens/cerchi-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "client": 1440,
+      "scroll": 1440
+    },
+    {
+      "file": "screens/cerchi-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "client": 1280,
+      "scroll": 1280
+    },
+    {
+      "file": "screens/cerchi-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "client": 800,
+      "scroll": 800
+    },
+    {
+      "file": "screens/cerchi-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "file": "screens/accesso-p0-revocato-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "client": 1440,
+      "scroll": 1440
+    },
+    {
+      "file": "screens/registro-png-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "client": 1440,
+      "scroll": 1440
+    },
+    {
+      "file": "screens/registro-png-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "client": 1280,
+      "scroll": 1280
+    },
+    {
+      "file": "screens/registro-png-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "client": 800,
+      "scroll": 800
+    },
+    {
+      "file": "screens/registro-png-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "file": "screens/rituali-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "client": 1440,
+      "scroll": 1440
+    },
+    {
+      "file": "screens/rituali-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "client": 1280,
+      "scroll": 1280
+    },
+    {
+      "file": "screens/rituali-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "client": 800,
+      "scroll": 800
+    },
+    {
+      "file": "screens/rituali-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "file": "screens/aiuto-rituali-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "client": 1440,
+      "scroll": 1440
+    },
+    {
+      "file": "screens/aiuto-rituali-tablet-landscape.png",
+      "width": 1280,
+      "height": 800,
+      "client": 1280,
+      "scroll": 1280
+    },
+    {
+      "file": "screens/aiuto-rituali-tablet-portrait.png",
+      "width": 800,
+      "height": 1280,
+      "client": 800,
+      "scroll": 800
+    },
+    {
+      "file": "screens/aiuto-rituali-smartphone.png",
+      "width": 390,
+      "height": 844,
+      "client": 390,
+      "scroll": 390
+    },
+    {
+      "file": "screens/rituale-risolto-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "client": 1440,
+      "scroll": 1440
+    },
+    {
+      "file": "screens/shell-offline-desktop.png",
+      "width": 1440,
+      "height": 900,
+      "client": 1440,
+      "scroll": 1440
+    }
+  ],
+  "fonts": [
+    {
+      "selector": ".brand strong",
+      "declared": {
+        "font": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif",
+        "size": "19px"
+      },
+      "fonts": [
+        {
+          "familyName": "Palatino Linotype",
+          "postScriptName": "PalatinoLinotype-Bold",
+          "isCustomFont": false,
+          "glyphCount": 16
+        }
+      ]
+    },
+    {
+      "selector": "#utility-page h1",
+      "declared": {
+        "font": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif",
+        "size": "23px"
+      },
+      "fonts": [
+        {
+          "familyName": "Palatino Linotype",
+          "postScriptName": "PalatinoLinotype-Bold",
+          "isCustomFont": false,
+          "glyphCount": 12
+        }
+      ]
+    },
+    {
+      "selector": "#utility-page .utility-status",
+      "declared": {
+        "font": "system-ui, -apple-system, \"Segoe UI\", sans-serif",
+        "size": "15px"
+      },
+      "fonts": [
+        {
+          "familyName": "Segoe UI",
+          "postScriptName": "SegoeUI",
+          "isCustomFont": false,
+          "glyphCount": 43
+        }
+      ]
+    },
+    {
+      "selector": "#page h1",
+      "declared": {
+        "font": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif",
+        "size": "23px"
+      },
+      "fonts": [
+        {
+          "familyName": "Palatino Linotype",
+          "postScriptName": "PalatinoLinotype-Bold",
+          "isCustomFont": false,
+          "glyphCount": 18
+        }
+      ]
+    },
+    {
+      "selector": ".home-session h2",
+      "declared": {
+        "font": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif",
+        "size": "16px"
+      },
+      "fonts": [
+        {
+          "familyName": "Palatino Linotype",
+          "postScriptName": "PalatinoLinotype-Bold",
+          "isCustomFont": false,
+          "glyphCount": 25
+        }
+      ]
+    },
+    {
+      "selector": ".home-clock",
+      "declared": {
+        "font": "system-ui, -apple-system, \"Segoe UI\", sans-serif",
+        "size": "20px"
+      },
+      "fonts": [
+        {
+          "familyName": "Segoe UI",
+          "postScriptName": "SegoeUI-Bold",
+          "isCustomFont": false,
+          "glyphCount": 8
+        }
+      ]
+    },
+    {
+      "selector": ".home-card .party-table td",
+      "declared": {
+        "font": "system-ui, -apple-system, \"Segoe UI\", sans-serif",
+        "size": "12px"
+      },
+      "fonts": [
+        {
+          "familyName": "Segoe UI",
+          "postScriptName": "SegoeUI",
+          "isCustomFont": false,
+          "glyphCount": 1
+        }
+      ]
+    }
+  ],
+  "externalRequests": [],
+  "pageErrors": [],
+  "chrome": "158.0.8127.108",
+  "playwright": "1.62.1",
+  "total": {
+    "PASS": 7,
+    "FAIL": 0
+  }
+}
