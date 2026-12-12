@@ -232,6 +232,7 @@ def review_new_files(dossiers, identities):
         "player-050-rules-rc/sw.js",
         "ci/calendar/test_player_progression.py",
         "ci/rules/test_player_ritual_feedback.py",
+        "ci/rules/test_assisted_ritual_ui.py",
         "ci/m0123/test_player_ui.py",
         "ci/m0123/test_player_upgrade.py",
     }
