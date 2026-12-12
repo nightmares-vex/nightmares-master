@@ -1,0 +1,518 @@
+i  emulators: Starting emulators: database
+i  emulators: Detected demo project ID "demo-nightmares-b06d2", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail.
+i  database: Database Emulator logging to database-debug.log
+i  Running script: node --test --test-reporter=tap test-rules.mjs
+TAP version 13
+# Subtest: Master reads full archive
+ok 1 - Master reads full archive
+  ---
+  duration_ms: 549.1066
+  type: 'test'
+  ...
+# Subtest: Master creates two consistent bindings in one write from revision 2
+ok 2 - Master creates two consistent bindings in one write from revision 2
+  ---
+  duration_ms: 140.958
+  type: 'test'
+  ...
+# Subtest: Player A reads own binding
+ok 3 - Player A reads own binding
+  ---
+  duration_ms: 62.7596
+  type: 'test'
+  ...
+# Subtest: Player B reads own binding
+ok 4 - Player B reads own binding
+  ---
+  duration_ms: 60.513
+  type: 'test'
+  ...
+# Subtest: Player A reads own PG
+ok 5 - Player A reads own PG
+  ---
+  duration_ms: 62.0981
+  type: 'test'
+  ...
+# Subtest: Player B reads own PG
+ok 6 - Player B reads own PG
+  ---
+  duration_ms: 61.5195
+  type: 'test'
+  ...
+# Subtest: Cross-player reads denied in both directions
+ok 7 - Cross-player reads denied in both directions
+  ---
+  duration_ms: 122.5199
+  type: 'test'
+  ...
+# Subtest: Other UID binding denied
+ok 8 - Other UID binding denied
+  ---
+  duration_ms: 60.8514
+  type: 'test'
+  ...
+# Subtest: Player cannot read complete bindings or owners
+ok 9 - Player cannot read complete bindings or owners
+  ---
+  duration_ms: 170.6717
+  type: 'test'
+  ...
+# Subtest: Player cannot read aggregate, roster or sessions
+ok 10 - Player cannot read aggregate, roster or sessions
+  ---
+  duration_ms: 168.6341
+  type: 'test'
+  ...
+# Subtest: Unbound account reads own absent binding only
+ok 11 - Unbound account reads own absent binding only
+  ---
+  duration_ms: 124.039
+  type: 'test'
+  ...
+# Subtest: Anonymous reads denied
+ok 12 - Anonymous reads denied
+  ---
+  duration_ms: 136.6056
+  type: 'test'
+  ...
+# Subtest: Player Test remains unbound in real archive
+ok 13 - Player Test remains unbound in real archive
+  ---
+  duration_ms: 124.1932
+  type: 'test'
+  ...
+# [2026-12-12T04:45:01.626Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/players/pg-a/level failed: permission_denied 
+# [2026-12-12T04:45:01.672Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/bindings/emulator-player-A failed: permission_denied 
+# [2026-12-12T04:45:01.717Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# Subtest: Player cannot edit own profile or binding
+ok 14 - Player cannot edit own profile or binding
+  ---
+  duration_ms: 184.6659
+  type: 'test'
+  ...
+# [2026-12-12T04:45:01.794Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# Subtest: Anonymous aggregate write denied
+ok 15 - Anonymous aggregate write denied
+  ---
+  duration_ms: 76.2741
+  type: 'test'
+  ...
+# [2026-12-12T04:45:01.888Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# Subtest: Stale revision denied
+ok 16 - Stale revision denied
+  ---
+  duration_ms: 94.5596
+  type: 'test'
+  ...
+# [2026-12-12T04:45:01.967Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# Subtest: Skipped revision denied
+ok 17 - Skipped revision denied
+  ---
+  duration_ms: 78.2553
+  type: 'test'
+  ...
+# [2026-12-12T04:45:02.063Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# Subtest: Aggregate deletion denied
+ok 18 - Aggregate deletion denied
+  ---
+  duration_ms: 96.3241
+  type: 'test'
+  ...
+# [2026-12-12T04:45:02.138Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# Subtest: Open lobby in incoming archive denied
+ok 19 - Open lobby in incoming archive denied
+  ---
+  duration_ms: 75.1985
+  type: 'test'
+  ...
+# [2026-12-12T04:45:02.200Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# Subtest: Missing reverse index denied on full write
+ok 20 - Missing reverse index denied on full write
+  ---
+  duration_ms: 61.6009
+  type: 'test'
+  ...
+# [2026-12-12T04:45:02.295Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# Subtest: Missing forward index denied on full write
+ok 21 - Missing forward index denied on full write
+  ---
+  duration_ms: 94.9301
+  type: 'test'
+  ...
+# [2026-12-12T04:45:02.386Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# Subtest: Incorrect reverse link denied
+ok 22 - Incorrect reverse link denied
+  ---
+  duration_ms: 91.1546
+  type: 'test'
+  ...
+# [2026-12-12T04:45:02.463Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# Subtest: Nonexistent PG denied
+ok 23 - Nonexistent PG denied
+  ---
+  duration_ms: 77.0703
+  type: 'test'
+  ...
+# [2026-12-12T04:45:02.541Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# Subtest: Inactive PG with binding denied
+ok 24 - Inactive PG with binding denied
+  ---
+  duration_ms: 77.4952
+  type: 'test'
+  ...
+# [2026-12-12T04:45:02.635Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# [2026-12-12T04:45:02.680Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# Subtest: Invalid archiveReason or active archived PG denied
+ok 25 - Invalid archiveReason or active archived PG denied
+  ---
+  duration_ms: 138.939
+  type: 'test'
+  ...
+# [2026-12-12T04:45:02.773Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# [2026-12-12T04:45:02.819Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# [2026-12-12T04:45:02.866Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# [2026-12-12T04:45:02.897Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# Subtest: Reserved identities cannot be bound
+ok 26 - Reserved identities cannot be bound
+  ---
+  duration_ms: 217.0433
+  type: 'test'
+  ...
+# Subtest: Revocation removes access but preserves other player
+ok 27 - Revocation removes access but preserves other player
+  ---
+  duration_ms: 216.9293
+  type: 'test'
+  ...
+# Subtest: Archive deceased PG and reuse UID on new PG, XP stays on old PG
+ok 28 - Archive deceased PG and reuse UID on new PG, XP stays on old PG
+  ---
+  duration_ms: 310.652
+  type: 'test'
+  ...
+# Subtest: Retired PG loses access
+ok 29 - Retired PG loses access
+  ---
+  duration_ms: 170.0181
+  type: 'test'
+  ...
+# Subtest: Inconsistent seeded indices fail closed on profile read
+ok 30 - Inconsistent seeded indices fail closed on profile read
+  ---
+  duration_ms: 138.9735
+  type: 'test'
+  ...
+# Subtest: Inactive seeded PG fails closed even with matching indices
+ok 31 - Inactive seeded PG fails closed even with matching indices
+  ---
+  duration_ms: 92.2467
+  type: 'test'
+  ...
+# Subtest: Build 05 and POC reads retain authorization
+ok 32 - Build 05 and POC reads retain authorization
+  ---
+  duration_ms: 217.6011
+  type: 'test'
+  ...
+# [2026-12-12T04:45:04.136Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1 failed: permission_denied 
+# Subtest: Master parent SET denied
+ok 33 - Master parent SET denied
+  ---
+  duration_ms: 138.8621
+  type: 'test'
+  ...
+# [2026-12-12T04:45:04.275Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1 failed: permission_denied 
+# Subtest: Master parent SET with unauthorized sibling denied
+ok 34 - Master parent SET with unauthorized sibling denied
+  ---
+  duration_ms: 139.3141
+  type: 'test'
+  ...
+# Subtest: Master parent UPDATE targeting authorized child allowed
+ok 35 - Master parent UPDATE targeting authorized child allowed
+  ---
+  duration_ms: 124.5097
+  type: 'test'
+  ...
+# Subtest: Master sends two private deliveries atomically
+ok 36 - Master sends two private deliveries atomically
+  ---
+  duration_ms: 139.2182
+  type: 'test'
+  ...
+# Subtest: Players read own inboxes only, never parent collection
+ok 37 - Players read own inboxes only, never parent collection
+  ---
+  duration_ms: 262.6431
+  type: 'test'
+  ...
+# Subtest: Unbound and anonymous inbox reads denied
+ok 38 - Unbound and anonymous inbox reads denied
+  ---
+  duration_ms: 187.3071
+  type: 'test'
+  ...
+# Subtest: Player confirms only own unread message; revision unchanged
+ok 39 - Player confirms only own unread message; revision unchanged
+  ---
+  duration_ms: 139.1672
+  type: 'test'
+  ...
+# Subtest: SDK transaction can acknowledge with applyLocally false
+ok 40 - SDK transaction can acknowledge with applyLocally false
+  ---
+  duration_ms: 125.9639
+  type: 'test'
+  ...
+# [2026-12-12T04:45:05.378Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/inboxes/pg-b/msg-1/read failed: permission_denied 
+# Subtest: Player cannot confirm another inbox
+ok 41 - Player cannot confirm another inbox
+  ---
+  duration_ms: 123.0019
+  type: 'test'
+  ...
+# [2026-12-12T04:45:05.549Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/inboxes/pg-a/msg-1/read failed: permission_denied 
+# [2026-12-12T04:45:05.595Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/inboxes/pg-a/msg-1/read failed: permission_denied 
+# [2026-12-12T04:45:05.642Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/inboxes/pg-a/msg-1/read failed: permission_denied 
+# [2026-12-12T04:45:05.688Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/inboxes/pg-a/msg-1/read failed: permission_denied 
+# [2026-12-12T04:45:05.735Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/inboxes/pg-a/msg-1/read failed: permission_denied 
+# [2026-12-12T04:45:05.781Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/inboxes/pg-a/msg-unknown/read failed: permission_denied 
+# Subtest: Receipt cannot be reset, deleted, repeated or created
+ok 42 - Receipt cannot be reset, deleted, repeated or created
+  ---
+  duration_ms: 402.0801
+  type: 'test'
+  ...
+# [2026-12-12T04:45:05.904Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/inboxes/pg-a/msg-1/text failed: permission_denied 
+# [2026-12-12T04:45:05.951Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/inboxes/pg-a/msg-1/createdAt failed: permission_denied 
+# [2026-12-12T04:45:05.998Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/inboxes/pg-a/msg-new failed: permission_denied 
+# [2026-12-12T04:45:06.044Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/inboxes/pg-a/msg-1 failed: permission_denied 
+# Subtest: Player cannot modify text, timestamp or add a new message
+ok 43 - Player cannot modify text, timestamp or add a new message
+  ---
+  duration_ms: 263.9216
+  type: 'test'
+  ...
+# [2026-12-12T04:45:06.171Z]  @firebase/database: FIREBASE WARNING: update at /campaign/v1/master failed: permission_denied 
+# [2026-12-12T04:45:06.215Z]  @firebase/database: FIREBASE WARNING: update at /campaign/v1/master failed: permission_denied 
+# Subtest: Player cannot combine own receipt with forbidden profile or revision changes
+ok 44 - Player cannot combine own receipt with forbidden profile or revision changes
+  ---
+  duration_ms: 170.5906
+  type: 'test'
+  ...
+# [2026-12-12T04:45:06.417Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/inboxes/pg-a/msg-1/read failed: permission_denied 
+# Subtest: Revocation removes inbox read and receipt write permission
+ok 45 - Revocation removes inbox read and receipt write permission
+  ---
+  duration_ms: 201.4829
+  type: 'test'
+  ...
+# [2026-12-12T04:45:06.633Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/inboxes/pg-a/msg-1/read failed: permission_denied 
+# Subtest: Archived PG messages preserved; new PG does not inherit them
+ok 46 - Archived PG messages preserved; new PG does not inherit them
+  ---
+  duration_ms: 263.2525
+  type: 'test'
+  ...
+# [2026-12-12T04:45:06.820Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# [2026-12-12T04:45:06.867Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# [2026-12-12T04:45:06.913Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# [2026-12-12T04:45:06.959Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# [2026-12-12T04:45:07.006Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# Subtest: Master rejects malformed messages and unknown inbox character
+ok 47 - Master rejects malformed messages and unknown inbox character
+  ---
+  duration_ms: 279.5965
+  type: 'test'
+  ...
+# [2026-12-12T04:45:07.099Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# Subtest: Master cannot send without advancing revision
+ok 48 - Master cannot send without advancing revision
+  ---
+  duration_ms: 93.6054
+  type: 'test'
+  ...
+# [2026-12-12T04:45:07.207Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/inboxes/pg-a/msg-1/read failed: permission_denied 
+# Subtest: An invalid double index denies message access and receipt
+ok 49 - An invalid double index denies message access and receipt
+  ---
+  duration_ms: 107.3628
+  type: 'test'
+  ...
+# [2026-12-12T04:45:07.301Z]  @firebase/database: FIREBASE WARNING: transaction at /campaign/v1/master/inboxes/pg-a/msg-unknown/read failed: permission_denied 
+# Subtest: Cold receipt transaction cannot create a missing flag
+ok 50 - Cold receipt transaction cannot create a missing flag
+  ---
+  duration_ms: 123.2466
+  type: 'test'
+  ...
+# Subtest: Cold receipt transaction cannot commit an already confirmed flag
+ok 51 - Cold receipt transaction cannot commit an already confirmed flag
+  ---
+  duration_ms: 124.6544
+  type: 'test'
+  ...
+# [2026-12-12T04:45:07.547Z]  @firebase/database: FIREBASE WARNING: transaction at /campaign/v1/master/inboxes/pg-b/msg-1/read failed: permission_denied 
+# Subtest: Cold receipt transaction cannot acknowledge another PG
+ok 52 - Cold receipt transaction cannot acknowledge another PG
+  ---
+  duration_ms: 137.548
+  type: 'test'
+  ...
+# Subtest: Two simultaneous receipt transactions commit exactly once
+ok 53 - Two simultaneous receipt transactions commit exactly once
+  ---
+  duration_ms: 93.5446
+  type: 'test'
+  ...
+# Subtest: Master creates shared lobby with private invitations and projections
+ok 54 - Master creates shared lobby with private invitations and projections
+  ---
+  duration_ms: 138.4665
+  type: 'test'
+  ...
+# Subtest: Player reads only own invitations and XP projection
+ok 55 - Player reads only own invitations and XP projection
+  ---
+  duration_ms: 402.2332
+  type: 'test'
+  ...
+# Subtest: Unbound and anonymous cannot read invitation or progress
+ok 56 - Unbound and anonymous cannot read invitation or progress
+  ---
+  duration_ms: 310.5343
+  type: 'test'
+  ...
+# Subtest: Own invitation join keeps revision unchanged
+ok 57 - Own invitation join keeps revision unchanged
+  ---
+  duration_ms: 123.9386
+  type: 'test'
+  ...
+# Subtest: Cold SDK transaction confirms existing invitation
+ok 58 - Cold SDK transaction confirms existing invitation
+  ---
+  duration_ms: 124.4084
+  type: 'test'
+  ...
+# [2026-12-12T04:45:08.879Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/invites/pg-sync-0/session-1/joined failed: permission_denied 
+# [2026-12-12T04:45:08.927Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/invites/pg-sync-0/session-1/joined failed: permission_denied 
+# [2026-12-12T04:45:08.973Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/invites/pg-sync-0/session-1/joined failed: permission_denied 
+# [2026-12-12T04:45:09.017Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/invites/pg-sync-0/session-1/joined failed: permission_denied 
+# Subtest: Other player, unbound and anonymous cannot join
+ok 59 - Other player, unbound and anonymous cannot join
+  ---
+  duration_ms: 278.4556
+  type: 'test'
+  ...
+# [2026-12-12T04:45:09.126Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/invites/pg-sync-0/wrong-session/joined failed: permission_denied 
+# [2026-12-12T04:45:09.173Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/invites/pg-sync-0/session-1/title failed: permission_denied 
+# [2026-12-12T04:45:09.220Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/invites/pg-sync-0/session-1/state failed: permission_denied 
+# [2026-12-12T04:45:09.266Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/invites/pg-sync-0/session-1/openedAt failed: permission_denied 
+# [2026-12-12T04:45:09.312Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/progress/pg-sync-0/xp failed: permission_denied 
+# [2026-12-12T04:45:09.360Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/progress/pg-sync-0/level failed: permission_denied 
+# [2026-12-12T04:45:09.390Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/current/state failed: permission_denied 
+# Subtest: Player cannot forge invitation, change metadata or edit XP
+ok 60 - Player cannot forge invitation, change metadata or edit XP
+  ---
+  duration_ms: 373.0889
+  type: 'test'
+  ...
+# [2026-12-12T04:45:09.532Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/invites/pg-sync-0/session-1/joined failed: permission_denied 
+# [2026-12-12T04:45:09.576Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/invites/pg-sync-0/session-1/joined failed: permission_denied 
+# [2026-12-12T04:45:09.623Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/invites/pg-sync-0/session-1/joined failed: permission_denied 
+# [2026-12-12T04:45:09.669Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/invites/pg-sync-0/session-1/joined failed: permission_denied 
+# [2026-12-12T04:45:09.716Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/invites/pg-sync-0/session-1/joined failed: permission_denied 
+# Subtest: Join cannot be repeated, reset, deleted or cast to a string
+ok 61 - Join cannot be repeated, reset, deleted or cast to a string
+  ---
+  duration_ms: 324.6217
+  type: 'test'
+  ...
+# Subtest: Simultaneous joins from two PGs preserve both and revision
+ok 62 - Simultaneous joins from two PGs preserve both and revision
+  ---
+  duration_ms: 109.0245
+  type: 'test'
+  ...
+# Subtest: Concurrent confirmations for one invitation commit exactly once
+ok 63 - Concurrent confirmations for one invitation commit exactly once
+  ---
+  duration_ms: 125.6048
+  type: 'test'
+  ...
+# [2026-12-12T04:45:10.060Z]  @firebase/database: FIREBASE WARNING: update at /campaign/v1/master failed: permission_denied 
+# Subtest: Atomic join mixed with forbidden XP write denied
+ok 64 - Atomic join mixed with forbidden XP write denied
+  ---
+  duration_ms: 108.9011
+  type: 'test'
+  ...
+# [2026-12-12T04:45:10.291Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/invites/pg-sync-5/session-1/joined failed: permission_denied 
+# Subtest: Master starts lobby, publishes active projections; late join denied
+ok 65 - Master starts lobby, publishes active projections; late join denied
+  ---
+  duration_ms: 232.9056
+  type: 'test'
+  ...
+# [2026-12-12T04:45:10.586Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/invites/pg-sync-0/session-1/joined failed: permission_denied 
+# Subtest: Master finalizes session and publishes XP privately; stale invitation denied
+ok 66 - Master finalizes session and publishes XP privately; stale invitation denied
+  ---
+  duration_ms: 339.6231
+  type: 'test'
+  ...
+# [2026-12-12T04:45:10.835Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master/invites/pg-sync-3/session-1/joined failed: permission_denied 
+# Subtest: Master cancels lobby and removes invitations
+ok 67 - Master cancels lobby and removes invitations
+  ---
+  duration_ms: 202.9456
+  type: 'test'
+  ...
+# Subtest: Master updates player level and matching XP projection atomically
+ok 68 - Master updates player level and matching XP projection atomically
+  ---
+  duration_ms: 137.4314
+  type: 'test'
+  ...
+# [2026-12-12T04:45:11.112Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# [2026-12-12T04:45:11.159Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# [2026-12-12T04:45:11.204Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# [2026-12-12T04:45:11.237Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# [2026-12-12T04:45:11.284Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# [2026-12-12T04:45:11.299Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# [2026-12-12T04:45:11.349Z]  @firebase/database: FIREBASE WARNING: set at /campaign/v1/master failed: permission_denied 
+# Subtest: Master malformed invite, negative XP, inconsistent level, missing current rejected
+ok 69 - Master malformed invite, negative XP, inconsistent level, missing current rejected
+  ---
+  duration_ms: 329.7256
+  type: 'test'
+  ...
+# Subtest: Revoked or archived account loses private XP and invite read
+ok 70 - Revoked or archived account loses private XP and invite read
+  ---
+  duration_ms: 227.3287
+  type: 'test'
+  ...
+# Subtest: Receipt remains available during active session and preserves revision
+ok 71 - Receipt remains available during active session and preserves revision
+  ---
+  duration_ms: 124.4585
+  type: 'test'
+  ...
+1..71
+# tests 71
+# suites 0
+# pass 71
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12401.5068
++  Script exited successfully (code 0)
+i  emulators: Shutting down emulators.
+i  database: Stopping Database Emulator
+!  Database Emulator has exited upon receiving signal: SIGINT
+i  hub: Stopping emulator hub
+i  logging: Stopping Logging Emulator

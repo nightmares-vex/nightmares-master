@@ -1,0 +1,9 @@
+javascript.tap -> 0
+javascript-calendar.tap -> 0
+javascript-combat.tap -> 0
+javascript-world.tap -> 0
+javascript-travel.tap -> 0
+javascript-utility.tap -> 0
+javascript-npcs.tap -> 0
+javascript-rituals.tap -> 0
+{"status": "PASS", "job": "javascript", "counts": {"javascript": 165, "javascript_calendar": 8, "javascript_combat": 11, "javascript_world": 15, "travel_engine": 11, "utility_engine": 33, "npc_domain": 17, "ritual_domain": 12}, "details": {"node": "v24.22.3"}}

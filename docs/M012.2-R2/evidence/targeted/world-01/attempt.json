@@ -1,0 +1,25 @@
+{
+  "case": "world",
+  "attempt": "01",
+  "official": false,
+  "commit": "da84f77757ff823e953415e87ef764fe2d1f0b27",
+  "tree": "c35e7986e4b0e500eb0a11f51e681135ba76292f",
+  "worktreeStatus": [
+    " M ci/rules/test_browser.py",
+    " M ci/rules/test_npc_ui.py"
+  ],
+  "command": [
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+    "-B",
+    "ci/rules/test_browser.py",
+    "--chrome",
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\browsers\\chromium-1255\\chrome-win64\\chrome.exe",
+    "--screens",
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r2\\evidence-local\\targeted\\world-01\\screens"
+  ],
+  "status": "success",
+  "startedUtc": "2026-12-12T04:43:48.6924793+00:00",
+  "exitCode": 0,
+  "endedUtc": "2026-12-12T04:43:55.1696901+00:00",
+  "elapsedSeconds": 6.438
+}

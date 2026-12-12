@@ -1,0 +1,12 @@
+{
+  "files_scanned": 133,
+  "findings": 0,
+  "scoped_patterns": [
+    "credential values",
+    "protected local paths",
+    "operational UIDs",
+    "operational Firebase project strings"
+  ],
+  "official_screens_excluded": 43,
+  "previous_artifacts_copied": false
+}

@@ -1,0 +1,154 @@
+i  emulators: Starting emulators: database
+i  emulators: Detected demo project ID "demo-nightmares-b06d2", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail.
+i  database: Database Emulator logging to database-debug.log
+i  Running script: node --test --test-reporter=tap test-npc-rules.mjs
+TAP version 13
+# Subtest: P0 · the only structural Rules extension is the NPC registry branch
+ok 1 - P0 · the only structural Rules extension is the NPC registry branch
+  ---
+  duration_ms: 530.4157
+  type: 'test'
+  ...
+# [2026-12-12T04:48:20.165Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:20.212Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs/data/entries/n013/name failed: permission_denied 
+# [2026-12-12T04:48:20.257Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1 failed: permission_denied 
+# Subtest: P0 · active Player cannot read or write the registry, descendants or ancestors
+ok 2 - P0 · active Player cannot read or write the registry, descendants or ancestors
+  ---
+  duration_ms: 639.7213
+  type: 'test'
+  ...
+# [2026-12-12T04:48:20.690Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:20.738Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs/data/entries/n013/name failed: permission_denied 
+# [2026-12-12T04:48:20.782Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1 failed: permission_denied 
+# Subtest: P0 · inactive Player cannot read or write the registry, descendants or ancestors
+ok 3 - P0 · inactive Player cannot read or write the registry, descendants or ancestors
+  ---
+  duration_ms: 525.0407
+  type: 'test'
+  ...
+# [2026-12-12T04:48:21.216Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:21.262Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs/data/entries/n013/name failed: permission_denied 
+# [2026-12-12T04:48:21.309Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1 failed: permission_denied 
+# Subtest: P0 · unbound Player cannot read or write the registry, descendants or ancestors
+ok 4 - P0 · unbound Player cannot read or write the registry, descendants or ancestors
+  ---
+  duration_ms: 526.4565
+  type: 'test'
+  ...
+# [2026-12-12T04:48:21.755Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:21.803Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs/data/entries/n013/name failed: permission_denied 
+# [2026-12-12T04:48:21.847Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1 failed: permission_denied 
+# Subtest: P0 · other authenticated account cannot read or write the registry, descendants or ancestors
+ok 5 - P0 · other authenticated account cannot read or write the registry, descendants or ancestors
+  ---
+  duration_ms: 538.4311
+  type: 'test'
+  ...
+# [2026-12-12T04:48:22.294Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:22.341Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs/data/entries/n013/name failed: permission_denied 
+# [2026-12-12T04:48:22.371Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1 failed: permission_denied 
+# Subtest: P0 · anonymous cannot read or write the registry, descendants or ancestors
+ok 6 - P0 · anonymous cannot read or write the registry, descendants or ancestors
+  ---
+  duration_ms: 523.2824
+  type: 'test'
+  ...
+# [2026-12-12T04:48:22.648Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:22.834Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# Subtest: P0 · missing and revoked flags deny Master reads and writes
+ok 7 - P0 · missing and revoked flags deny Master reads and writes
+  ---
+  duration_ms: 463.2857
+  type: 'test'
+  ...
+# [2026-12-12T04:48:22.958Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:23.004Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# Subtest: P0 · an authorized Master reads the registry and leaves an absent node uninitialized
+ok 8 - P0 · an authorized Master reads the registry and leaves an absent node uninitialized
+  ---
+  duration_ms: 400.4964
+  type: 'test'
+  ...
+# [2026-12-12T04:48:23.549Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# Subtest: P0 · a revisioned create, edit and final delete preserve a valid empty envelope
+ok 9 - P0 · a revisioned create, edit and final delete preserve a valid empty envelope
+  ---
+  duration_ms: 314.2027
+  type: 'test'
+  ...
+# [2026-12-12T04:48:23.685Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:23.731Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:23.778Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# Subtest: P0 · stale revisions, skipped revisions, and reused mutation receipts are rejected
+ok 10 - P0 · stale revisions, skipped revisions, and reused mutation receipts are rejected
+  ---
+  duration_ms: 275.4634
+  type: 'test'
+  ...
+# [2026-12-12T04:48:23.966Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# Subtest: P0 · concurrent Masters competing for a revision produce exactly one committed write
+ok 11 - P0 · concurrent Masters competing for a revision produce exactly one committed write
+  ---
+  duration_ms: 185.274
+  type: 'test'
+  ...
+# [2026-12-12T04:48:24.150Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs/data/entries/n013/name failed: permission_denied 
+# [2026-12-12T04:48:24.197Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs/revision failed: permission_denied 
+# [2026-12-12T04:48:24.243Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs/data failed: permission_denied 
+# [2026-12-12T04:48:24.290Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# Subtest: P0 · isolated fragment mutations and incompatible path updates are refused
+ok 12 - P0 · isolated fragment mutations and incompatible path updates are refused
+  ---
+  duration_ms: 324.5721
+  type: 'test'
+  ...
+# [2026-12-12T04:48:24.431Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:24.475Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:24.522Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:24.569Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:24.614Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:24.660Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:24.706Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:24.752Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:24.798Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:24.845Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:24.890Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:24.937Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:24.983Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# [2026-12-12T04:48:25.014Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# Subtest: P0 · rejects malformed records, invalid IDs, unknown fields and size/type violations
+ok 13 - P0 · rejects malformed records, invalid IDs, unknown fields and size/type violations
+  ---
+  duration_ms: 724.9241
+  type: 'test'
+  ...
+# [2026-12-12T04:48:25.187Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/npcs failed: permission_denied 
+# Subtest: P0 · ID is immutable on ordinary updates and restored records are installed atomically
+ok 14 - P0 · ID is immutable on ordinary updates and restored records are installed atomically
+  ---
+  duration_ms: 262.5321
+  type: 'test'
+  ...
+# [2026-12-12T04:48:25.586Z]  @firebase/database: FIREBASE WARNING: set at /masterAccess/v1/NightmaresCISyntheticMaster1 failed: permission_denied 
+# Subtest: P0 · older clients still read their authorized branches without granting access to NPCs
+ok 15 - P0 · older clients still read their authorized branches without granting access to NPCs
+  ---
+  duration_ms: 354.4855
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6952.9772
++  Script exited successfully (code 0)
+i  emulators: Shutting down emulators.
+i  database: Stopping Database Emulator
+!  Database Emulator has exited upon receiving signal: SIGINT
+i  hub: Stopping emulator hub
+i  logging: Stopping Logging Emulator

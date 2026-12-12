@@ -1,0 +1,41 @@
+npm-ci.log -> 0
+firebase-emulator.tap -> 0
+firebase-calendar-projection.log -> 0
+firebase-calendar.tap -> 0
+firebase-combat-projection.log -> 0
+firebase-combat.tap -> 0
+firebase-world-projection.log -> 0
+firebase-p0-projection.log -> 0
+firebase-world.tap -> 0
+firebase-npc-projection.log -> 0
+firebase-npcs.tap -> 0
+firebase-ritual-projection.log -> 0
+firebase-rituals.tap -> 0
+firebase-assisted-ritual-projection.log -> 0
+firebase-assisted-rituals.tap -> 0
+firebase-b06d3-auth.log -> 0
+Traceback (most recent call last):
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r2\nightmares-master-secure\ci\run.py", line 439, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r2\nightmares-master-secure\ci\run.py", line 424, in main
+    counts, details = firebase(logs, lab, chrome)
+                      ~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r2\nightmares-master-secure\ci\run.py", line 152, in firebase
+    with TemporaryDirectory(prefix="nightmares-ci-firebase-") as directory:
+         ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tempfile.py", line 1051, in __exit__
+  File "tempfile.py", line 1055, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "tempfile.py", line 1035, in _rmtree
+    _shutil.rmtree(name, onexc=onexc, dir_fd=dir_fd, _onexc_kwargs=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "shutil.py", line 859, in rmtree
+  File "shutil.py", line 697, in _rmtree_unsafe
+    onexc(os.rmdir, fullname, err)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "shutil.py", line 693, in _rmtree_unsafe
+    os.rmdir(fullname)
+    ~~~~~~~~^^^^^^^^^^
+OSError: [WinError 145] La directory non è vuota: 'C:\\Users\\Vex-Dev\\AppData\\Local\\Temp\\q122r1\\firebase-r2-final01\\nightmares-ci-firebase-z_k29vmr\\node_modules\\@google-cloud\\pubsub\\node_modules\\@opentelemetry\\core\\node_modules\\@opentelemetry\\semantic-conventions\\build\\esm\\resource'

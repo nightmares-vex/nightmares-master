@@ -1,0 +1,6 @@
+M012.2-R2 — richiesta di riesame per Integrity
+
+1. Esecuzione intatta su da84f77757ff823e953415e87ef764fe2d1f0b27 e sul successivo commit R2. Entrambe terminano alla riga 63 di ci/integrity.py, con git diff --check e exit 2. Il dettaglio indipendente registra 7.089 segnalazioni di whitespace nei file documentali R1, che preservano byte CRLF. Una lettura diagnostica separata con cr-at-eol produce exit 0.
+2. La condizione di perimetro alle righe 199–209 riconosce le due modifiche ai test e docs/M012.2/. Esclude tutti e 132 i percorsi ereditati in docs/M012.2-R1/. Questo secondo ostacolo risulta dalla comparazione statica, oltre il punto in cui si arresta oggi il runner.
+3. Proposta da sottoporre a Supervisor e PO. Attestare i 132 percorsi R1 contro il commit documentale vincolante e il manifest verificato, con trattamento CRLF circoscritto alle evidenze già attestate. Mantenere il controllo whitespace e la scansione del delta tecnico, delle fixture e del workspace. Vincolare eventuale riconoscimento del dossier R2 al perimetro approvato. Vietare eccezioni ampie per docs/ e preservare byte e cronologia.
+4. Rivalidare Integrity e qualificare sul nuovo commit esatto dopo il riesame. R2 consegna il controllo originale e i suoi esiti effettivi.

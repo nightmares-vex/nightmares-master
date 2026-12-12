@@ -1,0 +1,25 @@
+{
+  "job": "firebase",
+  "attempt": "r2-final01",
+  "identity": "link_desktop\\vex-dev",
+  "commit": "caed43546d4576a374e9526c8dd38851fc23d9cc",
+  "tree": "e87c5075181779320c9c2a52fc97949af9e7767f",
+  "executable": "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+  "arguments": [
+    "-B",
+    "ci/run.py",
+    "firebase",
+    "--out",
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runs\\firebase-r2-final01"
+  ],
+  "versions": {
+    "node": "v24.22.3",
+    "npm": "11.19.1",
+    "python": "3.14.10",
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
+  },
+  "startedUtc": "2026-12-12T04:44:32.8338188+00:00",
+  "endedUtc": "2026-12-12T04:46:39.1204782+00:00",
+  "elapsedSeconds": 126.284,
+  "exitCode": 1
+}

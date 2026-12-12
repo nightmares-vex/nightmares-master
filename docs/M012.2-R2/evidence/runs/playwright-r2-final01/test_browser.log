@@ -1,0 +1,9 @@
+PASS two associations
+PASS private isolation
+PASS broadcast to both
+PASS receipt visible in Master
+PASS backup v4 includes receipt
+PASS revocation removes displayed mail
+PASS no external calls
+PASS no uncaught page errors
+8/8 browser checks passed

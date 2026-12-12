@@ -1,0 +1,22 @@
+{
+  "case": "smoke-fail",
+  "attempt": "01",
+  "official": false,
+  "commit": "da84f77757ff823e953415e87ef764fe2d1f0b27",
+  "tree": "c35e7986e4b0e500eb0a11f51e681135ba76292f",
+  "worktreeStatus": [
+    " M ci/rules/test_browser.py",
+    " M ci/rules/test_npc_ui.py"
+  ],
+  "command": [
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+    "-B",
+    "-c",
+    "import sys; print('stdout marker'); print('stderr marker', file=sys.stderr); sys.exit(23)"
+  ],
+  "status": "failure",
+  "startedUtc": "2026-12-12T04:43:48.8052492+00:00",
+  "exitCode": 23,
+  "endedUtc": "2026-12-12T04:43:48.9136325+00:00",
+  "elapsedSeconds": 0.068
+}

@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: solitary ritual applies the general minimum to a level-zero slot
+ok 1 - solitary ritual applies the general minimum to a level-zero slot
+  ---
+  duration_ms: 1.8498
+  type: 'test'
+  ...
+# Subtest: cooperative shares are positive, sum to the slot and yield the celebrant remainder
+ok 2 - cooperative shares are positive, sum to the slot and yield the celebrant remainder
+  ---
+  duration_ms: 0.5605
+  type: 'test'
+  ...
+# Subtest: a fourth or repeated participant, an unbound identity and an absent PG are rejected
+ok 3 - a fourth or repeated participant, an unbound identity and an absent PG are rejected
+  ---
+  duration_ms: 0.2595
+  type: 'test'
+  ...
+# Subtest: only the current invited account can acknowledge an invitation once
+ok 4 - only the current invited account can acknowledge an invitation once
+  ---
+  duration_ms: 0.2223
+  type: 'test'
+  ...
+# Subtest: a share edit invalidates every acceptance and stale commands
+ok 5 - a share edit invalidates every acceptance and stale commands
+  ---
+  duration_ms: 0.3117
+  type: 'test'
+  ...
+# Subtest: cancellation is terminal and produces no applicable share
+ok 6 - cancellation is terminal and produces no applicable share
+  ---
+  duration_ms: 0.268
+  type: 'test'
+  ...
+# Subtest: resolution requires a full attestation and cannot repeat
+ok 7 - resolution requires a full attestation and cannot repeat
+  ---
+  duration_ms: 0.2662
+  type: 'test'
+  ...
+# Subtest: individual overload uses the spell level, the personal excess and the qualified celebrant bonus
+ok 8 - individual overload uses the spell level, the personal excess and the qualified celebrant bonus
+  ---
+  duration_ms: 0.3682
+  type: 'test'
+  ...
+# Subtest: the session ID and active state guard every mutation while a resolved share can still be evaluated
+ok 9 - the session ID and active state guard every mutation while a resolved share can still be evaluated
+  ---
+  duration_ms: 0.3278
+  type: 'test'
+  ...
+# Subtest: baseline evidence: two valid same-origin writers can both save and lose a personal change
+ok 10 - baseline evidence: two valid same-origin writers can both save and lose a personal change
+  ---
+  duration_ms: 1.4714
+  type: 'test'
+  ...
+# Subtest: baseline evidence: a stale backup replaces the load and any incidentally stored operation marker
+ok 11 - baseline evidence: a stale backup replaces the load and any incidentally stored operation marker
+  ---
+  duration_ms: 0.7778
+  type: 'test'
+  ...
+# Subtest: baseline evidence: two device stores for the same PG can each persist without a shared checkpoint
+ok 12 - baseline evidence: two device stores for the same PG can each persist without a shared checkpoint
+  ---
+  duration_ms: 1.1083
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 100.474

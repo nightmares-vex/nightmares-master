@@ -1,0 +1,2 @@
+python-rules.txt -> 0
+{"status": "PASS", "job": "python", "counts": {"python": 12}, "details": {"python": "3.14.10"}}

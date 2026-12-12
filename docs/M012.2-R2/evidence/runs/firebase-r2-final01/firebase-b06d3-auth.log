@@ -1,0 +1,18 @@
+i  emulators: Starting emulators: auth, database
+i  emulators: Detected demo project ID "demo-nightmares-b06d2", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail.
+i  database: Database Emulator logging to database-debug.log
+i  Running script: C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r1\qualification\runtime\python\python.exe -B C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r2\nightmares-master-secure\ci\b06d3\test_auth.py
+PASS | Accesso Firebase e associazione effettiva, account non associato
+PASS | Autorizzazioni inbox, broadcast e ricevuta confermata da RTDB
+PASS | Il modale attende la conferma del server RTDB prima di chiudersi
+PASS | Cinque adesioni concorrenti confermate dall’emulatore RTDB
+PASS | Riconnessione con aggiornamento, senza adesioni offline
+PASS | Revoca, morte, sostituzione, conservazione locale e logout
+{"PASS": 6, "FAIL": 0, "SKIPPED": 0, "BLOCKED": 0}
++  Script exited successfully (code 0)
+i  emulators: Shutting down emulators.
+i  database: Stopping Database Emulator
+!  Database Emulator has exited upon receiving signal: SIGINT
+i  auth: Stopping Authentication Emulator
+i  hub: Stopping emulator hub
+i  logging: Stopping Logging Emulator

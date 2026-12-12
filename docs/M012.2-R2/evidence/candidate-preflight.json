@@ -1,0 +1,46 @@
+{
+  "references": {
+    "production": {
+      "commit": "657e3291bdd38806ce050561bf2e7b24761720c6",
+      "tree": "9ab1959af6666c7b7a23e5db7a2be7adbac65c51"
+    },
+    "design": {
+      "commit": "bda19bfb7758ae3f3e61611fd709def4be403357",
+      "tree": "b1a67e4c90e97e5b8fa59c1660fb3add1d903e8d"
+    },
+    "technical": {
+      "commit": "f5abe5bcdc6cda8f716a276728c3442debca6737",
+      "tree": "0194fa5fe6a2a49a8c82b4b4400d10af2486c933"
+    },
+    "m0122_delivery": {
+      "commit": "104ab90ca8e57dad6ff2c2c4dc6eedb414a85815",
+      "tree": "bfff2fe72bfc6be2af7011d7aeeae57670f05ad3"
+    }
+  },
+  "ancestor_chain": [
+    [
+      "production",
+      "design"
+    ],
+    [
+      "design",
+      "technical"
+    ],
+    [
+      "technical",
+      "m0122_delivery"
+    ]
+  ],
+  "m0122_evidence_additions": 82,
+  "dossiers_verified": {
+    "M012.1": 129,
+    "M012.1-R1": 132,
+    "M012.2": 85
+  },
+  "m0122_evidence_zip_sha256": "f1108e8fa4e89df12b5348568cebd2c35f646055a980bac4b97e92c7f19a75ba",
+  "technical_status": "clean",
+  "previous_local_functional_pass": 284,
+  "previous_functional_blocked": 245,
+  "previous_supplemental_pass": 7,
+  "previous_m0122": "PARTIAL / FAIL"
+}

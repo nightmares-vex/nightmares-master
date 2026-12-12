@@ -1,0 +1,16 @@
+{
+  "python": "3.14.10",
+  "packages": {
+    "greenlet": "3.5.6",
+    "playwright": "1.65.2",
+    "PyYAML": "6.0.3"
+  },
+  "playwright_requires": [
+    "greenlet<4.0.0,>=3.1.1"
+  ],
+  "chromium": "159.0.8154.6",
+  "chromium_path": "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\browsers\\chromium-1255\\chrome-win64\\chrome.exe",
+  "chromium_sha256": "9b5b0b9d91b08bc432f53ddf9946aaec7ab100b3f887819656c2ee63cde1757e",
+  "rtdb_sha256": "b70d99344caf17c98b6f910fa8f6edf32a7c016cb1035e8915f70d38901eb97f",
+  "npm_lock_sha256": "bb25c49345407d2afb840de8328eef869fbd92d7d7a88d61d2a34198e5933295"
+}

@@ -1,0 +1,4 @@
+* -text
+evidence/runs/** -whitespace
+evidence/targeted/** -whitespace
+evidence/authorized-test-delta.patch -whitespace
