@@ -260,7 +260,7 @@ def review_new_files(dossiers, identities):
                   for path, digest in tuple(icons.items()) if path.startswith("player-200-b06d3-rc/")})
     from common import hash_bytes
     reviewed = (added | changed | release_delta | utility_delta | npc_delta | delta_070 |
-                ritual_delta | remediation_delta | persistence_delta | assisted_delta | design_files | master_delta)
+                ritual_delta | remediation_delta | persistence_delta | assisted_delta | design_files | design_delta)
     for filename in sorted(reviewed - attested_paths):
         path = PurePosixPath(filename)
         require(not set(path.parts) & {"node_modules", "__pycache__", ".cache", ".firebase"}, f"Unexpected build output: {filename}")
