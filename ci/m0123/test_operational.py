@@ -141,9 +141,11 @@ def scenario(browser, base, screens):
         button(master, 'Combattimento').click()
         combat = master.locator('#combat-module')
         button(combat, 'CHIAMA COMBATTIMENTO').click()
+        expect(second.locator('#combat-notification-dialog')).to_be_visible()
         expect(first.locator('#profileForm')).to_be_visible()
         expect(first.locator('dialog[open]')).to_have_count(0)
         first.keyboard.press('Escape')
+        expect(first.locator('#profileForm')).to_be_hidden()
         for i, page in enumerate(players[:5], 1):
             call = popup(page, 'INIZIO COMBATTIMENTO')
             call.get_by_label('Risultato complessivo').fill(str(24 - i))

@@ -263,7 +263,9 @@ def actual_preview(browser, base, screens):
             controls.get_by_label('Celebrante', exact=True).select_option(label='PG 1')
             button(controls, 'Invia proposta').click()
 
+        proposal = player.get_by_role('dialog', name='Partecipazione al rituale')
         propose(SPELL)
+        button(proposal, 'VISUALIZZA RITUALE').click()
         details = open_panel(player)
         card = details.locator('article').filter(has_text=SPELL)
         button(card, 'Aderisci al rituale').click()
@@ -295,6 +297,7 @@ def actual_preview(browser, base, screens):
         assert player.evaluate('JSON.stringify(S)') == before
 
         propose(REPLACEMENT)
+        button(proposal, 'VISUALIZZA RITUALE').click()
         open_panel(player)
         button(details, 'Aderisci al rituale').click()
         button(controls.locator('article').filter(has_text=REPLACEMENT), 'Attesta e risolvi').click()

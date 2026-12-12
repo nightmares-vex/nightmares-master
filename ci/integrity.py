@@ -259,6 +259,7 @@ def review_new_files(dossiers, identities):
         "player-050-rules-rc/sw.js", "ci/integrity.py", "ci/evidence_integrity.py",
         "ci/m0123/test_operational.py", "ci/m0123/test_player_upgrade.py",
         "ci/rules/test_assisted_ritual_ui.py", "ci/rules/test_npc_ui.py",
+        "ci/rules/test_player_ritual_feedback.py",
     }
     verify_technical_delta(m0123_delivery, operational_paths, untracked, mission="M012.3-R1")
     design_delta = set(git("diff", "--name-only", design_baseline).decode().splitlines()) | untracked
