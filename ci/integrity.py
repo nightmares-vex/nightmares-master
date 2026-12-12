@@ -228,12 +228,12 @@ def review_new_files(dossiers, identities):
     player_ux = {
         "player-050-rules-rc/index.html",
         "player-050-rules-rc/calendar-panel.mjs",
-        "player-050-rules-rc/campaign.mjs",
         "player-050-rules-rc/ritual-notices.mjs",
         "player-050-rules-rc/sw.js",
         "ci/calendar/test_player_progression.py",
         "ci/rules/test_player_ritual_feedback.py",
         "ci/m0123/test_player_ui.py",
+        "ci/m0123/test_player_upgrade.py",
     }
     r3_delivery = "0a4ec04904a1afb834c9b729a6673ffd12aad64e"
     git("merge-base", "--is-ancestor", r3_delivery, "HEAD")

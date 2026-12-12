@@ -3,6 +3,8 @@ import { deliveryPath, playerRitualChanges, previewRitualRead, previewRitualUpda
 
 const el = (tag, text, className = '') => Object.assign(document.createElement(tag), { textContent: text ?? '', className });
 const button = (text, click) => Object.assign(el('button', text), { type: 'button', onclick: click });
+const sameDelivery = (left, right) => Boolean(left && right && left.sessionId === right.sessionId &&
+    left.revision === right.revision && left.phase === right.phase);
 
 export function previewRitualNotices(archive) {
     return {
@@ -31,15 +33,35 @@ export function cloudRitualNotices(sdk, db, auth, databaseURL) {
     let connected = false;
     return {
         watch(pg, uid, receive) {
-            let stop;
-            const connection = sdk.onValue(sdk.ref(db, '.info/connected'), snapshot => {
-                connected = snapshot.val() === true;
+            let stop, ticket = 0, watching = true;
+            const unavailable = () => {
+                if (!watching) return;
+                ++ticket;
+                connected = false;
                 stop?.();
                 stop = undefined;
-                if (!connected) { receive(null); return; }
-                stop = sdk.onValue(sdk.ref(db, deliveryPath(pg, uid)), data => receive(data.val()), () => receive(null));
-            }, () => { connected = false; stop?.(); receive(null); });
-            return () => { connected = false; connection(); stop?.(); };
+                // A transport failure conveys no evidence about the proposal.
+                receive(null, false);
+            };
+            const connection = sdk.onValue(sdk.ref(db, '.info/connected'), snapshot => {
+                if (!watching) return;
+                if (snapshot.val() !== true || auth.currentUser?.uid !== uid) {
+                    unavailable();
+                    return;
+                }
+                const epoch = ++ticket;
+                connected = true;
+                stop?.();
+                stop = sdk.onValue(sdk.ref(db, deliveryPath(pg, uid)), data => {
+                    if (watching && epoch === ticket && auth.currentUser?.uid === uid) receive(data.val());
+                }, () => { if (epoch === ticket) unavailable(); });
+            }, unavailable);
+            return () => {
+                watching = false;
+                connected = false;
+                connection();
+                stop?.();
+            };
         },
         async submit(pg, uid, id, delivery, field) {
             const user = auth.currentUser;
@@ -59,22 +81,80 @@ export function cloudRitualNotices(sdk, db, auth, databaseURL) {
 
 export function createRitualNotices(panel) {
     const title = panel.querySelector('summary'), cards = panel.querySelector('[data-ritual-cards]');
-    const feedback = panel.querySelector('[role=status]');
-    let source, stop, pg, uid, session, rows = {}, generation = 0;
-    const pending = new Set(), announced = new Set();
+    const status = panel.querySelector('[role=status]');
+    let source, stop, pg, uid, session, rows = {}, available = false, feedback = null;
+    let identityEpoch = 0, contextEpoch = 0;
+    const pending = new Set(), announced = new Map();
+    const dismiss = button('Chiudi l’avviso rituale', () => {
+        feedback = null;
+        render();
+        const target = panel.hidden ? panel.closest('#campaign')?.querySelector('#campaign-title') : title;
+        if (target && target !== title && !target.hasAttribute('tabindex')) target.tabIndex = -1;
+        target?.focus({ preventScroll: true });
+    });
+    status.after(dismiss);
 
     function invalidateManual() {
         document.dispatchEvent(new CustomEvent('ritual-notice-state', { detail: { rows, pg } }));
     }
 
+    const proposal = row => Boolean(session) && row?.phase === 'open' && row.sessionId === session;
+
+    function clearContext() {
+        ++contextEpoch;
+        feedback = null;
+    }
+
+    function clearRemote() {
+        available = false;
+        rows = {};
+        announced.clear();
+        clearContext();
+    }
+
+    function current(target) {
+        const row = rows[target.id];
+        return available && navigator.onLine && target.epoch === contextEpoch && sameDelivery(row, target.row) &&
+            (row.phase !== 'open' || proposal(row));
+    }
+
+    function receive(data, authoritative = true) {
+        if (!authoritative || !navigator.onLine) clearRemote();
+        else {
+            const previous = rows;
+            available = true;
+            rows = data ?? {};
+            const newProposal = Object.entries(rows)
+                .some(([id, row]) => proposal(row) && !sameDelivery(row, previous[id]));
+            const missingProposal = Object.entries(previous)
+                .some(([id, row]) => proposal(row) && !Object.hasOwn(rows, id));
+            if (newProposal || missingProposal) {
+                clearContext();
+                if (missingProposal && !newProposal) {
+                    feedback = { text: 'Proposta rituale non più disponibile.', dismissible: true };
+                }
+            } else if (feedback?.target && (!current(feedback.target) ||
+                (feedback.awaiting && rows[feedback.target.id]?.acceptedRevision))) {
+                feedback = null;
+            }
+            for (const [id, row] of announced) {
+                if (!sameDelivery(rows[id], row)) announced.delete(id);
+            }
+        }
+        invalidateManual();
+        render();
+    }
+
     function render() {
         const visible = Object.entries(rows).filter(([id, row]) =>
-            row.phase === 'open' && row.sessionId === session ||
-            row.phase === 'resolved' && (!row.declaredRevision || announced.has(id)));
+            proposal(row) || row?.phase === 'resolved' && (!row.declaredRevision || sameDelivery(row, announced.get(id))));
         const awaiting = visible.filter(([, row]) => row.phase === 'open' ? !row.acceptedRevision : !row.declaredRevision).length;
-        panel.hidden = !visible.length && !feedback.textContent;
+        status.textContent = feedback?.text ?? '';
+        dismiss.hidden = !feedback?.dismissible;
+        panel.hidden = !visible.length && !feedback;
         if (panel.hidden) panel.open = false;
-        title.textContent = awaiting ? 'Rituali (' + awaiting + ' da gestire)' : 'Rituali';
+        title.textContent = awaiting ? 'Rituali (' + awaiting + ' da gestire)' :
+            feedback?.dismissible ? 'Rituali (avviso)' : 'Rituali';
         cards.replaceChildren();
         for (const [id, row] of visible) {
             const card = el('article', '', 'campaign-mail-card');
@@ -83,12 +163,15 @@ export function createRitualNotices(panel) {
                 el('p', role + ' · Livello effettivo ' + row.level + ' · Slot ' + row.slot + ' · ' + row.share + ' Carico'));
             if (row.phase === 'open') {
                 if (row.acceptedRevision) card.append(el('p', 'Adesione confermata.'));
-                else card.append(command(id, row, 'acceptedRevision', 'Aderisci al rituale'));
+                else card.append(el('p', 'Proposta rituale · Partecipazione richiesta.'),
+                    command(id, row, 'acceptedRevision', 'Aderisci al rituale'));
             } else if (row.declaredRevision) {
-                card.append(el('p', 'Applicazione dichiarata.'));
+                card.append(el('p', 'Applicazione dichiarata.'),
+                    el('p', 'La dichiarazione al Master riporta l’applicazione riferita dal Player.'));
             } else {
                 card.append(el('p', 'Quota risolta · In attesa di applicazione'), el('p',
-                    row.bonus ? 'Bonus rituale di circostanza +2.' : 'Bonus rituale di circostanza +0.'));
+                    row.bonus ? 'Bonus rituale di circostanza +2.' : 'Bonus rituale di circostanza +0.'),
+                    el('p', 'Applica manualmente la quota assegnata sulla scheda.'));
                 card.append(assistance(id, row), command(id, row, 'declaredRevision', 'Dichiaro di aver applicato la quota'));
             }
             cards.append(card);
@@ -96,23 +179,31 @@ export function createRitualNotices(panel) {
     }
 
     function command(id, row, field, label) {
-        const epoch = generation;
-        const key = [epoch, id, field].join(':');
+        const target = { epoch: contextEpoch, id, row };
+        const binding = identityEpoch;
+        const key = JSON.stringify([binding, id, row.sessionId, row.revision, row.phase, field]);
         const control = button(label, async () => {
-            if (!source || epoch !== generation || pending.has(key) || !navigator.onLine ||
-                rows[id]?.revision !== row.revision || rows[id].phase !== row.phase) return;
+            if (!source || pending.has(key) || !current(target) || rows[id][field]) return;
             pending.add(key);
             control.disabled = true;
-            if (field === 'declaredRevision') announced.add(id);
+            if (field === 'declaredRevision') announced.set(id, row);
             try {
                 await source.submit(pg, uid, id, row, field);
-                if (epoch === generation) feedback.textContent = field === 'declaredRevision' ?
-                    'Applicazione dichiarata al Master.' : 'Adesione inviata al Master.';
+                if (current(target)) {
+                    const accepting = field === 'acceptedRevision';
+                    feedback = accepting && rows[id].acceptedRevision ? null : {
+                        target, awaiting: accepting,
+                        text: accepting ? 'Adesione inviata al Master.' : 'Dichiarazione inviata al Master.',
+                    };
+                }
             } catch {
-                if (epoch === generation) feedback.textContent = 'Conferma non riuscita. Rileggi la comunicazione e riprova.';
+                if (current(target) && !rows[id][field]) {
+                    feedback = { target, text: 'Conferma non riuscita. Rileggi la comunicazione e riprova.' };
+                }
             } finally {
                 pending.delete(key);
-                if (epoch === generation) render();
+                // Refresh controls that share the completed command's delivery.
+                if (binding === identityEpoch && sameDelivery(rows[id], row)) render();
             }
         });
         control.disabled = pending.has(key);
@@ -152,24 +243,24 @@ export function createRitualNotices(panel) {
         connect(next) { source = next; },
         setIdentity(nextUid, nextPg) {
             if (uid === nextUid && pg === nextPg) return;
-            const epoch = ++generation;
+            const epoch = ++identityEpoch;
             stop?.();
             stop = null;
             uid = nextUid;
             pg = nextPg;
             session = null;
-            rows = {};
-            announced.clear();
-            feedback.textContent = '';
+            clearRemote();
             invalidateManual();
             render();
-            if (uid && pg && source) stop = source.watch(pg, uid, data => {
-                if (epoch !== generation) return;
-                rows = data ?? {};
-                invalidateManual();
-                render();
+            if (uid && pg && source) stop = source.watch(pg, uid, (data, authoritative) => {
+                if (epoch === identityEpoch) receive(data, authoritative);
             });
         },
-        setSession(next) { if (next !== session) { session = next; render(); } },
+        setSession(next) {
+            if (next === session) return;
+            session = next;
+            clearContext();
+            render();
+        },
     };
 }
