@@ -1,0 +1,5 @@
+PASS | Richiesta personale solo ai presenti, precedenza comunicazioni e ricezione iniziativa
+PASS | Correzione Master, iniziativa mancante, esclusione, Bestiario simultaneo e avvio senza quorum
+PASS | Indicatore in intestazione, AGISCI locale e nessun duplicato dopo ricarica o riconnessione
+PASS | Avvisi obsoleti chiusi al passaggio, alla fine e all’annullamento
+{"PASS": 4, "FAIL": 0, "SKIPPED": 0, "BLOCKED": 0}

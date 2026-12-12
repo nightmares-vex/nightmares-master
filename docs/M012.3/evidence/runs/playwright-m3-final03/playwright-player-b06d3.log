@@ -1,0 +1,8 @@
+PASS | Rigetto backup non valido e migrazione esplicita 1.0.0
+PASS | Schema, backup e dati personali preservati
+PASS | Smartphone e tablet nei due orientamenti
+PASS | PWA isolata, Stress offline e aggiornamento con consenso
+PASS | Inbox riservata, broadcast e ricevuta condivisa
+PASS | Quorum, congelamento, chiusura, EXP e soglia di livello
+PASS | Livello Master, benefici una volta, isolamento e disconnessione
+{"PASS": 7, "FAIL": 0, "SKIPPED": 0, "BLOCKED": 0}

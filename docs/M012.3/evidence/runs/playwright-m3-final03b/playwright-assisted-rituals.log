@@ -1,0 +1,48 @@
+PASS | Configurazione cooperativa, isolamento, modifica e riconferma
+PASS | Rito solitario a carico minimo e cancellazione senza quota
+PASS | Risoluzione, CD effettiva, bonus, ergonomia desktop mobile tablet e sola lettura
+PASS | Recupero della quota dopo chiusura, riapertura e riconnessione
+Traceback (most recent call last):
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.3\nightmares-master-secure\ci\rules\test_assisted_ritual_ui.py", line 219, in <module>
+    scenario(browser, base, args.screens)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.3\nightmares-master-secure\ci\rules\test_assisted_ritual_ui.py", line 196, in scenario
+    button(lead.locator('nav'), 'Carico').click()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r1\qualification\runtime\python\site-packages\playwright\sync_api\_generated.py", line 11045, in click
+    self._sync(
+    ~~~~~~~~~~^
+        self._impl_obj.click(
+        ^^^^^^^^^^^^^^^^^^^^^
+    ...<11 lines>...
+        )
+        ^
+    )
+    ^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r1\qualification\runtime\python\site-packages\playwright\_impl\_sync_base.py", line 124, in _sync
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r1\qualification\runtime\python\site-packages\playwright\_impl\locator.py", line 222, in click
+    return await self._frame.click(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<13 lines>...
+    )
+    ^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r1\qualification\runtime\python\site-packages\playwright\_impl\frame.py", line 587, in click
+    return await self._channel.click(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<13 lines>...
+    )
+    ^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r1\qualification\runtime\python\site-packages\playwright\_impl\channel_owner.py", line 387, in finish
+    raise e from None
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r1\qualification\runtime\python\site-packages\playwright\_impl\channel_owner.py", line 352, in finish
+    result = await zone.run_async(lambda: awaitable)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r1\qualification\runtime\python\site-packages\playwright\_impl\utils\zones.py", line 58, in run_async
+    return await func()
+           ^^^^^^^^^^^^
+playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator("nav").get_by_role("button", name="Carico", exact=True)
+

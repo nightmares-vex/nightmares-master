@@ -1,0 +1,5 @@
+PASS | Origini, percorsi e parametri ammessi, CSP HTTPS/WSS isolata in entrambe le versioni
+PASS | Configurazione Firebase dell’altro ambiente rifiutata prima di contattare gli SDK
+PASS | Entry point Master e associazione Player con protocolli Auth/RTDB simulati in entrambi gli ambienti
+PASS | Scheda 06D3 con lo stesso account sullo stesso origin, manifest e scope PWA separati
+{"PASS": 4, "FAIL": 0, "SKIPPED": 0, "BLOCKED": 0}

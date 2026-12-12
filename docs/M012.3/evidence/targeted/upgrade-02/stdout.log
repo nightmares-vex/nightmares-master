@@ -1,0 +1,5 @@
+PASS | Backup storico importato, manifest invariato e installazione R3
+PASS | Aggiornamento con consenso, nuova cache e stessi dati locali
+PASS | Uso offline, dati personali e cache Master e ausiliaria preservate
+PASS | Rollback PWA simulato con dati e scope preservati
+{"PASS": 4, "FAIL": 0}

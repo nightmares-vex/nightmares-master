@@ -1,0 +1,25 @@
+{
+  "job": "playwright",
+  "attempt": "m3-final04",
+  "identity": "link_desktop\\vex-dev",
+  "commit": "02d51324fdbe7e972e600708f9c4908a44994cc3",
+  "tree": "3325e315bf10fa1cf6c1da80ac552828ad2d0ab2",
+  "executable": "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+  "arguments": [
+    "-B",
+    "ci/run.py",
+    "playwright",
+    "--out",
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runs\\playwright-m3-final04"
+  ],
+  "versions": {
+    "node": "v24.22.3",
+    "npm": "11.19.1",
+    "python": "3.14.10",
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
+  },
+  "startedUtc": "2026-12-12T10:07:17.9187611+00:00",
+  "endedUtc": "2026-12-12T10:16:20.7487554+00:00",
+  "elapsedSeconds": 542.827,
+  "exitCode": 0
+}

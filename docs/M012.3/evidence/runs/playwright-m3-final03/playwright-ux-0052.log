@@ -1,0 +1,12 @@
+PASS | Invito automatico in primo piano per tutti i sette Player associati
+PASS | Invito su moduli diversi e sovrapposto al modulo personale aperto
+PASS | Una sola interazione conferma l’adesione e aggiorna il contatore Master
+PASS | Dopo la conferma restano aperti schermata e modulo personale, con i dati correnti
+PASS | Un invito accettato non ricompare dopo ricarica
+PASS | L’annullamento chiude i modali pendenti e ritira l’azione
+PASS | Indicatori senza comandi manuali, quorum invariato e due assenti all’avvio
+PASS | Cronologia globale ordinata per createdAt fra destinatari diversi
+PASS | Broadcast unico con rapporto sugli effettivi destinatari e dettaglio espandibile
+PASS | Filtri Tutte, In attesa e Confermate, con broadcast parziale ancora in attesa
+PASS | Messaggi leggibili su smartphone e tablet nei due orientamenti
+{"PASS": 11, "FAIL": 0, "SKIPPED": 0, "BLOCKED": 0}

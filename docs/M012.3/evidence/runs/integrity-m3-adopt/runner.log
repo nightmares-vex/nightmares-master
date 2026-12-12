@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.3\nightmares-master-secure\ci\run.py", line 439, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.3\nightmares-master-secure\ci\run.py", line 413, in main
+    counts, details = {}, verify()
+                          ~~~~~~^^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.3\nightmares-master-secure\ci\integrity.py", line 296, in verify
+    reviewed = review_new_files(dossiers, identities)
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.3\nightmares-master-secure\ci\integrity.py", line 263, in review_new_files
+    ritual_delta | remediation_delta | persistence_delta | assisted_delta | design_files | master_delta)
+                                                                                           ^^^^^^^^^^^^
+NameError: name 'master_delta' is not defined

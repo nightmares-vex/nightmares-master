@@ -1,0 +1,9 @@
+{
+  "status": "interrupted",
+  "reason": "Local tool transport stopped while the calendar browser subprocess was running",
+  "commit": "0caeacd8db3e93c26be5abb8ff24b86e43017003",
+  "tree": "4f64a1115fba3fedaa1dd460ace75189648ea9f6",
+  "exitCode": null,
+  "recordedUtc": "2026-12-12T09:54:15.6758084+00:00",
+  "lastRunnerOutput": "playwright-ux-009.log -> 0"
+}

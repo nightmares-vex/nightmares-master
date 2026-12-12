@@ -1,0 +1,326 @@
+{
+  "desktop": {
+    "heading": {
+      "declared": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif",
+      "resolved": [
+        {
+          "familyName": "Palatino Linotype",
+          "postScriptName": "PalatinoLinotype-Bold",
+          "isCustomFont": false,
+          "glyphCount": 23
+        }
+      ]
+    },
+    "control": {
+      "declared": "system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "resolved": [
+        {
+          "familyName": "Segoe UI",
+          "postScriptName": "SegoeUI-Bold",
+          "isCustomFont": false,
+          "glyphCount": 6
+        }
+      ]
+    },
+    "themes": [
+      {
+        "class": "Barbaro",
+        "accent": "#c27b6d",
+        "border": "rgb(194, 123, 109)"
+      },
+      {
+        "class": "Bardo",
+        "accent": "#bf9a62",
+        "border": "rgb(191, 154, 98)"
+      },
+      {
+        "class": "Chierico",
+        "accent": "#d8d3c3",
+        "border": "rgb(216, 211, 195)"
+      },
+      {
+        "class": "Druido",
+        "accent": "#91ac85",
+        "border": "rgb(145, 172, 133)"
+      },
+      {
+        "class": "Guerriero",
+        "accent": "#91a0ae",
+        "border": "rgb(145, 160, 174)"
+      },
+      {
+        "class": "Ladro",
+        "accent": "#ad9bbb",
+        "border": "rgb(173, 155, 187)"
+      },
+      {
+        "class": "Mago",
+        "accent": "#92acd6",
+        "border": "rgb(146, 172, 214)"
+      },
+      {
+        "class": "Monaco",
+        "accent": "#b29476",
+        "border": "rgb(178, 148, 118)"
+      },
+      {
+        "class": "Paladino",
+        "accent": "#cbb274",
+        "border": "rgb(203, 178, 116)"
+      },
+      {
+        "class": "Ranger",
+        "accent": "#87ada3",
+        "border": "rgb(135, 173, 163)"
+      },
+      {
+        "class": "Stregone",
+        "accent": "#c28eb0",
+        "border": "rgb(194, 142, 176)"
+      }
+    ]
+  },
+  "tablet-landscape": {
+    "heading": {
+      "declared": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif",
+      "resolved": [
+        {
+          "familyName": "Palatino Linotype",
+          "postScriptName": "PalatinoLinotype-Bold",
+          "isCustomFont": false,
+          "glyphCount": 23
+        }
+      ]
+    },
+    "control": {
+      "declared": "system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "resolved": [
+        {
+          "familyName": "Segoe UI",
+          "postScriptName": "SegoeUI-Bold",
+          "isCustomFont": false,
+          "glyphCount": 6
+        }
+      ]
+    },
+    "themes": [
+      {
+        "class": "Barbaro",
+        "accent": "#c27b6d",
+        "border": "rgb(194, 123, 109)"
+      },
+      {
+        "class": "Bardo",
+        "accent": "#bf9a62",
+        "border": "rgb(191, 154, 98)"
+      },
+      {
+        "class": "Chierico",
+        "accent": "#d8d3c3",
+        "border": "rgb(216, 211, 195)"
+      },
+      {
+        "class": "Druido",
+        "accent": "#91ac85",
+        "border": "rgb(145, 172, 133)"
+      },
+      {
+        "class": "Guerriero",
+        "accent": "#91a0ae",
+        "border": "rgb(145, 160, 174)"
+      },
+      {
+        "class": "Ladro",
+        "accent": "#ad9bbb",
+        "border": "rgb(173, 155, 187)"
+      },
+      {
+        "class": "Mago",
+        "accent": "#92acd6",
+        "border": "rgb(146, 172, 214)"
+      },
+      {
+        "class": "Monaco",
+        "accent": "#b29476",
+        "border": "rgb(178, 148, 118)"
+      },
+      {
+        "class": "Paladino",
+        "accent": "#cbb274",
+        "border": "rgb(203, 178, 116)"
+      },
+      {
+        "class": "Ranger",
+        "accent": "#87ada3",
+        "border": "rgb(135, 173, 163)"
+      },
+      {
+        "class": "Stregone",
+        "accent": "#c28eb0",
+        "border": "rgb(194, 142, 176)"
+      }
+    ]
+  },
+  "tablet-portrait": {
+    "heading": {
+      "declared": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif",
+      "resolved": [
+        {
+          "familyName": "Palatino Linotype",
+          "postScriptName": "PalatinoLinotype-Bold",
+          "isCustomFont": false,
+          "glyphCount": 23
+        }
+      ]
+    },
+    "control": {
+      "declared": "system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "resolved": [
+        {
+          "familyName": "Segoe UI",
+          "postScriptName": "SegoeUI-Bold",
+          "isCustomFont": false,
+          "glyphCount": 6
+        }
+      ]
+    },
+    "themes": [
+      {
+        "class": "Barbaro",
+        "accent": "#c27b6d",
+        "border": "rgb(194, 123, 109)"
+      },
+      {
+        "class": "Bardo",
+        "accent": "#bf9a62",
+        "border": "rgb(191, 154, 98)"
+      },
+      {
+        "class": "Chierico",
+        "accent": "#d8d3c3",
+        "border": "rgb(216, 211, 195)"
+      },
+      {
+        "class": "Druido",
+        "accent": "#91ac85",
+        "border": "rgb(145, 172, 133)"
+      },
+      {
+        "class": "Guerriero",
+        "accent": "#91a0ae",
+        "border": "rgb(145, 160, 174)"
+      },
+      {
+        "class": "Ladro",
+        "accent": "#ad9bbb",
+        "border": "rgb(173, 155, 187)"
+      },
+      {
+        "class": "Mago",
+        "accent": "#92acd6",
+        "border": "rgb(146, 172, 214)"
+      },
+      {
+        "class": "Monaco",
+        "accent": "#b29476",
+        "border": "rgb(178, 148, 118)"
+      },
+      {
+        "class": "Paladino",
+        "accent": "#cbb274",
+        "border": "rgb(203, 178, 116)"
+      },
+      {
+        "class": "Ranger",
+        "accent": "#87ada3",
+        "border": "rgb(135, 173, 163)"
+      },
+      {
+        "class": "Stregone",
+        "accent": "#c28eb0",
+        "border": "rgb(194, 142, 176)"
+      }
+    ]
+  },
+  "smartphone": {
+    "heading": {
+      "declared": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif",
+      "resolved": [
+        {
+          "familyName": "Palatino Linotype",
+          "postScriptName": "PalatinoLinotype-Bold",
+          "isCustomFont": false,
+          "glyphCount": 22
+        }
+      ]
+    },
+    "control": {
+      "declared": "system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "resolved": [
+        {
+          "familyName": "Segoe UI",
+          "postScriptName": "SegoeUI-Bold",
+          "isCustomFont": false,
+          "glyphCount": 6
+        }
+      ]
+    },
+    "themes": [
+      {
+        "class": "Barbaro",
+        "accent": "#c27b6d",
+        "border": "rgb(194, 123, 109)"
+      },
+      {
+        "class": "Bardo",
+        "accent": "#bf9a62",
+        "border": "rgb(191, 154, 98)"
+      },
+      {
+        "class": "Chierico",
+        "accent": "#d8d3c3",
+        "border": "rgb(216, 211, 195)"
+      },
+      {
+        "class": "Druido",
+        "accent": "#91ac85",
+        "border": "rgb(145, 172, 133)"
+      },
+      {
+        "class": "Guerriero",
+        "accent": "#91a0ae",
+        "border": "rgb(145, 160, 174)"
+      },
+      {
+        "class": "Ladro",
+        "accent": "#ad9bbb",
+        "border": "rgb(173, 155, 187)"
+      },
+      {
+        "class": "Mago",
+        "accent": "#92acd6",
+        "border": "rgb(146, 172, 214)"
+      },
+      {
+        "class": "Monaco",
+        "accent": "#b29476",
+        "border": "rgb(178, 148, 118)"
+      },
+      {
+        "class": "Paladino",
+        "accent": "#cbb274",
+        "border": "rgb(203, 178, 116)"
+      },
+      {
+        "class": "Ranger",
+        "accent": "#87ada3",
+        "border": "rgb(135, 173, 163)"
+      },
+      {
+        "class": "Stregone",
+        "accent": "#c28eb0",
+        "border": "rgb(194, 142, 176)"
+      }
+    ]
+  }
+}

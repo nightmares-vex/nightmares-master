@@ -1,0 +1,25 @@
+{
+  "job": "integrity",
+  "attempt": "m3-final03",
+  "identity": "link_desktop\\vex-dev",
+  "commit": "0caeacd8db3e93c26be5abb8ff24b86e43017003",
+  "tree": "4f64a1115fba3fedaa1dd460ace75189648ea9f6",
+  "executable": "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+  "arguments": [
+    "-B",
+    "ci/run.py",
+    "integrity",
+    "--out",
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runs\\integrity-m3-final03"
+  ],
+  "versions": {
+    "node": "v24.22.3",
+    "npm": "11.19.1",
+    "python": "3.14.10",
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
+  },
+  "startedUtc": "2026-12-12T09:46:56.2162191+00:00",
+  "endedUtc": "2026-12-12T09:46:59.8942353+00:00",
+  "elapsedSeconds": 3.675,
+  "exitCode": 0
+}

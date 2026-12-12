@@ -1,0 +1,19 @@
+{
+  "case": "upgrade",
+  "attempt": "03",
+  "commit": "02d51324fdbe7e972e600708f9c4908a44994cc3",
+  "tree": "3325e315bf10fa1cf6c1da80ac552828ad2d0ab2",
+  "official": false,
+  "command": [
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+    "-B",
+    "ci/m0123/test_player_upgrade.py",
+    "--chrome",
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\browsers\\chromium-1255\\chrome-win64\\chrome.exe"
+  ],
+  "startedUtc": "2026-12-12T10:05:27.3720439+00:00",
+  "status": "success",
+  "exitCode": 0,
+  "endedUtc": "2026-12-12T10:05:37.1288143+00:00",
+  "elapsedSeconds": 9.711
+}

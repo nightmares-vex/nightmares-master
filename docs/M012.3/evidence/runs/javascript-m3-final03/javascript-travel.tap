@@ -1,0 +1,76 @@
+TAP version 13
+# Subtest: dataset v1.0 contains exactly the approved nodes and undirected connections
+ok 1 - dataset v1.0 contains exactly the approved nodes and undirected connections
+  ---
+  duration_ms: 1.8683
+  type: 'test'
+  ...
+# Subtest: qualifies the 16 reference itineraries in both directions
+ok 2 - qualifies the 16 reference itineraries in both directions
+  ---
+  duration_ms: 2.4158
+  type: 'test'
+  ...
+# Subtest: qualifies all 91 unordered pairs in both directions and under each Meridien access
+ok 3 - qualifies all 91 unordered pairs in both directions and under each Meridien access
+  ---
+  duration_ms: 5.9532
+  type: 'test'
+  ...
+# Subtest: rates apply to land distance only, with full-precision aggregate travel days
+ok 4 - rates apply to land distance only, with full-precision aggregate travel days
+  ---
+  duration_ms: 0.6178
+  type: 'test'
+  ...
+# Subtest: the monorail stop counts once per full crossing, including across manual waypoints
+ok 5 - the monorail stop counts once per full crossing, including across manual waypoints
+  ---
+  duration_ms: 0.6101
+  type: 'test'
+  ...
+# Subtest: Meridien is terminal and equal distances have a stable automatic tie break
+ok 6 - Meridien is terminal and equal distances have a stable automatic tie break
+  ---
+  duration_ms: 0.1965
+  type: 'test'
+  ...
+# Subtest: manual stop at Meridien requires an explicit return through the same access
+ok 7 - manual stop at Meridien requires an explicit return through the same access
+  ---
+  duration_ms: 0.3732
+  type: 'test'
+  ...
+# Subtest: Meridien as origin requires the previous access or returns both conditional results
+ok 8 - Meridien as origin requires the previous access or returns both conditional results
+  ---
+  duration_ms: 0.3496
+  type: 'test'
+  ...
+# Subtest: same endpoints return zero unless an intermediate stop requires travel
+ok 9 - same endpoints return zero unless an intermediate stop requires travel
+  ---
+  duration_ms: 0.2778
+  type: 'test'
+  ...
+# Subtest: invalid inputs return explicit errors, including unrepresentable durations
+ok 10 - invalid inputs return explicit errors, including unrepresentable durations
+  ---
+  duration_ms: 0.383
+  type: 'test'
+  ...
+# Subtest: calculations leave input, dataset, and later simulations independent of results
+ok 11 - calculations leave input, dataset, and later simulations independent of results
+  ---
+  duration_ms: 0.3096
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 110.2189

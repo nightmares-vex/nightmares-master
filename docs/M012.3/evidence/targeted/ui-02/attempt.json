@@ -1,0 +1,21 @@
+{
+  "case": "ui",
+  "attempt": "02",
+  "commit": "0caeacd8db3e93c26be5abb8ff24b86e43017003",
+  "tree": "4f64a1115fba3fedaa1dd460ace75189648ea9f6",
+  "official": false,
+  "command": [
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+    "-B",
+    "ci/m0123/test_player_ui.py",
+    "--chrome",
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\browsers\\chromium-1255\\chrome-win64\\chrome.exe",
+    "--screens",
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.3\\local-evidence\\targeted\\ui-02\\screens"
+  ],
+  "startedUtc": "2026-12-12T09:47:26.5640472+00:00",
+  "status": "success",
+  "exitCode": 0,
+  "endedUtc": "2026-12-12T09:47:42.5699022+00:00",
+  "elapsedSeconds": 15.962
+}

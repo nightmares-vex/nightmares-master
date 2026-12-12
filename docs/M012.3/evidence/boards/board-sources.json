@@ -1,0 +1,202 @@
+{
+  "player-comparison-desktop.png": [
+    {
+      "view": "Home",
+      "stage": "Player storico 1.0.0",
+      "source": "docs/M012.1-R1/evidence/screens/history/player-home-desktop.png",
+      "sha256": "5500c1fd3e14dbe97f72cba41769b4a45c00b6733d4abce2d45074c5f191946f"
+    },
+    {
+      "view": "Home",
+      "stage": "Baseline funzionale AS-IS",
+      "source": "docs/M012.1/evidence/screens/as-is/player-home-desktop.png",
+      "sha256": "5eaded6a2c957041ad61fb1e340b8514eb7a3bac4dbea613feae60650ae8dc2a"
+    },
+    {
+      "view": "Home",
+      "stage": "Mockup approvato R1",
+      "source": "docs/M012.1-R1/evidence/screens/r1/player-home-desktop.png",
+      "sha256": "0608294f8631fd17563cd2a53f07320c35c24ca0f70e6b3e5be8975e0759d2fe"
+    },
+    {
+      "view": "Home",
+      "stage": "Runtime M012.3",
+      "source": "runtime/player-home-desktop.png",
+      "sha256": "26f00a112ad4afe369cba1a09175b7494f15302c2e0f04ec39a772b08dc488c9"
+    },
+    {
+      "view": "Ferite",
+      "stage": "Player storico 1.0.0",
+      "source": "docs/M012.1-R1/evidence/screens/history/player-wounds-desktop.png",
+      "sha256": "0509ac585b4c673a9fbbb7c592825b4ce65644ffda4b58b47701f25465da99f1"
+    },
+    {
+      "view": "Ferite",
+      "stage": "Baseline funzionale AS-IS",
+      "source": "docs/M012.1-R1/evidence/screens/as-is-addendum/player-wounds-desktop.png",
+      "sha256": "9238b710966abdca38eff2aa11e630680cf91566ea8bba1d436a29986057d98d"
+    },
+    {
+      "view": "Ferite",
+      "stage": "Mockup approvato R1",
+      "source": "docs/M012.1-R1/evidence/screens/r1/player-wounds-desktop.png",
+      "sha256": "6a5024e64f308a42066ac47272622af969a650ee5f8827660a3746ae6ec6cdcf"
+    },
+    {
+      "view": "Ferite",
+      "stage": "Runtime M012.3",
+      "source": "runtime/player-wounds-desktop.png",
+      "sha256": "269c55a325e8a8e239394e8fed5734b2cef8eebd5d5dbad0ea213875bd9dff9a"
+    }
+  ],
+  "player-comparison-tablet-landscape.png": [
+    {
+      "view": "Home",
+      "stage": "Player storico 1.0.0",
+      "source": "docs/M012.1-R1/evidence/screens/history/player-home-tablet-landscape.png",
+      "sha256": "bc1db9b1d4f5b7cf997e42de5fd3831bc50e86712437745cb91d5b063afca3e6"
+    },
+    {
+      "view": "Home",
+      "stage": "Baseline funzionale AS-IS",
+      "source": "docs/M012.1/evidence/screens/as-is/player-home-tablet-landscape.png",
+      "sha256": "4c7c3c615b72cee979760bb900bf2992d0fd557b6ab3ff4d4af0079542b9973b"
+    },
+    {
+      "view": "Home",
+      "stage": "Mockup approvato R1",
+      "source": "docs/M012.1-R1/evidence/screens/r1/player-home-tablet-landscape.png",
+      "sha256": "ca1e96fa7b39aca6d13b8258c4bc451e9eae95b8ca88248be9fa7db2a4a1624c"
+    },
+    {
+      "view": "Home",
+      "stage": "Runtime M012.3",
+      "source": "runtime/player-home-tablet-landscape.png",
+      "sha256": "77fb8452006f1c4d81371f4f7b9c769094577e3ff93daa53fcedbc41f40d883e"
+    },
+    {
+      "view": "Ferite",
+      "stage": "Player storico 1.0.0",
+      "source": "docs/M012.1-R1/evidence/screens/history/player-wounds-tablet-landscape.png",
+      "sha256": "794926cecd70ec69ea4508c15c2d80a368c108a6e5114808ae37bf6b340e990a"
+    },
+    {
+      "view": "Ferite",
+      "stage": "Baseline funzionale AS-IS",
+      "source": "docs/M012.1-R1/evidence/screens/as-is-addendum/player-wounds-tablet-landscape.png",
+      "sha256": "404905b4bfec71dd99ad508c4abc03c8890f486c8d8c4f35f524ff3a0ee9af98"
+    },
+    {
+      "view": "Ferite",
+      "stage": "Mockup approvato R1",
+      "source": "docs/M012.1-R1/evidence/screens/r1/player-wounds-tablet-landscape.png",
+      "sha256": "fb741212d7f676644be0fe25df768e8baa0fb1f4c4af5486fb384491bdfb0efb"
+    },
+    {
+      "view": "Ferite",
+      "stage": "Runtime M012.3",
+      "source": "runtime/player-wounds-tablet-landscape.png",
+      "sha256": "c820de3e95b4e1e55409b3d0b6e3ddd90923a2525d397b5ff0610c0512868dda"
+    }
+  ],
+  "player-comparison-tablet-portrait.png": [
+    {
+      "view": "Home",
+      "stage": "Player storico 1.0.0",
+      "source": "docs/M012.1-R1/evidence/screens/history/player-home-tablet-portrait.png",
+      "sha256": "21368fcb729551a45e73e88abeda58bca2bfe6e97f113a9ddd9c073603da42b3"
+    },
+    {
+      "view": "Home",
+      "stage": "Baseline funzionale AS-IS",
+      "source": "docs/M012.1/evidence/screens/as-is/player-home-tablet-portrait.png",
+      "sha256": "e10a151cf66b8264510a70411fe0eb46e395676443e3ff4602c595cc4990c057"
+    },
+    {
+      "view": "Home",
+      "stage": "Mockup approvato R1",
+      "source": "docs/M012.1-R1/evidence/screens/r1/player-home-tablet-portrait.png",
+      "sha256": "afb338ee14a4225ac93d437d22e2e4c2c20e277600fa855e6f90d0d60e394605"
+    },
+    {
+      "view": "Home",
+      "stage": "Runtime M012.3",
+      "source": "runtime/player-home-tablet-portrait.png",
+      "sha256": "8a1c0d5bcd3a6eb4c8b8a4bd2b9faa84733f4bc6ba7f1e389a9f93e346306937"
+    },
+    {
+      "view": "Ferite",
+      "stage": "Player storico 1.0.0",
+      "source": "docs/M012.1-R1/evidence/screens/history/player-wounds-tablet-portrait.png",
+      "sha256": "8f9ad212f6f5d847afd4f57a7e48f5e34f1275a42237b651874d61f56321e09f"
+    },
+    {
+      "view": "Ferite",
+      "stage": "Baseline funzionale AS-IS",
+      "source": "docs/M012.1-R1/evidence/screens/as-is-addendum/player-wounds-tablet-portrait.png",
+      "sha256": "d4e861a9d200950656e0675acb48447140f4a1ff166a15a400c5c7605c24a406"
+    },
+    {
+      "view": "Ferite",
+      "stage": "Mockup approvato R1",
+      "source": "docs/M012.1-R1/evidence/screens/r1/player-wounds-tablet-portrait.png",
+      "sha256": "c852586009d7601506bb8dfc290be54f507ac9943422ec3f63eeca1889da034b"
+    },
+    {
+      "view": "Ferite",
+      "stage": "Runtime M012.3",
+      "source": "runtime/player-wounds-tablet-portrait.png",
+      "sha256": "fd9998f20b2d2fb043ac3a0a9ad79a7e0db75765b5470685b8a410e52d711c73"
+    }
+  ],
+  "player-comparison-smartphone.png": [
+    {
+      "view": "Home",
+      "stage": "Player storico 1.0.0",
+      "source": "docs/M012.1-R1/evidence/screens/history/player-home-smartphone.png",
+      "sha256": "86f615ec07b98f20f418759ff36b4a9c00f55a20c3e354b17be79bcea1993944"
+    },
+    {
+      "view": "Home",
+      "stage": "Baseline funzionale AS-IS",
+      "source": "docs/M012.1/evidence/screens/as-is/player-home-smartphone.png",
+      "sha256": "c08439d745e41180681c392f567f64a2f6eb505c2f1050248e597617211e969c"
+    },
+    {
+      "view": "Home",
+      "stage": "Mockup approvato R1",
+      "source": "docs/M012.1-R1/evidence/screens/r1/player-home-smartphone.png",
+      "sha256": "461831df142699bc8edd8c38e9512bd540bb0673d2f44705e77f963fb8ec9c7f"
+    },
+    {
+      "view": "Home",
+      "stage": "Runtime M012.3",
+      "source": "runtime/player-home-smartphone.png",
+      "sha256": "bba25cb30ee3dc70029fd70084d6ad21878e9d30bff58becc8448160a7fa6f59"
+    },
+    {
+      "view": "Ferite",
+      "stage": "Player storico 1.0.0",
+      "source": "docs/M012.1-R1/evidence/screens/history/player-wounds-smartphone.png",
+      "sha256": "233daedf4ea8b21e16a0a4c13e76d7ca56eb361b1289ea9a3a6ec38506a75692"
+    },
+    {
+      "view": "Ferite",
+      "stage": "Baseline funzionale AS-IS",
+      "source": "docs/M012.1-R1/evidence/screens/as-is-addendum/player-wounds-smartphone.png",
+      "sha256": "2055a2a4246001251feea4aad5fbbdc6778357d4fe815371e5f80eeaf1ad409d"
+    },
+    {
+      "view": "Ferite",
+      "stage": "Mockup approvato R1",
+      "source": "docs/M012.1-R1/evidence/screens/r1/player-wounds-smartphone.png",
+      "sha256": "f8e2264e89b05d9c41034863a3146a0c1e57c39dbabdfe50e9020b0914c69913"
+    },
+    {
+      "view": "Ferite",
+      "stage": "Runtime M012.3",
+      "source": "runtime/player-wounds-smartphone.png",
+      "sha256": "eb5e8dcb13d654d8bc2e83e5f16e42bae7708242c0488df44ca56fe0841f7fac"
+    }
+  ]
+}

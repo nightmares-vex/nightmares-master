@@ -1,0 +1,42 @@
+{
+  "initial_documentary": "0a4ec04904a1afb834c9b729a6673ffd12aad64e",
+  "qualified_technical_baseline": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+  "final_commit": "02d51324fdbe7e972e600708f9c4908a44994cc3",
+  "final_tree": "3325e315bf10fa1cf6c1da80ac552828ad2d0ab2",
+  "changed_paths": [
+    "ci/calendar/test_player_progression.py",
+    "ci/evidence_integrity.py",
+    "ci/integrity.py",
+    "ci/m0123/test_player_ui.py",
+    "ci/m0123/test_player_upgrade.py",
+    "ci/rules/test_assisted_ritual_ui.py",
+    "ci/rules/test_player_ritual_feedback.py",
+    "player-050-rules-rc/calendar-panel.mjs",
+    "player-050-rules-rc/index.html",
+    "player-050-rules-rc/ritual-notices.mjs",
+    "player-050-rules-rc/sw.js"
+  ],
+  "protected_legacy_and_master_paths": 191,
+  "protected_master_delta": [],
+  "unchanged_blob_sha256": {
+    "player-050-rules-rc/manifest.webmanifest": "86aab75f36a90be3d58c6fe30b3de76b7f3793d8a39f171a4aca978f44e6da20",
+    "player-050-rules-rc/icon-192.png": "cea557049376760258b87efa49eaf14af16519e569092b1a16d5c4d671fb015b",
+    "player-050-rules-rc/icon-512.png": "5bea8a94330b6bf35e4e11524ffb6184888dbb713d31bf6dad2be476615cad41",
+    "player-050-rules-rc/calendar.mjs": "57bf9dbd887f0ec1597bb02d7e0c672de6faa7b86064e5d1cf1cb56face6dcbc",
+    "player-050-rules-rc/ritual-exchange.mjs": "32f64fa61700d25ef457cba3bff5319e1bb274501790f6bf2ffb9985547da32c",
+    "ci/firebase/package-lock.json": "bb25c49345407d2afb840de8328eef869fbd92d7d7a88d61d2a34198e5933295",
+    "ci/run.py": "2fde49daa0cdfda8abd9623217fdeb271eab641302c097a4842b80e91c3ab563",
+    "ci/suites.json": "c073e9e5202e23c01723ab56399d7e1a0d28dc020d7bd55a9596d0dca565ad4b",
+    "ci/requirements.txt": "bcc654cc64497d70d52c612242aec8102e55d40ba0de1fc0c55244bd6265edd1",
+    ".github/workflows/nightmares-ci.yml": "94a146870bbe0a0b13606459cc6a6e4758fc8435c7836cbc10ab39a4f4e49c1f",
+    "ci/test_evidence_integrity.py": "27fe3f4d7f42b91bd9afe4d9134e571c946413f4cf0d77ce4b59754dd5118291"
+  },
+  "unchanged_runtime_markers": {
+    "const VERSION=": true,
+    "const CLASSES=": true,
+    "const ART=": true,
+    "function profileDefault()": true
+  },
+  "historical_as_is_player_same_as_qualified_baseline": true,
+  "working_tree": "clean"
+}

@@ -1,0 +1,44 @@
+{
+  "status": "PASS",
+  "job": "playwright",
+  "counts": {
+    "browser_packaged": 9,
+    "browser_extended": 22,
+    "browser_migration": 1,
+    "browser_b06d3": 7,
+    "browser_ux_0052": 11,
+    "browser_ux_009": 5,
+    "browser_calendar": 5,
+    "browser_calendar_wheel": 6,
+    "browser_calendar_deployment": 4,
+    "browser_combat": 6,
+    "browser_combat_ergonomics": 4,
+    "browser_combat_invitation": 4,
+    "browser_world": 5,
+    "travel_ui": 3,
+    "utility_ui": 7,
+    "npc_ui": 7,
+    "browser_assisted_rituals": 5
+  },
+  "details": {
+    "playwright": "1.65.2",
+    "travel_acceptance": {
+      "FAC-01": "PASS",
+      "FAC-02": "PASS",
+      "FAC-03": "PASS",
+      "FAC-04": "PASS",
+      "FAC-05": "PASS",
+      "FAC-06": "PASS",
+      "FAC-07": "PASS",
+      "FAC-08": "PASS",
+      "FAC-09": "PASS",
+      "FAC-10": "PASS",
+      "FAC-11": "PASS",
+      "FAC-12": "PASS",
+      "FAC-13": "PASS",
+      "FAC-14": "PASS",
+      "FAC-15": "PASS",
+      "FAC-16": "PASS"
+    }
+  }
+}

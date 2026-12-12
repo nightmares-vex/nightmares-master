@@ -1,0 +1,17 @@
+npm-ci.log -> 0
+firebase-emulator.tap -> 0
+firebase-calendar-projection.log -> 0
+firebase-calendar.tap -> 0
+firebase-combat-projection.log -> 0
+firebase-combat.tap -> 0
+firebase-world-projection.log -> 0
+firebase-p0-projection.log -> 0
+firebase-world.tap -> 0
+firebase-npc-projection.log -> 0
+firebase-npcs.tap -> 0
+firebase-ritual-projection.log -> 0
+firebase-rituals.tap -> 0
+firebase-assisted-ritual-projection.log -> 0
+firebase-assisted-rituals.tap -> 0
+firebase-b06d3-auth.log -> 0
+{"status": "PASS", "job": "firebase", "counts": {"firebase": 71, "firebase_b06d3": 5, "firebase_invite_ack": 1, "firebase_calendar": 6, "firebase_combat": 11, "firebase_world": 6, "firebase_npcs": 15, "firebase_rituals": 12, "firebase_assisted_rituals": 7}, "details": {"node": "v24.22.3", "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS", "emulator": "4.11.2", "emulator_sha256": "b70d99344caf17c98b6f910fa8f6edf32a7c016cb1035e8915f70d38901eb97f", "npm_lock_sha256": "bb25c49345407d2afb840de8328eef869fbd92d7d7a88d61d2a34198e5933295", "firebase-tools": "15.37.0", "@firebase/rules-unit-testing": "6.0.0"}}

@@ -1,0 +1,9 @@
+{
+  "disposition": "Reuse approved historic visual reference and R1 provenance evidence",
+  "commit": "f4f96a7e576bc4e57daffa531e82600a09e64c51",
+  "tree": "2daef5350efdb583883b309259c322e4b20cc108",
+  "localZipSha256": "6441f544741d1006c4430b594c6bd7c779b3462a34409e6a4b1e619f19459c50",
+  "bytes": 555502,
+  "reference": "docs/M012.1-R1/M012.1-R1-HISTORICAL-PLAYER-REFERENCE.md",
+  "priorProvenance": "docs/M012.1-R1/evidence/checks/provenance.json"
+}

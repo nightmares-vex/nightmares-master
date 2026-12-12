@@ -1,0 +1,18 @@
+{
+  "path": "technical-delta.patch",
+  "generated_from": "git diff --binary 0a4ec049 HEAD -- .",
+  "unredacted_sha256": "9997a4a097a39b864b5d09eabb1f23ddfe3226e04871f7e651be5e2750cab38f",
+  "sanitized_sha256": "22cba8575a7116e7cf17e9900278cea23462774b515641a163ca6150b196ecc3",
+  "redactions": [
+    {
+      "line": 1233,
+      "count": 1,
+      "category": "hostname applicativo nella CSP già esistente"
+    },
+    {
+      "line": 1234,
+      "count": 1,
+      "category": "hostname applicativo nella CSP già esistente"
+    }
+  ]
+}

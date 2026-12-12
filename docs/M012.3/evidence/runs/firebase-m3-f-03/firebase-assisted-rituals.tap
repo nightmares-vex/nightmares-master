@@ -1,0 +1,80 @@
+i  emulators: Starting emulators: database
+i  emulators: Detected demo project ID "demo-nightmares-b06d2", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail.
+i  database: Database Emulator logging to database-debug.log
+i  Running script: node --test --test-reporter=tap test-assisted-ritual-rules.mjs
+TAP version 13
+# Subtest: all non-ritual historical and private branches remain identical, and R2 stays isolated
+ok 1 - all non-ritual historical and private branches remain identical, and R2 stays isolated
+  ---
+  duration_ms: 690.8654
+  type: 'test'
+  ...
+# [2026-12-12T09:50:15.272Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# [2026-12-12T09:50:15.343Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4 failed: permission_denied 
+# [2026-12-12T09:50:15.433Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# Subtest: Master grant and atomic delivery are required for an invitation
+ok 2 - Master grant and atomic delivery are required for an invitation
+  ---
+  duration_ms: 628.5659
+  type: 'test'
+  ...
+# [2026-12-12T09:50:16.145Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# Subtest: an edit retires removed notices and invalidates every earlier acceptance
+ok 3 - an edit retires removed notices and invalidates every earlier acceptance
+  ---
+  duration_ms: 424.9707
+  type: 'test'
+  ...
+# [2026-12-12T09:50:16.344Z]  @firebase/database: FIREBASE WARNING: set at /rituals/inboxV1/fixture-a4/RitualSyntheticAccount4/a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4/acceptedRevision failed: permission_denied 
+# [2026-12-12T09:50:16.390Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4/participants/celebrant/acceptedRevision failed: permission_denied 
+# [2026-12-12T09:50:16.436Z]  @firebase/database: FIREBASE WARNING: set at /rituals/inboxV1/fixture-a4/RitualSyntheticAccount4/a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4/declaredRevision failed: permission_denied 
+# [2026-12-12T09:50:16.561Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# Subtest: acceptance and manual declaration each require their own phase and both atomic leaves
+ok 4 - acceptance and manual declaration each require their own phase and both atomic leaves
+  ---
+  duration_ms: 380.62
+  type: 'test'
+  ...
+# [2026-12-12T09:50:16.852Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# [2026-12-12T09:50:16.903Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# Subtest: cancellation withdraws all notices and no later application is allowed
+ok 5 - cancellation withdraws all notices and no later application is allowed
+  ---
+  duration_ms: 341.8285
+  type: 'test'
+  ...
+# [2026-12-12T09:50:17.361Z]  @firebase/database: FIREBASE WARNING: set at /rituals/inboxV1/fixture-a4/RitualSyntheticAccount4/a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4/declaredRevision failed: permission_denied 
+# [2026-12-12T09:50:17.408Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# [2026-12-12T09:50:17.455Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# [2026-12-12T09:50:17.532Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# [2026-12-12T09:50:17.673Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# [2026-12-12T09:50:17.716Z]  @firebase/database: FIREBASE WARNING: set at /rituals/v1/a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4a4/participants/celebrant/receipt failed: permission_denied 
+# Subtest: resolved terms are immutable and a Player can recover and declare after session close
+ok 6 - resolved terms are immutable and a Player can recover and declare after session close
+  ---
+  duration_ms: 813.1841
+  type: 'test'
+  ...
+# [2026-12-12T09:50:18.195Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# [2026-12-12T09:50:18.289Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# Subtest: reassignment and session close deny invalid mutations and preserve resolved scope
+ok 7 - reassignment and session close deny invalid mutations and preserve resolved scope
+  ---
+  duration_ms: 572.6274
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4207.6676
++  Script exited successfully (code 0)
+i  emulators: Shutting down emulators.
+i  database: Stopping Database Emulator
+!  Database Emulator has exited upon receiving signal: SIGINT
+i  hub: Stopping emulator hub
+i  logging: Stopping Logging Emulator

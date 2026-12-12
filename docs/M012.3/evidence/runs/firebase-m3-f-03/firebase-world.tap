@@ -1,0 +1,87 @@
+i  emulators: Starting emulators: database
+i  emulators: Detected demo project ID "demo-nightmares-b06d2", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail.
+i  database: Database Emulator logging to database-debug.log
+i  Running script: node --test --test-reporter=tap test-world-rules.mjs
+TAP version 13
+# [2026-12-12T09:49:42.816Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/compendium/index failed: permission_denied 
+# [2026-12-12T09:49:42.861Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/compendium/topics/one failed: permission_denied 
+# [2026-12-12T09:49:42.908Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/catalog failed: permission_denied 
+# [2026-12-12T09:49:42.954Z]  @firebase/database: FIREBASE WARNING: set at /masterAccess/v1/NightmaresCISyntheticMaster1 failed: permission_denied 
+# Subtest: Master can read the editorial leaves and private history but cannot alter editorial content or grants
+ok 1 - Master can read the editorial leaves and private history but cannot alter editorial content or grants
+  ---
+  duration_ms: 1127.9539
+  type: 'test'
+  ...
+# [2026-12-12T09:49:43.605Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/pressure failed: permission_denied 
+# [2026-12-12T09:49:43.650Z]  @firebase/database: FIREBASE WARNING: set at /masterAccess/v1/NightmaresCISyntheticMaster1 failed: permission_denied 
+# [2026-12-12T09:49:44.147Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/pressure failed: permission_denied 
+# [2026-12-12T09:49:44.194Z]  @firebase/database: FIREBASE WARNING: set at /masterAccess/v1/NightmaresCISyntheticMaster1 failed: permission_denied 
+# [2026-12-12T09:49:44.690Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/pressure failed: permission_denied 
+# [2026-12-12T09:49:44.737Z]  @firebase/database: FIREBASE WARNING: set at /masterAccess/v1/NightmaresCISyntheticMaster1 failed: permission_denied 
+# [2026-12-12T09:49:45.202Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/pressure failed: permission_denied 
+# [2026-12-12T09:49:45.249Z]  @firebase/database: FIREBASE WARNING: set at /masterAccess/v1/NightmaresCISyntheticMaster1 failed: permission_denied 
+# [2026-12-12T09:49:45.791Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/pressure failed: permission_denied 
+# [2026-12-12T09:49:45.838Z]  @firebase/database: FIREBASE WARNING: set at /campaignContext/v1/place failed: permission_denied 
+# Subtest: anonymous, active and inactive Players, unrelated accounts and revoked Master cannot read private content
+ok 2 - anonymous, active and inactive Players, unrelated accounts and revoked Master cannot read private content
+  ---
+  duration_ms: 2833.6765
+  type: 'test'
+  ...
+# Subtest: the Master explicitly publishes, edits and withdraws a label, and the associated Player sees removal
+ok 3 - the Master explicitly publishes, edits and withdraws a label, and the associated Player sees removal
+  ---
+  duration_ms: 373.4798
+  type: 'test'
+  ...
+# [2026-12-12T09:49:46.350Z]  @firebase/database: FIREBASE WARNING: set at /campaignContext/v1/place failed: permission_denied 
+# [2026-12-12T09:49:46.399Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# [2026-12-12T09:49:46.447Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# [2026-12-12T09:49:46.492Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# [2026-12-12T09:49:46.538Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# [2026-12-12T09:49:46.767Z]  @firebase/database: FIREBASE WARNING: set at /campaignContext/v1/place failed: permission_denied 
+# [2026-12-12T09:49:46.814Z]  @firebase/database: FIREBASE WARNING: set at /campaignContext/v1/place/label failed: permission_denied 
+# Subtest: context requires an explicit revision, contains no extra fields, and is read-only for eligible Players
+ok 4 - context requires an explicit revision, contains no extra fields, and is read-only for eligible Players
+  ---
+  duration_ms: 695.356
+  type: 'test'
+  ...
+# [2026-12-12T09:49:47.079Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/pressure failed: permission_denied 
+# [2026-12-12T09:49:47.126Z]  @firebase/database: FIREBASE WARNING: update at / failed: permission_denied 
+# Subtest: changing the private locality withdraws sharing atomically and old data paths stay closed
+ok 5 - changing the private locality withdraws sharing atomically and old data paths stay closed
+  ---
+  duration_ms: 854.5981
+  type: 'test'
+  ...
+# [2026-12-12T09:49:47.901Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/pressure failed: permission_denied 
+# [2026-12-12T09:49:47.947Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/pressure failed: permission_denied 
+# [2026-12-12T09:49:47.979Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/pressure failed: permission_denied 
+# [2026-12-12T09:49:48.012Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/pressure/data/current failed: permission_denied 
+# [2026-12-12T09:49:48.056Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/pressure failed: permission_denied 
+# [2026-12-12T09:49:48.104Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/pressure failed: permission_denied 
+# [2026-12-12T09:49:48.149Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/pressure failed: permission_denied 
+# [2026-12-12T09:49:48.241Z]  @firebase/database: FIREBASE WARNING: set at /masterContent/v1/market failed: permission_denied 
+# Subtest: registry rejects stale revisions, partial writes and invalid circles, events, market rows and references
+ok 6 - registry rejects stale revisions, partial writes and invalid circles, events, market rows and references
+  ---
+  duration_ms: 572.9261
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6814.2896
++  Script exited successfully (code 0)
+i  emulators: Shutting down emulators.
+i  database: Stopping Database Emulator
+!  Database Emulator has exited upon receiving signal: SIGINT
+i  hub: Stopping emulator hub
+i  logging: Stopping Logging Emulator

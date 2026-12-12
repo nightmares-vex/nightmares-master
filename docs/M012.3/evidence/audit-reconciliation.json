@@ -1,0 +1,187 @@
+{
+  "same_records_and_paths": true,
+  "source_ids": [
+    1119441,
+    1153174,
+    1244623,
+    1250742,
+    1251034,
+    1251594
+  ],
+  "previous_sha256": "a3ad531de091e08b3cbec7cc87e2725bd2e2bcf0d2fd47063c949897e3b32da8",
+  "severity": {
+    "info": 0,
+    "low": 0,
+    "moderate": 14,
+    "high": 0,
+    "critical": 0,
+    "total": 14
+  },
+  "details": {
+    "@google-cloud/pubsub": {
+      "severity": "moderate",
+      "direct": false,
+      "ids": [],
+      "via": [
+        "@opentelemetry/core"
+      ],
+      "nodes": [
+        "node_modules/@google-cloud/pubsub"
+      ]
+    },
+    "@opentelemetry/core": {
+      "severity": "moderate",
+      "direct": false,
+      "ids": [
+        1153174
+      ],
+      "via": [],
+      "nodes": [
+        "node_modules/@google-cloud/pubsub/node_modules/@opentelemetry/core"
+      ]
+    },
+    "archiver": {
+      "severity": "moderate",
+      "direct": false,
+      "ids": [],
+      "via": [
+        "archiver-utils",
+        "zip-stream"
+      ],
+      "nodes": [
+        "node_modules/archiver"
+      ]
+    },
+    "archiver-utils": {
+      "severity": "moderate",
+      "direct": false,
+      "ids": [],
+      "via": [
+        "glob"
+      ],
+      "nodes": [
+        "node_modules/archiver-utils"
+      ]
+    },
+    "exegesis": {
+      "severity": "moderate",
+      "direct": false,
+      "ids": [],
+      "via": [
+        "glob"
+      ],
+      "nodes": [
+        "node_modules/exegesis"
+      ]
+    },
+    "firebase-tools": {
+      "severity": "moderate",
+      "direct": true,
+      "ids": [],
+      "via": [
+        "@google-cloud/pubsub",
+        "archiver",
+        "exegesis",
+        "gaxios",
+        "glob"
+      ],
+      "nodes": [
+        "node_modules/firebase-tools"
+      ]
+    },
+    "gaxios": {
+      "severity": "moderate",
+      "direct": false,
+      "ids": [],
+      "via": [
+        "rimraf",
+        "uuid"
+      ],
+      "nodes": [
+        "node_modules/gaxios",
+        "node_modules/google-gax/node_modules/gcp-metadata/node_modules/gaxios"
+      ]
+    },
+    "gcp-metadata": {
+      "severity": "moderate",
+      "direct": false,
+      "ids": [],
+      "via": [
+        "gaxios"
+      ],
+      "nodes": [
+        "node_modules/google-gax/node_modules/gcp-metadata"
+      ]
+    },
+    "glob": {
+      "severity": "moderate",
+      "direct": false,
+      "ids": [
+        1250742,
+        1251594
+      ],
+      "via": [
+        "minimatch"
+      ],
+      "nodes": [
+        "node_modules/glob"
+      ]
+    },
+    "google-gax": {
+      "severity": "moderate",
+      "direct": false,
+      "ids": [],
+      "via": [
+        "rimraf"
+      ],
+      "nodes": [
+        "node_modules/google-gax"
+      ]
+    },
+    "minimatch": {
+      "severity": "moderate",
+      "direct": false,
+      "ids": [
+        1244623,
+        1251034
+      ],
+      "via": [],
+      "nodes": [
+        "node_modules/glob/node_modules/minimatch"
+      ]
+    },
+    "rimraf": {
+      "severity": "moderate",
+      "direct": false,
+      "ids": [],
+      "via": [
+        "glob"
+      ],
+      "nodes": [
+        "node_modules/rimraf"
+      ]
+    },
+    "uuid": {
+      "severity": "moderate",
+      "direct": false,
+      "ids": [
+        1119441
+      ],
+      "via": [],
+      "nodes": [
+        "node_modules/uuid"
+      ]
+    },
+    "zip-stream": {
+      "severity": "moderate",
+      "direct": false,
+      "ids": [],
+      "via": [
+        "archiver-utils"
+      ],
+      "nodes": [
+        "node_modules/zip-stream"
+      ]
+    }
+  }
+}

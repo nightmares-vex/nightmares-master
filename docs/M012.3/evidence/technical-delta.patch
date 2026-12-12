@@ -1,0 +1,1830 @@
+diff --git a/ci/calendar/test_player_progression.py b/ci/calendar/test_player_progression.py
+new file mode 100644
+index 0000000..ae75b87
+--- /dev/null
++++ b/ci/calendar/test_player_progression.py
+@@ -0,0 +1,209 @@
++"""Qualify the M012.3 calendar timeline with an isolated synthetic campaign."""
++import argparse
++import json
++from pathlib import Path
++import re
++import sys
++
++from playwright.sync_api import expect, sync_playwright
++
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'rules'))
++from test_browser import MASTER, PLAYER, button, serve
++from test_player import backup, fixture, select, setup_master
++
++
++def record(text):
++    print(f'PASS | {text}', flush=True)
++
++
++def publish_date(master, date):
++    """Use the Master preview writer to supply exact artificial boundary dates."""
++    master.evaluate("""async date => {
++        const {PREVIEW_KEY, validateState} = await import('../player-050-rules-rc/calendar.mjs');
++        const {previewCalendar} = await import('./js/calendar-store.js');
++        const current = validateState(JSON.parse(localStorage.getItem(PREVIEW_KEY)));
++        await previewCalendar().write(current, state => ({...state, clock: date === null ? null : {date}}));
++    }""", date)
++
++
++def measure(player, year_day):
++    marker = player.locator('[data-calendar-progress-marker]')
++    track = player.locator('[data-calendar-progress]')
++    expect(track).to_be_visible()
++    expect(track).to_have_attribute('role', 'img')
++    expect(track).to_have_attribute('aria-label', re.compile(rf'^Giorno {year_day + 1} di 365 ·'))
++    player.wait_for_function("""day => {
++        const marker = document.querySelector('[data-calendar-progress-marker]');
++        const actual = Number.parseFloat(marker?.style.getPropertyValue('--day-position'));
++        return Math.abs(actual - (day + 0.5) * 100 / 365) < 1e-8;
++    }""", arg=year_day)
++    assert marker.count() == 1
++    assert track.locator('button, a, input, select').count() == 0
++
++
++def cleared(player, *, visible_section=False):
++    section = player.locator('#campaign-calendar')
++    date = section.locator('[data-calendar-date]')
++    if visible_section:
++        expect(date).to_have_text('Data della campagna non disponibile.')
++    else:
++        expect(section).to_be_hidden()
++        expect(date).not_to_contain_text(re.compile(r'^Giorno '))
++    track = section.locator('[data-calendar-progress]')
++    expect(track).to_be_hidden()
++    assert track.get_attribute('aria-label') is None
++    assert track.locator('[data-calendar-progress-marker]').evaluate_all(
++        'markers => markers.every(m => !m.style.getPropertyValue("--day-position"))')
++
++
++
++def cloud_freshness(page):
++    failures = page.evaluate("""async () => {
++        const { START_DATE } = await import('./calendar.mjs');
++        const { cloudPlayerCalendar, playerCalendar } = await import('./calendar-panel.mjs');
++        const target = document.createElement('section');
++        target.innerHTML = '<p data-calendar-date></p><p data-calendar-birth></p><p data-calendar-birthday></p>' +
++            '<p data-calendar-year></p><p data-calendar-week></p>';
++        const history = [];
++        const sdk = {
++            ref(_db, path) { return path; },
++            onValue(path, value, denied) {
++                const row = {path, value: data => value({val: () => data}), denied, released: false};
++                history.push(row);
++                return () => { row.released = true; };
++            }
++        };
++        const panel = playerCalendar(target);
++        const failures = [];
++        const date = () => target.querySelector('[data-calendar-date]').textContent;
++        const show = /^Giorno /;
++        const assert = (exists, message) => { if (!exists) failures.push(message); };
++        const adapter = cloudPlayerCalendar(sdk, {});
++        panel.setIdentity('synthetic-a', {id: 'pg-a'}, adapter);
++        assert(history.length === 1 && history[0].path === '.info/connected', 'authority before connection');
++        history[0].value(true);
++        assert(history[1].path === 'calendar/v1/clock' && history[2].path === 'calendar/v1/births/pg-a', 'known read paths');
++        history[1].value({date: START_DATE});
++        assert(show.test(date()), 'initial authoritative date');
++        history[0].value(false);
++        assert(history[1].released && history[2].released && !show.test(date()), 'cloud disconnect cleared');
++        history[1].value({date: START_DATE + 1});
++        assert(!show.test(date()), 'old callback rejected during disconnect');
++        history[0].value(true);
++        history[3].value({date: START_DATE + 2});
++        assert(show.test(date()), 'fresh date after reconnection');
++        history[3].denied();
++        history[4].value(START_DATE);
++        assert(!show.test(date()), 'permission denied and late birth ignored');
++        history[0].value(false);
++        history[0].value(true);
++        history[5].value({date: START_DATE + 3});
++        panel.setIdentity('synthetic-b', {id: 'pg-b'}, adapter);
++        history[5].value({date: START_DATE + 4});
++        assert(history[0].released && !show.test(date()), 'old callback rejected across identity');
++        history[7].value(true);
++        assert(history[9].path === 'calendar/v1/births/pg-b', 'new recipient only');
++        history[8].value({date: START_DATE + 5});
++        assert(show.test(date()), 'new context authoritative read');
++        panel.setIdentity('synthetic-b', {id: 'pg-b'}, cloudPlayerCalendar(sdk, {}));
++        assert(history[7].released && !show.test(date()), 'old snapshot cleared across source context');
++        return failures;
++    }""")
++    assert not failures, failures
++
++
++def run(args):
++    with serve() as base, sync_playwright() as pw:
++        browser = pw.chromium.launch(executable_path=args.chrome, chromium_sandbox=True)
++        ctx = browser.new_context(viewport={'width': 1440, 'height': 900}, accept_downloads=True)
++        ctx.route('**/*', lambda route: route.continue_() if route.request.url.startswith(base + '/') else route.abort())
++        master = setup_master(ctx, base, MASTER)
++        player = ctx.new_page()
++        errors = []
++        player.on('pageerror', lambda error: errors.append(str(error)))
++        player.goto(base + PLAYER + '?preview=1')
++        select(player, 1)
++        expect(player.locator('#campaign-status')).to_contain_text('PG 1 · Livello 1 · Anteprima locale')
++        document = fixture(player, 'PG 1')
++        document['state']['profile']['classes'] = [{'name': 'Guerriero', 'level': 1}]
++        backup(player, document)
++        button(player, 'Conferma importazione').click()
++        cleared(player, visible_section=True)
++        button(master, 'Calendario').click()
++        button(master, 'Imposta data iniziale').click()
++        expect(player.locator('[data-calendar-date]')).to_contain_text('Giorno 94 · Veglia · 400 d.C.')
++        track = player.locator('[data-calendar-progress]')
++        expect(track).to_be_visible()
++        assert track.evaluate("track => track.previousElementSibling.matches('[data-calendar-date]')")
++        assert track.evaluate("track => track.closest('#campaign') && track.closest('main')")
++        assert player.locator('[data-calendar-date]').evaluate("date => date.textContent.includes('400 d.C.')")
++        record('Data iniziale del Master sotto la scheda, barra immediatamente dopo la data estesa')
++
++        segments = track.locator('[data-calendar-period]')
++        canonical = master.locator('.calendar-structure circle[data-period]')
++        expected = canonical.evaluate_all("""arcs => arcs.map(arc => [arc.getAttribute('data-period'),
++            Number(arc.getAttribute('stroke-dasharray').split(' ')[0]), arc.getAttribute('stroke')])""")
++        observed = segments.evaluate_all("""segments => segments.map(segment => [segment.dataset.calendarPeriod,
++            Number(segment.style.getPropertyValue('--period-days')), segment.style.getPropertyValue('--period-tone')])""")
++        assert observed == expected and [period[1] for period in observed] == [60, 75, 115, 110, 5]
++        for width, height in ((1440, 900), (1280, 800), (800, 1280), (390, 844)):
++            player.set_viewport_size({'width': width, 'height': height})
++            track.scroll_into_view_if_needed()
++            sizes = segments.evaluate_all('nodes => nodes.map(node => node.getBoundingClientRect().width)')
++            assert all(abs(size / sum(sizes) - period[1] / 365) < 0.001 for size, period in zip(sizes, observed))
++            assert player.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
++            if args.screens:
++                args.screens.mkdir(parents=True, exist_ok=True)
++                player.locator('#campaign-calendar').screenshot(path=args.screens / f'calendario-{width}x{height}.png')
++        record('Proporzioni, colori canonici e assenza di overflow nei quattro viewport')
++
++        for offset in (0, 59, 60, 134, 135, 249, 250, 359, 360, 364, 365):
++            publish_date(master, 401 * 365 + offset)
++            year_day = offset % 365
++            measure(player, year_day)
++        expect(player.locator('[data-calendar-date]')).to_contain_text('Giorno 1 · Soglia · 402 d.C.')
++        record('Marker zero-based ai due lati dei confini, ultimo giorno e cambio anno')
++
++        button(master, '+1 giorno').click()
++        measure(player, 1)
++        publish_date(master, 401 * 365 + 135)
++        measure(player, 135)
++        expect(player.locator('[data-calendar-date]')).to_contain_text('Giorno 1 · Cenere · 401 d.C.')
++        publish_date(master, None)
++        cleared(player, visible_section=True)
++        publish_date(master, 401 * 365 + 3)
++        measure(player, 3)
++        record('Avanzamento, correzione retroattiva, dato assente e ripristino')
++
++        player.wait_for_function("() => navigator.serviceWorker.controller?.scriptURL.endsWith('/player-050-rules-rc/sw.js')")
++        ctx.set_offline(True)
++        cleared(player)
++        assert not player.evaluate('navigator.onLine')
++        ctx.set_offline(False)
++        measure(player, 3)
++        record('Disconnessione senza informazioni superate e riconnessione su Player PWA')
++
++        button(master, 'Account').click()
++        row = master.locator('.player-line').filter(has_text='UID: local-test-1')
++        master.once('dialog', lambda dialog: dialog.accept())
++        button(row, 'Revoca associazione').click()
++        cleared(player)
++        select(player, 2)
++        measure(player, 3)
++        # A distinct local profile has no association or synchronized date by default.
++        local = ctx.new_page()
++        local.goto(base + PLAYER)
++        cleared(local)
++        cloud_freshness(player)
++        assert not errors, errors
++        record('Revoca, cambio destinatario e contesto, isolamento e callback cloud superati')
++        browser.close()
++        print(json.dumps({'PASS': 6, 'FAIL': 0, 'SKIPPED': 0, 'BLOCKED': 0}), flush=True)
++
++
++if __name__ == '__main__':
++    parser = argparse.ArgumentParser()
++    parser.add_argument('--chrome', required=True)
++    parser.add_argument('--screens', type=Path)
++    run(parser.parse_args())
+diff --git a/ci/evidence_integrity.py b/ci/evidence_integrity.py
+index 5e693f2..957d5ea 100644
+--- a/ci/evidence_integrity.py
++++ b/ci/evidence_integrity.py
+@@ -47,6 +47,9 @@ DOSSIERS = (
+     Dossier("docs/M012.2-R2", "e9d0b1ef1ca30dc39d9fcf49802146fd9975fcd5",
+             "1fd88f974be3f78434af817b21c2c49da9f54e35", "MISSION-012.2-R2-EVIDENCE.zip",
+             "febb5d9653cfa995b716862aae77aed05cb2cdcb71f0a650465cd9c44e34d5e1"),
++    Dossier("docs/M012.2-R3", "0a4ec04904a1afb834c9b729a6673ffd12aad64e",
++            "a6272cbbb697cc595e3bb0a6db236827d2fbca89", "MISSION-012.2-R3-EVIDENCE.zip",
++            "169b4c69619448eef07aeeca2bb9eb7b1bb2069a0c8593f07d04224abc874028"),
+ )
+ 
+ 
+diff --git a/ci/integrity.py b/ci/integrity.py
+index e57572a..1465e17 100644
+--- a/ci/integrity.py
++++ b/ci/integrity.py
+@@ -66,11 +66,11 @@ def strict_whitespace(base, crlf_paths):
+         git("-c", f"core.whitespace={rules},cr-at-eol", "diff", "--check", base, "--", *includes)
+ 
+ 
+-def verify_technical_delta(baseline, permitted, untracked):
++def verify_technical_delta(baseline, permitted, untracked, mission="M012.2-R3"):
+     delta = git("diff", "--name-status", "--no-renames", "-z", baseline).decode().split("\0")[:-1]
+     require(all(status in {"A", "M"} and path in permitted
+                 for status, path in zip(delta[::2], delta[1::2], strict=True)) and not untracked,
+-            "File outside the M012.2-R3 technical scope modified")
++            f"File outside the {mission} technical scope modified")
+     for entry in git("ls-files", "--stage", "-z", "--", *sorted(permitted)).decode().split("\0"):
+         require(not entry or entry.startswith("100644 "), "Unexpected Integrity source file mode")
+ 
+@@ -224,13 +224,25 @@ def review_new_files(dossiers, identities):
+         "ci/integrity.py", "ci/rules/test_browser.py", "ci/rules/test_npc_ui.py",
+         "ci/rules/test_utility_ui.py", "ci/rules/test_travel_ui.py", "ci/rules/test_assisted_ritual_ui.py",
+     }
+-    technical_files = {"ci/integrity.py", "ci/evidence_integrity.py", "ci/test_evidence_integrity.py"}
+-    r2_delivery = "e9d0b1ef1ca30dc39d9fcf49802146fd9975fcd5"
+-    git("merge-base", "--is-ancestor", r2_delivery, "HEAD")
+-    verify_technical_delta(r2_delivery, technical_files, untracked)
+-    master_delta = set(git("diff", "--name-only", design_baseline).decode().splitlines()) | untracked
+-    require(master_delta <= master_scope | technical_files | attested_paths,
+-            "File outside the M012.2 Master or attested evidence scope modified")
++    historical_integrity = {"ci/integrity.py", "ci/evidence_integrity.py", "ci/test_evidence_integrity.py"}
++    player_ux = {
++        "player-050-rules-rc/index.html",
++        "player-050-rules-rc/calendar-panel.mjs",
++        "player-050-rules-rc/ritual-notices.mjs",
++        "player-050-rules-rc/sw.js",
++        "ci/calendar/test_player_progression.py",
++        "ci/rules/test_player_ritual_feedback.py",
++        "ci/rules/test_assisted_ritual_ui.py",
++        "ci/m0123/test_player_ui.py",
++        "ci/m0123/test_player_upgrade.py",
++    }
++    r3_delivery = "0a4ec04904a1afb834c9b729a6673ffd12aad64e"
++    git("merge-base", "--is-ancestor", r3_delivery, "HEAD")
++    verify_technical_delta(r3_delivery, {"ci/integrity.py", "ci/evidence_integrity.py"} | player_ux,
++                           untracked, mission="M012.3")
++    design_delta = set(git("diff", "--name-only", design_baseline).decode().splitlines()) | untracked
++    require(design_delta <= master_scope | historical_integrity | player_ux | attested_paths,
++            "File outside the qualified Master, M012.3 Player or attested evidence scope modified")
+     private_assets = {"rules-data.mjs", "defects-data.mjs", "prices-data.mjs", "FONTI-REGOLE.md"}
+     for path in (ROOT / 'alpha-050-rules-rc').rglob('*'):
+         require(path.name not in private_assets, f"Static P0 content remains: {path.name}")
+@@ -249,7 +261,7 @@ def review_new_files(dossiers, identities):
+                   for path, digest in tuple(icons.items()) if path.startswith("player-200-b06d3-rc/")})
+     from common import hash_bytes
+     reviewed = (added | changed | release_delta | utility_delta | npc_delta | delta_070 |
+-                ritual_delta | remediation_delta | persistence_delta | assisted_delta | design_files | master_delta)
++                ritual_delta | remediation_delta | persistence_delta | assisted_delta | design_files | design_delta)
+     for filename in sorted(reviewed - attested_paths):
+         path = PurePosixPath(filename)
+         require(not set(path.parts) & {"node_modules", "__pycache__", ".cache", ".firebase"}, f"Unexpected build output: {filename}")
+diff --git a/ci/m0123/test_player_ui.py b/ci/m0123/test_player_ui.py
+new file mode 100644
+index 0000000..dc6a1a2
+--- /dev/null
++++ b/ci/m0123/test_player_ui.py
+@@ -0,0 +1,309 @@
++"""M012.3 Player presentation checks on the actual loopback entry point."""
++import argparse
++import base64
++import json
++from pathlib import Path
++import sys
++
++from playwright.sync_api import expect, sync_playwright
++
++
++CI = Path(__file__).resolve().parents[1]
++sys.path.insert(0, str(CI / "rules"))
++from test_browser import MASTER, PLAYER, serve
++from test_player import backup, button, fixture, select
++
++
++VIEWPORTS = {
++    "desktop": (1440, 900),
++    "tablet-landscape": (1280, 800),
++    "tablet-portrait": (800, 1280),
++    "smartphone": (390, 844),
++}
++ACCENTS = {
++    "Barbaro": "#c27b6d", "Bardo": "#bf9a62", "Chierico": "#d8d3c3", "Druido": "#91ac85",
++    "Guerriero": "#91a0ae", "Ladro": "#ad9bbb", "Mago": "#92acd6", "Monaco": "#b29476",
++    "Paladino": "#cbb274", "Ranger": "#87ada3", "Stregone": "#c28eb0",
++}
++PORTRAIT = CI.parent / "docs/M012.1-R1/evidence/prototype/ritratto.png"
++
++
++def context(browser, base, *, workers="block"):
++    session = browser.new_context(accept_downloads=True, service_workers=workers)
++    session.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base + "/") else route.abort())
++    return session
++
++
++def viewport(page, name):
++    width, height = VIEWPORTS[name]
++    page.set_viewport_size({"width": width, "height": height})
++
++
++def import_sheet(page, name, level=3):
++    source = fixture(page, name)
++    profile = source["state"]["profile"]
++    profile.update(
++        attrs=[10, 10, 12, 16, 10, 10],
++        classes=[{"name": "Mago", "level": level}],
++        conc=5,
++        portrait="data:image/png;base64," + base64.b64encode(PORTRAIT.read_bytes()).decode("ascii"),
++    )
++    profile["magic"] = page.evaluate("level => ({Mago:magicDefaults('Mago',level,[10,10,12,16,10,10])})", level)
++    backup(page, source)
++    button(page, "Conferma importazione").click()
++    expect(page.locator(".sheet-cover h1")).to_have_text(name)
++    return source
++
++
++def nav(page, name):
++    return button(page.get_by_role("navigation", name="Scheda personale", exact=True), name)
++
++
++def no_overflow(page):
++    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
++
++
++def capture(page, screens, name):
++    no_overflow(page)
++    page.screenshot(path=screens / f"{name}.png", animations="disabled")
++
++
++def fonts(session, page):
++    cdp = session.new_cdp_session(page)
++    try:
++        cdp.send("DOM.enable")
++        cdp.send("CSS.enable")
++        root = cdp.send("DOM.getDocument")["root"]["nodeId"]
++        result = {}
++        for role, selector in {"heading": ".sheet-cover h1", "control": ".sheet-controls button"}.items():
++            node = cdp.send("DOM.querySelector", {"nodeId": root, "selector": selector})["nodeId"]
++            declared = page.locator(selector).evaluate("node => getComputedStyle(node).fontFamily")
++            actual = cdp.send("CSS.getPlatformFontsForNode", {"nodeId": node})["fonts"]
++            result[role] = {"declared": declared, "resolved": actual}
++        allowed = {"palatino linotype", "palatino", "book antiqua", "georgia"}
++        assert "Palatino Linotype" in result["heading"]["declared"]
++        assert any(row["familyName"].lower() in allowed for row in result["heading"]["resolved"]), result
++        assert result["control"]["resolved"], result
++        assert page.locator(".sheet-cover h1").evaluate("node => getComputedStyle(node).fontSize") == "23px"
++        return result
++    finally:
++        cdp.detach()
++
++
++def check_targets(page):
++    controls = page.locator(".header button,.sheet-controls a,.nav button").evaluate_all(
++        """items => items.filter(node => node.getClientRects().length).map(node => {
++            const rect=node.getBoundingClientRect();
++            return [node.textContent.trim() || node.getAttribute('aria-label'),rect.width,rect.height];
++        })"""
++    )
++    assert all(width >= 44 and height >= 44 for _, width, height in controls), controls
++
++
++def class_mapping(page):
++    rows = []
++    for name, accent in ACCENTS.items():
++        page.evaluate(
++            """name => {
++                const state=blank();
++                const current=profileDefault();
++                current.name='Scheda campione';
++                current.player='Player sintetico';
++                current.classes=[{name,level:3}];
++                current.magic=Object.fromEntries(eligible(current).map(key=>[key,magicDefaults(key,3)]));
++                state.profile=current;
++                S=state;
++                navigate('home');
++            }""",
++            name,
++        )
++        color = page.locator(".sheet-cover").evaluate(
++            """node => ({
++                accent:getComputedStyle(node).getPropertyValue('--accent').trim(),
++                border:getComputedStyle(node).borderTopColor
++            })"""
++        )
++        red, green, blue = (int(accent[index:index+2],16) for index in (1,3,5))
++        assert color == {"accent": accent, "border": f"rgb({red}, {green}, {blue})"}, (name, color)
++        no_overflow(page)
++        rows.append({"class": name, **color})
++    return rows
++
++
++def personal(browser, base, screens):
++    results = {}
++    with context(browser, base) as session:
++        page = session.new_page()
++        page.goto(base + PLAYER)
++        capture(page, screens, "player-empty-desktop")
++        source = import_sheet(page, "Scheda sintetica M012.3")
++        expect(page.locator("#toastRoot")).to_be_empty(timeout=7000)
++        expect(page.locator(".sheet-stats")).to_contain_text("18 PF massimi")
++        expect(page.locator(".sheet-stats")).to_contain_text("10 Soglia di Trauma")
++        expect(page.locator(".sheet-cover img")).to_have_count(1)
++        for name in VIEWPORTS:
++            viewport(page, name)
++            page.evaluate("window.scrollTo(0,0)")
++            capture(page, screens, f"player-home-{name}")
++            check_targets(page)
++            result = fonts(session, page)
++            entry = button(page, "Scheda")
++            entry.focus()
++            page.keyboard.press("Enter")
++            editor = page.get_by_role("dialog", name="Modifica personaggio", exact=True)
++            expect(editor.get_by_label("Nome personaggio")).to_have_value("Scheda sintetica M012.3")
++            expect(button(editor, "Chiudi")).to_be_focused()
++            page.keyboard.press("Shift+Tab")
++            expect(button(editor, "Salva modifiche")).to_be_focused()
++            page.keyboard.press("Tab")
++            expect(button(editor, "Chiudi")).to_be_focused()
++            capture(page, screens, f"player-sheet-{name}")
++            page.keyboard.press("Escape")
++            expect(editor).to_have_count(0)
++            expect(entry).to_be_focused()
++
++            nav(page, "Ferite").click()
++            expect(page.locator("svg.engraved")).to_have_attribute("aria-label", "Tavola anatomica maschile")
++            expect(page.locator(".anatomy button.zone")).to_have_count(6)
++            if name != "smartphone":
++                left = page.locator(".layout-main > .left").bounding_box()
++                right = page.locator(".layout-main > .right").bounding_box()
++                assert left["x"] < right["x"] and abs(left["y"]-right["y"]) <= 1
++            capture(page, screens, f"player-wounds-{name}")
++
++            nav(page, "Stress").click()
++            expect(page.locator(".layout-main .stressbar span")).to_have_text([str(i) for i in range(1,11)])
++            expect(page.locator(".layout-main .stressbar span.on")).to_have_count(3)
++            capture(page, screens, f"player-stress-{name}")
++
++            nav(page, "Carico Magico").click()
++            expect(page.locator(".magic-layout")).to_contain_text("Concentrazione ordinaria")
++            expect(page.locator(".magic-layout .slots button")).to_have_count(3)
++            capture(page, screens, f"player-magic-{name}")
++
++            nav(page, "Home").click()
++            expect(page.locator(".nav [aria-current=page]")).to_have_text("Home")
++            result["themes"] = class_mapping(page)
++            page.evaluate("snapshot => { S=snapshot; navigate('home') }", source["state"])
++            results[name] = result
++
++        page.evaluate("S.profile.sex='Femmina'")
++        nav(page, "Ferite").click()
++        expect(page.locator("svg.engraved")).to_have_attribute("aria-label", "Tavola anatomica femminile")
++        page.evaluate("snapshot => {S=snapshot; navigate('home')}", source["state"])
++        page.evaluate("""() => {
++            S.profile.classes.unshift({name:'Guerriero',level:1});
++            render();
++        }""")
++        expect(nav(page, "Carico Magico")).to_be_visible()
++        assert page.locator("html").evaluate("node=>node.style.getPropertyValue('--accent')") == ACCENTS["Guerriero"]
++        page.evaluate("S.profile.magic.Mago.enabled=false; render()")
++        expect(nav(page, "Carico Magico")).to_have_count(0)
++        expect(page.locator(".homegrid [data-view=magic]")).to_have_count(0)
++        page.evaluate("snapshot => {S=snapshot; navigate('home')}", source["state"])
++
++        button(page, "Impostazioni").click()
++        with page.expect_download() as downloaded:
++            button(page, "Esporta personaggio (.json)").click()
++        restored = json.loads(downloaded.value.path().read_bytes())
++        assert restored["state"] == source["state"]
++    return results
++
++
++def campaign(browser, base, screens):
++    with context(browser, base) as session:
++        master = session.new_page()
++        master.goto(base + MASTER + "?preview=1")
++        master.locator("#preview-banner").wait_for()
++        button(master, "Personaggi").click()
++        button(master, "Carica 7 PG dimostrativi").click()
++        master.get_by_text("Gruppo · 7/7").wait_for()
++        button(master, "Account").click()
++        owner = master.locator(".player-line").filter(has=master.get_by_text("PG 1", exact=True))
++        owner.get_by_label("UID account", exact=True).fill("local-test-1")
++        master.once("dialog", lambda dialog: dialog.accept())
++        button(owner, "Associa").click()
++        expect(owner.get_by_text("UID: local-test-1", exact=True)).to_be_visible()
++        button(master, "Calendario").click()
++        button(master, "Imposta data iniziale").click()
++
++        page = session.new_page()
++        viewport(page, "smartphone")
++        page.goto(base + PLAYER + "?preview=1")
++        select(page, 1)
++        expect(page.locator("#campaign-status")).to_contain_text("Anteprima locale")
++        import_sheet(page, "PG 1", level=1)
++        expect(page.locator("#toastRoot")).to_be_empty(timeout=7000)
++        assert page.locator("main.wrap").evaluate(
++            """node => !!(node.querySelector('.sheet-cover').compareDocumentPosition(node.querySelector('#campaign')) &
++            Node.DOCUMENT_POSITION_FOLLOWING)"""
++        )
++        link = page.get_by_role("link", name="Campagna", exact=True)
++        link.focus()
++        page.keyboard.press("Enter")
++        expect(page.locator("#campaign-title")).to_be_focused()
++        expect(page.locator("[data-calendar-date]")).to_contain_text("Giorno 94")
++        expect(page.locator("[data-calendar-progress]")).to_be_visible()
++        capture(page, screens, "player-campaign-smartphone")
++        viewport(page, "desktop")
++        page.locator("#campaign-title").scroll_into_view_if_needed()
++        capture(page, screens, "player-campaign-desktop")
++        master.evaluate("""async () => {
++            const {openPreviewArchive}=await import('../alpha-020-b06d2-rc/js/preview-store.js');
++            const {sendMessage}=await import('../alpha-020-b06d2-rc/js/messages.js');
++            await openPreviewArchive().update(state=>sendMessage(state,{
++                id:'m0123-ui-fixture',text:'Comunicazione sintetica M012.3',at:10,recipients:['demo-1']
++            }));
++        }""")
++        popup = page.get_by_role("dialog", name="Nuova comunicazione", exact=True)
++        button(popup, "LEGGI").click()
++        popup = page.get_by_role("dialog", name="Comunicazione riservata", exact=True)
++        expect(popup.get_by_text("Comunicazione sintetica M012.3", exact=True)).to_be_visible()
++        capture(page, screens, "player-messages-desktop")
++        button(popup, "Chiudi comunicazione").click()
++        button(master, "Account").click()
++        owner = master.locator(".player-line").filter(has=master.get_by_text("PG 1", exact=True))
++        master.once("dialog", lambda dialog: dialog.accept())
++        button(owner, "Revoca associazione").click()
++        expect(page.locator("#campaign-calendar")).to_be_hidden()
++        expect(page.locator(".sheet-cover")).to_have_count(0)
++        expect(page.locator("#campaign-messages")).to_be_empty()
++        capture(page, screens, "player-revoked-desktop")
++
++
++def offline(browser, base, screens):
++    with context(browser, base, workers="allow") as session:
++        page = session.new_page()
++        viewport(page, "smartphone")
++        page.goto(base + PLAYER)
++        import_sheet(page, "Scheda sintetica offline")
++        page.wait_for_function("navigator.serviceWorker.controller !== null")
++        session.set_offline(True)
++        page.reload(wait_until="domcontentloaded")
++        expect(page.locator(".sheet-cover h1")).to_have_text("Scheda sintetica offline")
++        expect(page.locator(".connectionState")).to_have_text("Offline")
++        expect(page.locator("#campaign-calendar")).to_be_hidden()
++        capture(page, screens, "player-offline-smartphone")
++        session.set_offline(False)
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--chrome", required=True)
++    parser.add_argument("--screens", type=Path, required=True)
++    args = parser.parse_args()
++    args.screens.mkdir(parents=True, exist_ok=True)
++    with serve() as base, sync_playwright() as pw:
++        browser = pw.chromium.launch(executable_path=args.chrome, chromium_sandbox=True)
++        result = personal(browser, base, args.screens)
++        print("PASS | Copertina, Scheda, Ferite, Stress, Carico, accessi diretti e temi 44/44", flush=True)
++        campaign(browser, base, args.screens)
++        print("PASS | Accesso Campagna, disclosure, messaggi, calendario e revoca", flush=True)
++        offline(browser, base, args.screens)
++        print("PASS | Riapertura PWA offline con scheda locale e calendario assente", flush=True)
++        browser.close()
++    (args.screens / "player-ui-qualification.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/ci/m0123/test_player_upgrade.py b/ci/m0123/test_player_upgrade.py
+new file mode 100644
+index 0000000..ed8b423
+--- /dev/null
++++ b/ci/m0123/test_player_upgrade.py
+@@ -0,0 +1,87 @@
++"""M012.3 offline update, rollback and compatibility with the qualified PWA."""
++import argparse
++import json
++from pathlib import Path
++import subprocess
++import sys
++
++from playwright.sync_api import expect, sync_playwright
++
++ROOT = Path(__file__).resolve().parents[2]
++sys.path.insert(0, str(ROOT / 'ci/rules'))
++from test_travel_pwa_release import (
++    MASTER, PLAYER, backup, blob, button, cache_state, fixture, player_update, serve, wait_controller,
++)
++
++BASELINE = 'fa8032eb5bbcff8957234b0e969b594c13f7d034'
++OLD = 'p0-1-080-ritual'
++NEW = 'p0-1-080-ritual-m012-3'
++MASTER_CACHE = 'p0-2-080-ritual-2-m012-2'
++
++
++def run(chrome):
++    head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
++    assert blob(BASELINE, PLAYER + 'manifest.webmanifest') == blob(head, PLAYER + 'manifest.webmanifest')
++    with serve() as (base, selected), sync_playwright() as pw:
++        selected['revision'] = BASELINE
++        browser = pw.chromium.launch(executable_path=chrome, chromium_sandbox=True)
++        with browser.new_context(service_workers='allow', viewport={'width': 1280, 'height': 800}) as ctx:
++            ctx.route('**/*', lambda route: route.continue_() if route.request.url.startswith(base + '/') else route.abort())
++            master = ctx.new_page()
++            master.goto(base + MASTER)
++            wait_controller(master, MASTER)
++            cache_state(master, 'master', MASTER, MASTER_CACHE)
++            expect(master.locator('#login')).to_be_visible()
++
++            player = ctx.new_page()
++            player.goto(base + PLAYER + '?preview=1')
++            wait_controller(player, PLAYER)
++            cache_state(player, 'player', PLAYER, OLD)
++            backup(player, fixture(player, 'Viandante di prova', stress=4))
++            button(player, 'Conferma importazione').click()
++            expect(player.locator('.header .name')).to_have_text('Viandante di prova')
++            local = player.evaluate('localStorage.getItem(KEY)')
++            version = player.evaluate('VERSION')
++            assert player.evaluate('[S.stress,S.load,S.zones[0].w.days,S.profile.hp]') == [4, 2, 1, 18]
++            player.evaluate("caches.open('fixture-unrelated-cache')")
++            print('PASS | Backup storico importato, manifest invariato e installazione R3', flush=True)
++
++            with player.expect_navigation():
++                selected['revision'] = head
++                player_update(player, version)
++            wait_controller(player, PLAYER)
++            cache_state(player, 'player', PLAYER, NEW, OLD)
++            expect(player.locator('.header .name')).to_have_text('Viandante di prova')
++            assert player.evaluate('VERSION') == version
++            assert player.evaluate('localStorage.getItem(KEY)') == local
++            print('PASS | Aggiornamento con consenso, nuova cache e stessi dati locali', flush=True)
++
++            ctx.set_offline(True)
++            player.reload()
++            expect(player.locator('.header .name')).to_have_text('Viandante di prova')
++            button(player, 'Ferite').click()
++            expect(button(player, 'Stress')).to_be_visible()
++            assert player.evaluate('localStorage.getItem(KEY)') == local
++            cache_state(master, 'master', MASTER, MASTER_CACHE)
++            assert player.evaluate("caches.has('fixture-unrelated-cache')")
++            ctx.set_offline(False)
++            print('PASS | Uso offline, dati personali e cache Master e ausiliaria preservate', flush=True)
++
++            with player.expect_navigation():
++                selected['revision'] = BASELINE
++                player_update(player, version)
++            wait_controller(player, PLAYER)
++            cache_state(player, 'player', PLAYER, OLD, NEW)
++            expect(player.locator('.header .name')).to_have_text('Viandante di prova')
++            assert player.evaluate('localStorage.getItem(KEY)') == local
++            cache_state(master, 'master', MASTER, MASTER_CACHE)
++            assert player.evaluate("caches.has('fixture-unrelated-cache')")
++            print('PASS | Rollback PWA simulato con dati e scope preservati', flush=True)
++        browser.close()
++    print(json.dumps({'PASS': 4, 'FAIL': 0}))
++
++
++if __name__ == '__main__':
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('--chrome', required=True)
++    run(parser.parse_args().chrome)
+diff --git a/ci/rules/test_assisted_ritual_ui.py b/ci/rules/test_assisted_ritual_ui.py
+index 7e663ed..79b48e0 100644
+--- a/ci/rules/test_assisted_ritual_ui.py
++++ b/ci/rules/test_assisted_ritual_ui.py
+@@ -193,7 +193,8 @@ def scenario(browser, base, screens):
+         form.get_by_label('Confermo di applicare manualmente questa quota').check()
+         button(form, 'Registra manualmente').click()
+         assert lead.evaluate('S.load === 3 && S.pendingCast.over === 20')
+-        button(lead.locator('nav'), 'Carico').click()
++        personal_navigation = lead.get_by_role('navigation', name='Scheda personale', exact=True)
++        button(personal_navigation, 'Carico Magico').click()
+         lead.get_by_label('Risultato naturale del d20').fill('20')
+         button(lead, 'Risolvi prova').click()
+         assert lead.evaluate('S.load === 6 && S.pendingCast === null')
+diff --git a/ci/rules/test_player_ritual_feedback.py b/ci/rules/test_player_ritual_feedback.py
+new file mode 100644
+index 0000000..c33e94e
+--- /dev/null
++++ b/ci/rules/test_player_ritual_feedback.py
+@@ -0,0 +1,356 @@
++"""Qualify Player ritual presentation with controlled races and the real preview flow."""
++import argparse
++import json
++from pathlib import Path
++
++from playwright.sync_api import expect, sync_playwright
++
++from test_browser import MASTER, PLAYER, button, serve
++from test_player import select, setup_master
++from test_travel_ui import context
++
++
++FIRST = 'a' * 32
++SECOND = 'b' * 32
++SESSION = 'laboratory-session-one'
++SPELL = 'Risonanza artificiale Q19'
++REPLACEMENT = 'Eco artificiale Q20'
++NEUTRAL = 'Proposta rituale non più disponibile.'
++SENT = 'Adesione inviata al Master.'
++FAILURE = 'Conferma non riuscita. Rileggi la comunicazione e riprova.'
++PANEL = '#campaign-rituals'
++HARNESS = """<!doctype html><meta charset="utf-8"><title>Laboratorio rituale</title>
++<section id="campaign"><h2 id="campaign-title">Campagna</h2>
++  <details id="campaign-rituals" hidden>
++    <summary>Rituali</summary><div data-ritual-cards></div><p role="status"></p>
++  </details>
++</section>
++<script type="module">
++import {cloudRitualNotices, createRitualNotices} from './ritual-notices.mjs';
++
++const watches = new Map(), sends = [];
++const auth = {};
++const sdk = {
++    ref: (_db, path) => path,
++    onValue(path, callback, canceled) {
++        const listener = {callback, canceled, active: true};
++        if (!watches.has(path)) watches.set(path, []);
++        watches.get(path).push(listener);
++        return () => { listener.active = false; };
++    },
++};
++function emit(path, value) {
++    for (const listener of watches.get(path) ?? []) {
++        if (listener.active) listener.callback({val: () => value});
++    }
++}
++const nativeFetch = window.fetch;
++window.fetch = (url, options) => {
++    if (options?.method !== 'PATCH') return nativeFetch(url, options);
++    if (url.origin !== location.origin) throw Error('Synthetic transport must remain on loopback');
++    return new Promise(resolve => sends.push({body: JSON.parse(options.body), resolve}));
++};
++const controller = createRitualNotices(document.querySelector('#campaign-rituals'));
++controller.connect(cloudRitualNotices(sdk, {}, auth, location.origin));
++function bind(uid, pg, session) {
++    auth.currentUser = uid ? {uid, getIdToken: async () => 'synthetic-proof'} : null;
++    controller.setIdentity(uid, pg);
++    if (uid) emit('.info/connected', true);
++    controller.setSession(session);
++}
++const inbox = 'rituals/inboxV1/';
++const account = 'pg-a/fixture-a';
++bind('fixture-a','pg-a','laboratory-session-one');
++window.ritualFixture = {
++    bind,
++    session: key => controller.setSession(key),
++    rows: (rows, forAccount = account) => emit(inbox + forAccount, rows),
++    oldRows: rows => watches.get(inbox + account)[0].callback({val: () => rows}),
++    oldConnection: () => watches.get('.info/connected')[0].callback({val: () => true}),
++    disconnect: () => emit('.info/connected', false),
++    reconnect: () => emit('.info/connected', true),
++    denied: () => { for (const listener of watches.get(inbox + account)) if (listener.active) listener.canceled(); },
++    sent: () => sends.map(({body}) => body),
++    reply: (index, ok) => sends[index].resolve(new Response('', {status: ok ? 200 : 403})),
++};
++</script>
++"""
++
++
++def row(revision=1, **overrides):
++    record = dict(sessionId=SESSION, phase='open', revision=revision, spell=SPELL,
++                  level=2, slot=4, seat='celebrant', share=3, bonus=0)
++    return {**record, **overrides}
++
++
++def panel(page):
++    return page.locator(PANEL)
++
++
++def open_panel(page):
++    details = panel(page)
++    expect(details).to_be_visible()
++    if not details.evaluate('element => element.open'):
++        details.locator(':scope > summary').click()
++    return details
++
++
++def post(page, rows):
++    page.evaluate('rows => ritualFixture.rows(rows)', rows)
++
++
++def send(page, label, index):
++    count = index + 1
++    button(open_panel(page), label).click()
++    page.wait_for_function('count => ritualFixture.sent().length === count', arg=count)
++    return page.evaluate('index => ritualFixture.sent()[index]', index)
++
++
++def reply(page, index, ok=True):
++    # Flush the queued response and the downstream async continuation.
++    page.evaluate('([index, ok]) => { ritualFixture.reply(index, ok); return new Promise(requestAnimationFrame); }',
++                  [index, ok])
++
++
++def synthetic_page(ctx, base):
++    page = ctx.new_page()
++    address = base + PLAYER + 'synthetic-ritual-feedback.html'
++    page.route(address, lambda route: route.fulfill(content_type='text/html', body=HARNESS))
++    page.goto(address)
++    page.wait_for_function('Boolean(window.ritualFixture)')
++    return page
++
++
++def disappear_and_dismiss(page):
++    post(page, {FIRST: row()})
++    details = open_panel(page)
++    expect(details.get_by_text('Proposta rituale · Partecipazione richiesta.')).to_be_visible()
++    assert send(page, 'Aderisci al rituale', 0) == {
++        f'rituals/v1/{FIRST}/participants/celebrant/acceptedRevision': 1,
++        f'rituals/inboxV1/pg-a/fixture-a/{FIRST}/acceptedRevision': 1,
++    }
++    reply(page, 0)
++    expect(details.get_by_text(SENT, exact=True)).to_be_visible()
++    post(page, {FIRST: row(acceptedRevision=1)})
++    expect(details.get_by_text('Adesione confermata.', exact=True)).to_be_visible()
++    expect(details.get_by_text(SENT, exact=True)).to_have_count(0)
++    post(page, None)
++    expect(details.get_by_text(NEUTRAL, exact=True)).to_be_visible()
++    expect(details.locator('article')).to_have_count(0)
++    expect(details.get_by_text(SENT, exact=True)).to_have_count(0)
++    expect(details.get_by_text('Annullato', exact=False)).to_have_count(0)
++    close = button(details, 'Chiudi l’avviso rituale')
++    close.focus()
++    close.press('Enter')
++    expect(details).to_be_hidden()
++    expect(page.locator('#campaign-title')).to_be_focused()
++
++
++def concurrent_revisions(page):
++    post(page, {FIRST: row()})
++    send(page, 'Aderisci al rituale', 0)
++    post(page, {FIRST: row(2)})
++    reply(page, 0)
++    details = open_panel(page)
++    expect(details.get_by_text(SENT, exact=True)).to_have_count(0)
++    assert send(page, 'Aderisci al rituale', 1)[
++        f'rituals/inboxV1/pg-a/fixture-a/{FIRST}/acceptedRevision'] == 2
++    post(page, None)
++    reply(page, 1, False)
++    expect(details.get_by_text(NEUTRAL, exact=True)).to_be_visible()
++    expect(details.get_by_text(FAILURE, exact=True)).to_have_count(0)
++    post(page, {SECOND: row(spell=REPLACEMENT)})
++    expect(details.get_by_text(REPLACEMENT, exact=True)).to_be_visible()
++    expect(details.get_by_text(NEUTRAL, exact=True)).to_have_count(0)
++    send(page, 'Aderisci al rituale', 2)
++    post(page, {FIRST: row(), SECOND: row(spell=REPLACEMENT)})
++    reply(page, 2)
++    expect(details.locator('article')).to_have_count(2)
++    expect(details.get_by_text(SENT, exact=True)).to_have_count(0)
++    expect(button(details.locator('article').filter(has_text=REPLACEMENT), 'Aderisci al rituale')).to_be_enabled()
++
++
++def recover_connection(page):
++    post(page, {FIRST: row()})
++    send(page, 'Aderisci al rituale', 0)
++    page.evaluate('ritualFixture.disconnect()')
++    reply(page, 0)
++    details = panel(page)
++    expect(details).to_be_hidden()
++    expect(details.locator('article')).to_have_count(0)
++    expect(details.get_by_text(NEUTRAL, exact=True)).to_have_count(0)
++    page.evaluate('ritualFixture.reconnect()')
++    page.evaluate('rows => ritualFixture.oldRows(rows)', {FIRST: row()})
++    expect(details).to_be_hidden()
++    post(page, None)
++    expect(details.get_by_text(NEUTRAL, exact=True)).to_have_count(0)
++    post(page, {SECOND: row(spell=REPLACEMENT)})
++    expect(details).to_be_visible()
++    assert details.locator('article').count() == 1
++    send(page, 'Aderisci al rituale', 1)
++    page.evaluate('ritualFixture.denied()')
++    reply(page, 1, False)
++    expect(details).to_be_hidden()
++    expect(details.get_by_text(REPLACEMENT, exact=True)).to_have_count(0)
++    expect(details.get_by_text(NEUTRAL, exact=True)).to_have_count(0)
++    expect(details.get_by_text(FAILURE, exact=True)).to_have_count(0)
++
++
++def change_context(page):
++    post(page, {FIRST: row()})
++    send(page, 'Aderisci al rituale', 0)
++    page.evaluate("ritualFixture.session('new-session')")
++    reply(page, 0)
++    expect(panel(page)).to_be_hidden()
++    post(page, {SECOND: row(sessionId='new-session', spell=REPLACEMENT)})
++    send(page, 'Aderisci al rituale', 1)
++    page.evaluate("ritualFixture.bind('fixture-b','pg-b','new-session')")
++    page.evaluate('ritualFixture.oldConnection()')
++    page.evaluate('rows => ritualFixture.oldRows(rows)', {SECOND: row(sessionId='new-session', spell=REPLACEMENT)})
++    reply(page, 1, False)
++    expect(panel(page)).to_be_hidden()
++    expect(panel(page).locator('article')).to_have_count(0)
++    page.evaluate("rows => ritualFixture.rows(rows, 'pg-b/fixture-b')", {FIRST: row(sessionId='new-session')})
++    expect(panel(page)).to_be_visible()
++    expect(panel(page).get_by_text(REPLACEMENT, exact=True)).to_have_count(0)
++    send(page, 'Aderisci al rituale', 2)
++    page.evaluate('ritualFixture.bind(null, null, null)')
++    reply(page, 2)
++    expect(panel(page)).to_be_hidden()
++    expect(panel(page).locator('[role=status]')).to_be_empty()
++
++
++def declare_independently(page):
++    page.evaluate("localStorage.setItem('synthetic-personal-sheet', 'originale')")
++    post(page, {FIRST: row(phase='resolved', bonus=2)})
++    details = open_panel(page)
++    expect(details.get_by_text('Quota risolta · In attesa di applicazione', exact=True)).to_be_visible()
++    expect(details.get_by_text('Applica manualmente la quota assegnata sulla scheda.', exact=True)).to_be_visible()
++    assert send(page, 'Dichiaro di aver applicato la quota', 0) == {
++        f'rituals/v1/{FIRST}/participants/celebrant/declaredRevision': 1,
++        f'rituals/inboxV1/pg-a/fixture-a/{FIRST}/declaredRevision': 1,
++    }
++    post(page, {FIRST: row(phase='resolved', bonus=2, declaredRevision=1)})
++    reply(page, 0)
++    expect(details.get_by_text('Applicazione dichiarata.', exact=True)).to_be_visible()
++    expect(details.get_by_text('Dichiarazione inviata al Master.', exact=True)).to_be_visible()
++    expect(details.get_by_text('riporta l’applicazione riferita dal Player.', exact=False)).to_be_visible()
++    assert page.evaluate("localStorage.getItem('synthetic-personal-sheet')") == 'originale'
++
++
++def actual_preview(browser, base, screens):
++    with context(browser, base, viewport={'width': 1440, 'height': 900}, service_workers='block') as ctx:
++        master = setup_master(ctx, base, MASTER)
++        button(master, 'Sessione').click()
++        button(master, 'Apri lobby').click()
++        players = []
++        for number in range(1, 6):
++            player = ctx.new_page()
++            player.goto(base + PLAYER + '?preview=1')
++            select(player, number)
++            button(player, 'PARTECIPA').click()
++            players.append(player)
++        player = players[0]
++        button(master, 'Avvia sessione').click()
++        button(master, 'Rituali').click()
++        controls = master.locator('#ritual-module')
++
++        def propose(spell):
++            button(controls, 'Configura rituale').click()
++            controls.get_by_label('Incantesimo', exact=True).fill(spell)
++            controls.get_by_label('Livello effettivo', exact=True).fill('0')
++            controls.get_by_label('Livello dello slot', exact=True).fill('0')
++            controls.get_by_label('Celebrante', exact=True).select_option(label='PG 1')
++            button(controls, 'Invia proposta').click()
++
++        propose(SPELL)
++        details = open_panel(player)
++        card = details.locator('article').filter(has_text=SPELL)
++        button(card, 'Aderisci al rituale').click()
++        expect(card.get_by_text('Adesione confermata.', exact=True)).to_be_visible()
++        before = player.evaluate('JSON.stringify(S)')
++        if screens:
++            details.screenshot(path=screens / 'rituale-confermato-desktop.png', animations='disabled')
++        master_card = controls.locator('article').filter(has_text=SPELL)
++        button(master_card, 'Annulla rituale').click()
++        expect(details.get_by_text(NEUTRAL, exact=True)).to_be_visible()
++        expect(details.locator('article')).to_have_count(0)
++        expect(details.get_by_text(SENT, exact=True)).to_have_count(0)
++        assert player.evaluate('JSON.stringify(S)') == before
++        if screens:
++            for name, width, height in (('desktop', 1440, 900), ('tablet-landscape', 1280, 800),
++                                        ('tablet-portrait', 800, 1280), ('smartphone', 390, 844)):
++                player.set_viewport_size({'width': width, 'height': height})
++                assert player.evaluate('document.documentElement.scrollWidth <= innerWidth')
++                details.screenshot(path=screens / f'rituale-indisponibile-{name}.png', animations='disabled')
++        ctx.set_offline(True)
++        expect(details).to_be_hidden()
++        expect(details.locator('[role=status]')).to_be_empty()
++        if screens:
++            player.locator('#campaign').screenshot(path=screens / 'rituale-offline-smartphone.png', animations='disabled')
++        ctx.set_offline(False)
++        expect(player.locator('#campaign-status')).to_contain_text('Anteprima locale')
++        expect(details).to_be_hidden()
++        expect(details.get_by_text(NEUTRAL, exact=True)).to_have_count(0)
++        assert player.evaluate('JSON.stringify(S)') == before
++
++        propose(REPLACEMENT)
++        open_panel(player)
++        button(details, 'Aderisci al rituale').click()
++        button(controls.locator('article').filter(has_text=REPLACEMENT), 'Attesta e risolvi').click()
++        controls.get_by_label('Minuti di preparazione').fill('12')
++        controls.get_by_label('Partecipanti qualificati e presenti per tutta la preparazione').check()
++        controls.get_by_label('Incantesimo normalmente accessibile al celebrante').check()
++        controls.get_by_label('Condizioni adeguate').check()
++        controls.get_by_label('Preparazione senza interruzioni').check()
++        button(controls, 'Risolvi e comunica le quote').click()
++        expect(details.get_by_text('Quota risolta · In attesa di applicazione', exact=True)).to_be_visible()
++        button(master, 'Sessione').click()
++        button(master, 'Concludi sessione').click()
++        master.once('dialog', lambda dialog: dialog.accept())
++        button(master, 'Conferma e archivia').click()
++        expect(master.get_by_text('Nessuna sessione attiva', exact=True)).to_be_visible()
++        expect(details.get_by_text(REPLACEMENT, exact=True)).to_be_visible()
++
++        button(master, 'Account').click()
++        first_account = master.locator('.player-line').filter(has=master.get_by_text('PG 1', exact=True))
++        master.once('dialog', lambda dialog: dialog.accept())
++        button(first_account, 'Revoca associazione').click()
++        expect(player.locator('#campaign-status')).to_contain_text('Nessun personaggio associato')
++        expect(details).to_be_hidden()
++        expect(details.locator('article')).to_have_count(0)
++        expect(details.locator('[role=status]')).to_be_empty()
++        if screens:
++            player.locator('#campaign').screenshot(path=screens / 'rituale-revoca-smartphone.png', animations='disabled')
++
++
++def run(browser, base, screens):
++    checks = [
++        ('Rimozione attendibile, avviso neutro, chiusura e focus', disappear_and_dismiss),
++        ('Nuova proposta, revisione e risposte tardive concorrenti', concurrent_revisions),
++        ('Caduta trasporto, riconnessione e revoca del recapito', recover_connection),
++        ('Cambio sessione, identità, destinatario e logout', change_context),
++        ('Quota manuale e dichiarazione indipendente dallo stato personale', declare_independently),
++    ]
++    for label, check in checks:
++        with context(browser, base, service_workers='block') as ctx:
++            check(synthetic_page(ctx, base))
++        print(f'PASS | {label}', flush=True)
++    actual_preview(browser, base, screens)
++    print('PASS | Player reale in anteprima, proposta rimossa, offline, riconnessione e revoca', flush=True)
++    print(json.dumps({'PASS': len(checks) + 1, 'FAIL': 0, 'SKIPPED': 0, 'BLOCKED': 0}))
++
++
++if __name__ == '__main__':
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('--chrome', required=True)
++    parser.add_argument('--screens', type=Path)
++    args = parser.parse_args()
++    if args.screens:
++        args.screens.mkdir(parents=True, exist_ok=True)
++    with serve() as base, sync_playwright() as pw:
++        browser = pw.chromium.launch(executable_path=args.chrome, chromium_sandbox=True)
++        try:
++            run(browser, base, args.screens)
++        finally:
++            browser.close()
+diff --git a/player-050-rules-rc/calendar-panel.mjs b/player-050-rules-rc/calendar-panel.mjs
+index 041f93d..f054678 100644
+--- a/player-050-rules-rc/calendar-panel.mjs
++++ b/player-050-rules-rc/calendar-panel.mjs
+@@ -1,16 +1,79 @@
+-import { CALENDAR_PATH, YEAR_DAYS, WEEK, ageOn, calendarLegend, crossedBirthdays, formatDate,
++import { CALENDAR_PATH, PERIODS, YEAR_DAYS, WEEK, ageOn, calendarLegend, crossedBirthdays, formatDate,
+     validateClock, watchPreview } from './calendar.mjs';
+ 
++function yearProgress(date) {
++    const track = document.createElement('div');
++    track.className = 'player-calendar-progress';
++    track.dataset.calendarProgress = '';
++    track.setAttribute('role', 'img');
++    track.hidden = true;
++    date.after(track);
++
++    const marker = document.createElement('span');
++    marker.className = 'player-calendar-progress__marker';
++    marker.dataset.calendarProgressMarker = '';
++    let currentDate = null;
++    let prepared = false;
++    let loading = false;
++
++    function display() {
++        track.hidden = currentDate === null || !prepared;
++        if (track.hidden) {
++            track.removeAttribute('aria-label');
++            marker.style.removeProperty('--day-position');
++            return;
++        }
++        const ordinal = currentDate % YEAR_DAYS;
++        marker.style.setProperty('--day-position', `${100 * (ordinal + 0.5) / YEAR_DAYS}%`);
++        track.setAttribute('aria-label', `Giorno ${ordinal + 1} di ${YEAR_DAYS} · ${formatDate(currentDate)}`);
++    }
++
++    async function prepare() {
++        loading = true;
++        try {
++            // The public Master wheel owns the period palette. Read its arcs without mounting its controls.
++            const { calendarWheel } = await import('../alpha-050-rules-rc/js/calendar-wheel.js');
++            const palette = new Map(Array.from(calendarWheel().querySelectorAll('circle[data-period]'),
++                arc => [arc.getAttribute('data-period'), arc.getAttribute('stroke')]));
++            const periods = PERIODS.map(([name, days]) => {
++                const tone = palette.get(name);
++                if (!tone) throw Error('CALENDAR_PERIOD_TONE');
++                const segment = document.createElement('span');
++                segment.className = 'player-calendar-progress__period';
++                segment.dataset.calendarPeriod = name;
++                segment.style.setProperty('--period-days', String(days));
++                segment.style.setProperty('--period-tone', tone);
++                return segment;
++            });
++            track.replaceChildren(...periods, marker);
++            prepared = true;
++            display();
++        } catch {
++            // A missing visual asset leaves the published date readable.
++        } finally {
++            loading = false;
++        }
++    }
++
++    return value => {
++        currentDate = value;
++        display();
++        if (currentDate !== null && !prepared && !loading) void prepare();
++    };
++}
++
+ export function playerCalendar(target) {
+     const date = target.querySelector('[data-calendar-date]');
++    const progress = yearProgress(date);
+     const birth = target.querySelector('[data-calendar-birth]');
+     const birthday = target.querySelector('[data-calendar-birthday]');
+     target.querySelector('[data-calendar-year]').textContent = calendarLegend();
+     target.querySelector('[data-calendar-week]').textContent = '72 settimane ordinarie · ' + WEEK.join(', ');
+-    let clock, born, key, stop, crossed, epoch = 0;
++    let clock, born, key, activeSource, stop, crossed, epoch = 0;
+ 
+     function render() {
+         date.textContent = clock ? formatDate(clock.date) : 'Data della campagna non disponibile.';
++        progress(clock?.date ?? null);
+         const years = born == null || !clock ? null : ageOn(born, clock.date);
+         birth.textContent = born == null ? 'Data di nascita da impostare dal Master.'
+             : 'Nascita · ' + formatDate(born) + (years === null ? '' : ` · ${years} ${years === 1 ? 'anno' : 'anni'}`);
+@@ -22,11 +85,13 @@ export function playerCalendar(target) {
+ 
+     function setIdentity(account, character, source) {
+         const next = character && source ? account + '/' + character.id : null;
+-        if (next === key) return;
++        const nextSource = next ? source : null;
++        if (next === key && nextSource === activeSource) return;
+         const current = ++epoch;
+         stop?.();
+         stop = undefined;
+         key = next;
++        activeSource = nextSource;
+         target.hidden = !next;
+         clock = born = null;
+         crossed = false;
+@@ -77,14 +142,43 @@ export function previewPlayerCalendar(id, consumer) {
+ 
+ export function cloudPlayerCalendar(sdk, db) {
+     return (id, consumer) => {
+-        let blocked = false;
+-        const deny = () => { blocked = true; consumer.denied(); };
+-        const watch = (suffix, callback) => sdk.onValue(sdk.ref(db, CALENDAR_PATH + suffix), snap => {
+-            if (blocked) return;
+-            try { callback(snap.val()); } catch { deny(); }
+-        }, deny);
+-        const stopClock = watch('/clock', value => consumer.clock(value && validateClock(value)));
+-        const stopBirth = watch('/births/' + id, consumer.birth);
+-        return () => { stopClock(); stopBirth(); };
++        let stops = [];
++        let generation = 0;
++        let active = true;
++        function clear() {
++            ++generation;
++            for (const stop of stops) stop();
++            stops = [];
++        }
++        function unavailable() {
++            if (!active) return;
++            clear();
++            consumer.denied();
++        }
++        const connection = sdk.onValue(sdk.ref(db, '.info/connected'), snapshot => {
++            if (!active) return;
++            if (snapshot.val() !== true) { unavailable(); return; }
++            if (stops.length) return;
++            const current = ++generation;
++            let blocked = false;
++            const deny = () => {
++                if (!active || current !== generation || blocked) return;
++                blocked = true;
++                consumer.denied();
++            };
++            const watch = (suffix, callback) => sdk.onValue(sdk.ref(db, CALENDAR_PATH + suffix), snap => {
++                if (!active || current !== generation || blocked) return;
++                try { callback(snap.val()); } catch { deny(); }
++            }, deny);
++            stops = [
++                watch('/clock', value => consumer.clock(value && validateClock(value))),
++                watch('/births/' + id, consumer.birth),
++            ];
++        }, unavailable);
++        return () => {
++            active = false;
++            connection();
++            clear();
++        };
+     };
+ }
+diff --git a/player-050-rules-rc/index.html b/player-050-rules-rc/index.html
+index af1c566..e21b3c9 100644
+--- a/player-050-rules-rc/index.html
++++ b/player-050-rules-rc/index.html
+@@ -1,4 +1,4 @@
+-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; script-src-elem 'self' https://www.gstatic.com 'sha256-69+ZUMH0748aR2JIjjL2m8xyD/a+E0TN+Zwkh+2+UoU='; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com [RIFERIMENTO OPERATIVO OMESSO] wss://nightmares-companion-default-rtdb.europe-west1.firebasedatabase.app http://127.0.0.1:9099 http://127.0.0.1:9000 ws://127.0.0.1:9000; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#141619"><title>The World of the Nightmares — Player Companion</title><style>
++<!doctype html><html lang="it"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; script-src-elem 'self' https://www.gstatic.com 'sha256-zCX5KGdCZl/53jO3m7fOWCYv1AIxRSDM7kbffbON3+s='; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com [RIFERIMENTO OPERATIVO OMESSO] wss://nightmares-companion-default-rtdb.europe-west1.firebasedatabase.app http://127.0.0.1:9099 http://127.0.0.1:9000 ws://127.0.0.1:9000; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#141619"><title>The World of the Nightmares — Player Companion</title><style>
+ :root{color-scheme:dark;--bg:#141619;--panel:#1e2126;--panel2:#272b31;--line:#393d43;--text:#eae7df;--muted:#a9abb3;--accent:#c5b898;--red:#ed8581;--amber:#e5ba79;--green:#99c5a6;--radius:15px}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);padding:10px 14px;font-weight:650}button:hover{border-color:var(--accent)}button:disabled{opacity:.42;cursor:not-allowed}button.primary{background:var(--accent);color:#141619;border-color:var(--accent)}button.ghost{background:transparent}button.danger{color:var(--red)}input,select,textarea{width:100%;background:#15171a;border:1px solid var(--line);border-radius:9px;padding:10px;min-height:44px}input[type=checkbox]{width:19px;min-height:19px;accent-color:var(--accent);vertical-align:middle}input[type=file]{font-size:13px}label{display:block;color:var(--muted);font-size:13px;margin:10px 0 5px}label.check{display:flex;align-items:center;gap:8px;color:var(--text);margin:7px 0;font-size:14px}h1,h2,h3,p{margin:0 0 10px}h1{font-size:24px;line-height:1.15}h2{font-size:20px}h3{font-size:15px}small,.muted{color:var(--muted)}.red{color:var(--red)}.green{color:var(--green)}.amber{color:var(--amber)}.accent{color:var(--accent)}.num{font-variant-numeric:tabular-nums;font-weight:750;font-size:32px;line-height:1.1}.big{font-size:48px}.eyebrow{font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--accent);font-weight:750}.wrap{max-width:740px;margin:auto;padding:16px 14px 100px}.header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:13px 15px;background:#141619f5;border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}.header .grow{min-width:0}.header .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:750;font-size:18px}.headwrap{max-width:740px;margin:auto}.avatar{width:48px;height:48px;border-radius:50%;border:2px solid var(--accent);object-fit:cover;background:var(--panel2);display:grid;place-items:center;flex-shrink:0;font-size:22px;color:var(--accent)}.grow{flex:1}.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.stack{display:grid;gap:10px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}.panel.accentline{border-top:3px solid var(--accent)}.tile{background:var(--panel2);padding:13px;border-radius:11px}.notice{border:1px solid #6b563a;background:#342c22;border-radius:10px;padding:12px;margin:10px 0;color:#f0d7b3}.notice.bad{border-color:#704242;background:#352527;color:#fac4c0}.notice.ok{border-color:#3e614e;background:#20332a;color:#c0e0ca}.rule{margin:10px 0;color:var(--muted);font-size:13px}.nav{position:fixed;bottom:0;left:0;right:0;background:#191c20f5;border-top:1px solid var(--line);z-index:6;padding:7px 8px max(7px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:5px}.nav button{flex:1;max-width:175px;background:transparent;border:0;color:var(--muted);font-size:12px;display:grid;justify-items:center;gap:3px;padding:5px 2px}.nav button.active{color:var(--accent);background:var(--panel2)}.nav svg{width:22px;height:22px}.nav button:disabled{opacity:.28}.icon{width:20px;height:20px;vertical-align:middle;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.bell{position:relative;padding:10px}.badge{position:absolute;top:-5px;right:-5px;background:#bd554d;color:white;border-radius:50%;min-width:20px;height:20px;display:grid;place-items:center;font-size:11px}.cardlink{width:100%;text-align:left;background:var(--panel);padding:15px;border-radius:var(--radius);margin-bottom:10px}.cardlink h2{margin:0}.bar{height:12px;display:flex;background:#373b42;border-radius:6px;overflow:hidden;margin:12px 0}.bar span{height:100%;background:var(--accent)}.bar span.over{background:#c64f54}.stressbar{display:flex;gap:4px;margin:12px 0}.stressbar span{flex:1;min-width:0;height:27px;border:1px solid var(--line);border-radius:5px;display:grid;place-items:center;font-size:11px;color:var(--muted)}.stressbar span.on{background:#8271a4;color:white;border-color:transparent}.stressbar span.on.warn{background:#ae8146}.stressbar span.on.crit{background:#b7484b}.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(50px,1fr));gap:7px}.slots button{display:grid;gap:2px;justify-items:center;padding:11px 5px}.slots button.sel,.selected{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:#34322e}.slotnum{font-size:22px}.anatomy{position:relative;display:grid;grid-template-columns:1fr minmax(100px,42%) 1fr;gap:5px;align-items:center}.anatomy .side{display:grid;gap:64px}.anatomy .center{display:grid;justify-items:center;gap:5px}.zone{width:100%;min-height:62px;padding:7px 4px;display:grid;justify-items:center;gap:4px;font-size:11px}.boxes{display:flex;gap:5px}.sq{width:17px;height:17px;border-radius:3px;border:1px solid #a2a3a6;display:inline-block}.sq.w{background:#ba8b46}.sq.t{background:#548d68}.sq.pending{background:#ce574f}.bodypic{width:100%;max-height:300px;display:block}.bodypic path{stroke:#999;stroke-width:1;cursor:pointer}.bodypic path.active{stroke:#eee;stroke-width:2}.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--muted);margin:10px 0}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}.line{height:1px;background:var(--line);margin:12px 0}.conditions{display:grid;gap:6px}.condition{border-left:3px solid var(--amber);padding:6px 10px;background:var(--panel2);border-radius:4px}.modalback{position:fixed;inset:0;background:#000a;z-index:20;display:flex;align-items:center;justify-content:center;padding:12px}.modal{width:min(100%,570px);max-height:90dvh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 12px 60px #000a}.modal h2{margin-bottom:0}.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.modalhead button{padding:5px 11px}.formerr{color:var(--red);margin-top:8px;font-size:13px}.log{font-size:13px;border-bottom:1px solid var(--line);padding:8px 0}.hidden{display:none!important}.full{width:100%}details summary{cursor:pointer;color:var(--muted);padding:10px 0}textarea{min-height:80px}.setup{max-width:570px;margin:auto;padding:22px 14px}.setup h1{font-size:28px}.portraitpreview{width:84px;height:84px;border-radius:50%;border:2px solid var(--accent);object-fit:cover;background:#25282e;display:grid;place-items:center;font-size:30px;color:var(--accent)}.pill{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:3px 7px}.footer{font-size:11px;color:var(--muted);text-align:center;margin-top:12px}.centertext{text-align:center}.actionlist button{text-align:left;width:100%;margin-bottom:7px}.compact{padding:8px 12px}.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);z-index:30;background:#363b42;border:1px solid #646972;padding:10px 14px;border-radius:10px;max-width:90%;font-size:13px;box-shadow:0 4px 20px #0008}.statlabel{font-size:12px;color:var(--muted)}@media(max-width:375px){.panel{padding:12px}.wrap{padding-inline:9px}.anatomy .side{gap:45px}.zone{font-size:10px}.grid3{gap:5px}.num{font-size:27px}.big{font-size:42px}}@media(min-width:650px){.wrap{padding:22px 20px 100px}.bodypic{max-height:350px}.anatomy .side{gap:90px}}
+ 
+ /* Layout adattivo: nessun vincolo di orientamento. */
+@@ -54,6 +54,112 @@ h1,h2{font-family:Georgia,'Times New Roman',serif;font-weight:600;letter-spacing
+  .mail-notification-dialog [data-mail-close]{margin-top:14px}
+ .campaign .campaign-mail-card{margin-top:10px;border:1px solid #575149;border-radius:10px;padding:12px}
+  .campaign .campaign-mail-date{display:block;color:#c8bcab}.campaign .campaign-mail-card p{margin:8px 0 10px}.campaign .campaign-mail-card button{min-height:44px}
++
++/* M012.3 · Copertina e viste della scheda personale */
++:root{
++  --bg:#151619;
++  --panel:#1d1f21;
++  --panel2:#26282a;
++  --line:#47494b;
++  --text:#f0ece3;
++  --muted:#c0bbb0;
++  --title-font:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
++}
++body{background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--accent) 10%,var(--bg)),transparent 34rem),var(--bg)}
++h1,h2,.mechanic-heading,.header .name,.session-invite-dialog h2,#combat-notification-dialog h2{
++  font-family:var(--title-font);font-size:23px;font-weight:700;line-height:1.15
++}
++h3{font-family:var(--title-font);font-size:16px;line-height:1.2}
++:is(button,a,summary,input,select,textarea):focus-visible,[tabindex="-1"]:focus-visible{
++  outline:2px solid #ffdb9a;outline-offset:3px
++}
++details summary{min-height:44px;padding:12px 0}
++.header{border-bottom-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
++.header .headwrap{flex-wrap:wrap}
++.header .name{font-size:17px}
++.header button,.nav button{min-height:44px;min-width:44px}
++.sheet-controls{display:flex;gap:6px;min-width:0}
++.sheet-controls .sheet-link,.campaign .campaign-link:not([hidden]){
++  display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 12px;
++  border:1px solid var(--line);border-radius:8px;color:var(--text);font-weight:650;text-decoration:none
++}
++.sheet-controls .sheet-link:hover,.campaign .campaign-link:hover{border-color:var(--accent)}
++.nav button.active{
++  background:color-mix(in srgb,var(--accent) 13%,var(--panel));
++  border-color:color-mix(in srgb,var(--accent) 65%,var(--line));
++}
++.sheet-cover{
++  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;
++  padding:clamp(12px,2.1vw,22px);margin-bottom:10px;border:1px solid var(--line);
++  border-top:2px solid var(--accent);border-radius:12px;
++  background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 13%,var(--panel)),var(--panel) 70%)
++}
++.sheet-portrait{
++  width:clamp(65px,9vw,100px);height:clamp(65px,9vw,100px);
++  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 17%,transparent)
++}
++.sheet-cover h1{margin:4px 0;overflow-wrap:anywhere}
++.sheet-cover .eyebrow{color:var(--accent)}
++.sheet-cover-meta{margin:4px 0 9px;color:var(--muted);overflow-wrap:anywhere}
++.sheet-stats{
++  display:flex;flex-wrap:wrap;gap:7px 14px;list-style:none;padding:0;margin:0;
++  font-variant-numeric:tabular-nums
++}
++.sheet-stat-value{font-size:1.05rem;font-weight:750;color:var(--text)}
++.sheet-level{margin-top:8px}
++.homegrid{margin-bottom:10px}
++.homegrid .cardlink{
++  min-width:0;text-align:left;border-top:2px solid var(--accent);
++  background:color-mix(in srgb,var(--accent) 8%,var(--panel))
++}
++.homegrid .mechanic-heading{min-width:0;overflow-wrap:anywhere}
++.homegrid .num{font-size:1.2rem}
++.homegrid .stressbar{margin:7px 0}.homegrid .stressbar span{height:20px}
++.homegrid .bar{margin:7px 0}
++.timebar{flex-wrap:wrap;margin:11px 0}
++.timebar small{min-width:9ch}
++.campaign{
++  padding:clamp(11px,1.8vw,16px);
++  border-color:color-mix(in srgb,var(--accent) 24%,var(--line))
++}
++#campaign-title,#campaign-mail,#campaign-rituals{scroll-margin-top:10rem}
++.campaign [role=status]{margin-block:5px}
++.campaign-overview{
++  display:grid;gap:8px;
++  grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr))
++}
++.campaign-overview>:not([hidden]){
++  min-width:0;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--panel2)
++}
++.campaign-overview h3{margin:0 0 5px}
++.campaign-overview p{margin:3px 0}
++.campaign #campaign-calendar details>summary{padding-block:11px}
++.campaign-disclosures{margin-top:8px}
++.campaign-disclosures>details,.campaign-account{border-top:1px solid var(--line)}
++.campaign-account:not(:has(> :not(summary):not([hidden]))){display:none}
++.campaign-account form:not([hidden]){margin-bottom:7px}
++.player-calendar-progress{
++  position:relative;display:flex;height:12px;margin:6px 0 12px;
++  border-radius:4px;box-shadow:0 0 0 1px var(--line);isolation:isolate
++}
++.player-calendar-progress[hidden]{display:none}
++.player-calendar-progress__period{flex:var(--period-days) 0 0;min-width:0;background:var(--period-tone)}
++.player-calendar-progress__period:first-child{border-radius:4px 0 0 4px}
++.player-calendar-progress__period:nth-last-child(2){border-radius:0 4px 4px 0}
++.player-calendar-progress__marker{
++  position:absolute;inset-block:-3px;inset-inline-start:var(--day-position);width:2px;
++  transform:translateX(-50%);background:var(--text);box-shadow:0 0 0 1px var(--bg);z-index:1;pointer-events:none
++}
++@media(min-width:760px){.homegrid{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}}
++@media(max-width:539px){
++  .header .headwrap{gap:5px}
++  .sheet-controls{order:1;flex:0 0 100%;margin-top:3px}
++  .sheet-controls>*{flex:1}
++  #campaign-title,#campaign-mail,#campaign-rituals{scroll-margin-top:13rem}
++}
++@media(orientation:landscape) and (max-height:520px){
++  .nav button{padding-block:2px}.sheet-controls{margin-top:0}
++}
+  </style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"></head><body><div id="app"></div><div id="modalRoot"></div><div id="toastRoot"></div>
+ <div id="campaign-combat" class="combat-status" role="status" hidden>
+   <span data-combat-icon aria-hidden="true"></span>
+@@ -91,11 +197,12 @@ h1,h2{font-family:Georgia,'Times New Roman',serif;font-weight:600;letter-spacing
+ </dialog>
+ <section id="campaign" class="panel campaign" aria-labelledby="campaign-title">
+   <div class="row between">
+-    <h2 id="campaign-title">Campagna</h2>
+-    <a id="campaign-mail-link" href="#campaign-mail" hidden>Messaggi</a>
++    <h2 id="campaign-title" tabindex="-1">Campagna</h2>
++    <a id="campaign-mail-link" class="campaign-link" href="#campaign-mail" hidden>Messaggi</a>
+   </div>
+   <p id="campaign-status" role="status">Scheda personale disponibile offline.</p>
+   <p id="campaign-place" class="muted" role="status" hidden></p>
++  <div class="campaign-overview">
+   <section id="campaign-calendar" hidden aria-labelledby="campaign-calendar-title">
+     <h3 id="campaign-calendar-title">Calendario della Ferita</h3>
+     <p data-calendar-date aria-live="polite"></p>
+@@ -108,8 +215,12 @@ h1,h2{font-family:Georgia,'Times New Roman',serif;font-weight:600;letter-spacing
+       <p>Il Cataclisma segna l’Anno Zero d.C.</p>
+     </details>
+   </section>
++  <div id="campaign-session" role="region" aria-label="Sessione e punti esperienza" hidden></div>
++  </div>
+   <p id="campaign-local" class="muted" hidden></p>
+   <button id="campaign-advance" data-act="level" type="button" hidden>Applica avanzamento confermato</button>
++  <details class="campaign-account" open>
++    <summary>Account campagna</summary>
+   <form id="campaign-login" hidden>
+     <label>Email <input name="email" type="email" autocomplete="username" required></label>
+     <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+@@ -120,7 +231,8 @@ h1,h2{font-family:Georgia,'Times New Roman',serif;font-weight:600;letter-spacing
+     <button type="submit">Apri anteprima</button>
+   </form>
+   <button id="campaign-logout" type="button" hidden>Esci dalla campagna</button>
+-  <div id="campaign-session" hidden></div>
++  </details>
++  <div class="campaign-disclosures">
+   <details id="campaign-mail" hidden>
+     <summary id="campaign-mail-summary">Messaggi</summary>
+     <div id="campaign-messages"></div>
+@@ -130,6 +242,7 @@ h1,h2{font-family:Georgia,'Times New Roman',serif;font-weight:600;letter-spacing
+     <div data-ritual-cards></div>
+     <p role="status"></p>
+   </details>
++  </div>
+   <p id="campaign-action" role="status"></p>
+ </section>
+ <script>
+@@ -161,8 +274,48 @@ let S=blank(),undoStack=[],view='home',zone=0,magicDraft=null,traumaDraft=null,p
+ function commit(label,fn){undoStack.push(clone(S));if(undoStack.length>30)undoStack.shift();fn();S.history.push({t:S.clock,msg:label});if(S.history.length>250)S.history.shift();save();render();}
+ function toast(msg){document.getElementById('toastRoot').innerHTML=`<div class="toast" role="status">${esc(msg)}</div>`;clearTimeout(toast.timer);toast.timer=setTimeout(()=>document.getElementById('toastRoot').innerHTML='',2700)}
+ function navigate(v,z){if(z!==undefined)zone=Number(z);view=v;closeModal();render();window.scrollTo(0,0)}
+-function modal(title,html){document.getElementById('modalRoot').innerHTML=`<div class="modalback" role="presentation"><section class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modalhead"><h2>${esc(title)}</h2><button class="ghost" data-act="close" aria-label="Chiudi">✕</button></div>${html}</section></div>`;}
+-function closeModal(){document.getElementById('modalRoot').innerHTML=''}
++let modalReturn=null;
++function modal(title,html){
++  const root=document.getElementById('modalRoot');
++  if(!root.firstElementChild){
++    const opener=document.activeElement;
++    modalReturn=opener instanceof HTMLElement?{opener,epoch:personalEpoch}:null;
++  }
++  root.innerHTML=`<div class="modalback" role="presentation"><section class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="modalhead"><h2>${esc(title)}</h2><button class="ghost" data-act="close" aria-label="Chiudi">✕</button></div>${html}</section></div>`;
++  root.querySelector('[data-act="close"]').focus({preventScroll:true});
++}
++function closeModal(){
++  const root=document.getElementById('modalRoot');
++  if(!root.firstElementChild)return;
++  const target=modalReturn;
++  modalReturn=null;
++  root.replaceChildren();
++  if(!target)return;
++  queueMicrotask(()=>{
++    if(root.firstElementChild||target.epoch!==personalEpoch||document.querySelector('dialog[open]'))return;
++    if(target.opener.isConnected){target.opener.focus({preventScroll:true});return}
++    const keys=['act','view','i','k','n'];
++    const matches=target.opener.dataset.act?[...document.querySelectorAll('#app [data-act]')].filter(candidate=>
++      keys.every(key=>candidate.dataset[key]===target.opener.dataset[key])&&!candidate.disabled&&candidate.getClientRects().length):[];
++    const fallback=matches.length===1?matches[0]:document.querySelector('.nav [aria-current="page"]');
++    fallback?.focus({preventScroll:true});
++  });
++}
++function keepModalFocus(event){
++  const active=document.querySelector('#modalRoot .modal');
++  if(!active||document.querySelector('dialog[open]'))return;
++  if(event.key==='Escape'){event.preventDefault();closeModal();return}
++  if(event.key!=='Tab')return;
++  const buttons=[...active.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,a[href]')]
++    .filter(element=>element.tabIndex>=0&&element.getClientRects().length);
++  if(!buttons.length)return;
++  const first=buttons[0],last=buttons[buttons.length-1];
++  if(!active.contains(document.activeElement)||(event.shiftKey?document.activeElement===first:document.activeElement===last)){
++    event.preventDefault();
++    (event.shiftKey?last:first).focus();
++  }
++}
++
+ function err(msg){let e=document.querySelector('#modalRoot .formerr')||document.querySelector('#app .formerr');if(e)e.textContent=msg;else toast(msg)}
+ function getForm(id){return new FormData(document.getElementById(id))}function integer(v,min,max){let n=Number(v);return v!==''&&v!==null&&Number.isInteger(n)&&n>=min&&n<=max?n:null}
+ function lesionTable(i){return LESIONS[i<2?i:i<4?2:3]}function lesion(z,i){return z.grade&&z.row!==null?lesionTable(i)[z.row]:null}
+@@ -193,9 +346,73 @@ function profileHTML(p,editing=false){return `<form id="profileForm"><div class=
+ function readProfileDraft(){let f=document.getElementById('profileForm');if(!f)return profileDraft;let d=new FormData(f),p=clone(profileDraft);p.player=d.get('player');p.name=personalCharacter?.name||d.get('name');p.sex=d.get('sex')==='Femmina'?'Femmina':'Maschio';p.alignment=d.get('alignment');p.classes=p.classes.map((c,i)=>({name:d.get('class'+i),level:Number(d.get('level'+i))}));p.attrs=ATTR.map((a,i)=>Number(d.get('attr'+i)));['hp','fort','ref','will','conc'].forEach(k=>{if(d.has(k))p[k]=Number(d.get(k))});for(let k of Object.keys(TRAD)){if(d.has('li-'+k)){let oldClass=profileDraft.classes.find(c=>c.name===k),newClass=p.classes.find(c=>c.name===k);if(!oldClass||!newClass)continue;let previous=magicDefaults(k,oldClass.level,profileDraft.attrs),next=magicDefaults(k,newClass.level,p.attrs),existing=profileDraft.magic[k]||previous;let li=Number(d.get('li-'+k)),slot=Number(d.get('slot-'+k));if(oldClass.level!==newClass.level||profileDraft.attrs[TRAD[k][0]]!==p.attrs[TRAD[k][0]]){if(li===previous.li)li=next.li;if(slot===previous.slot)slot=next.slot}p.magic[k]={...existing,enabled:true,li,slot,anchor:['Chierico','Paladino'].includes(k)?d.has('anchor-'+k):true}}}for(let k of Object.keys(p.magic)){if(!eligible(p).includes(k))delete p.magic[k]}return p}
+ function setup(){profileDraft=profileDraft||profileDefault();document.documentElement.style.setProperty('--accent',CLASSES[profileDraft.classes[0].name]||'#c5b898');document.getElementById('app').innerHTML=`<main class="setup"><div class="brandintro">${brand()}<div><div class="eyebrow">The World of the Nightmares · 3.5</div><h1>Player Companion</h1></div></div><p class="muted">Versione ${VERSION} · Crea il tuo personaggio</p><div class="panel accentline">${profileHTML(profileDraft)}</div><div class="stack">${button('Importa personaggio','import','','full')}${button('Installazione e aggiornamenti','appInfo','','ghost full')}</div><div class="footer">Scheda personale locale · <span class="connectionState"></span></div>${storageWarning?'<div class="notice bad">Salvataggio locale non disponibile. Verifica le impostazioni del browser.</div>':''}</main>`}
+ function rerenderProfile(){if(S.profile){modal('Modifica personaggio',profileHTML(profileDraft,true));document.documentElement.style.setProperty('--accent',CLASSES[profileDraft.classes[0].name]||'#c5b898')}else setup()}
+-function render(){if(recoveryRaw!==null){recoveryScreen();return}if(!S.profile){setup();return}let p=S.profile;document.documentElement.style.setProperty('--accent',CLASSES[p.classes[0].name]||'#c5b898');let a=alerts(),keys=casterKeys();if(view==='magic'&&!keys.length)view='home';document.getElementById('app').innerHTML=`<div class="header"><div class="headwrap row" style="width:100%">${brand()}${avatar(p)}<div class="grow"><div class="eyebrow brandlabel">The World of the Nightmares</div><div class="name">${esc(personalCharacter?.name||p.name)}</div><small>${esc(p.classes.map(c=>c.name+' '+c.level).join(' / '))}</small></div><button class="bell ghost" data-act="alerts" aria-label="Azioni in sospeso">${ico('bell')}${a.length?`<span class="badge">${a.length}</span>`:''}</button><button class="ghost compact" data-act="settings" aria-label="Impostazioni">${ico('gear')}</button></div></div><main class="wrap"><div class="timebar"><small>${clockLabel()}</small>${button('+1 round','advance','data-rounds="1"','compact ghost')}${button('Tempo di gioco','time','','compact ghost')}</div>${storageWarning?'<div class="notice bad">Salvataggio locale non riuscito (memoria piena, non accessibile o dati modificati in un’altra finestra). Esporta subito il personaggio dalle Impostazioni.</div>':''}${view==='home'?home():view==='wounds'?wounds():view==='stress'?stressView():magicView()}<div class="footer">THE WORLD OF THE NIGHTMARES · v${VERSION} · <span class="connectionState"></span></div></main><nav class="nav">${[['home','Home'],['wounds','Ferite'],['stress','Stress'],['magic','Carico']].map(([v,t])=>`<button data-act="nav" data-view="${v}" class="${v===view?'active':''}" ${v==='magic'&&!keys.length?'disabled':''}>${ico(v)}${t}</button>`).join('')}</nav>`}
++function render(){
++  if(recoveryRaw!==null){recoveryScreen();return}
++  if(!S.profile){setup();return}
++  const p=S.profile, pending=alerts();
++  document.documentElement.style.setProperty('--accent',CLASSES[p.classes[0].name]||'#c5b898');
++  const pages=[['home','Home'],['wounds','Ferite'],['stress','Stress']];
++  if(casterKeys().length) pages.push(['magic','Carico Magico']);
++  else if(view==='magic') view='home';
++  const time=`<div class="timebar"><small>${clockLabel()}</small>${button('+1 round','advance','data-rounds="1"','compact ghost')}${button('Tempo di gioco','time','','compact ghost')}</div>`;
++  const content=view==='home'?home():view==='wounds'?wounds():view==='stress'?stressView():magicView();
++  document.getElementById('app').innerHTML=`<header class="header"><div class="headwrap row" style="width:100%">
++    ${brand()}${avatar(p)}
++    <div class="grow"><div class="eyebrow brandlabel">The World of the Nightmares</div>
++      <div class="name">${esc(personalCharacter?.name||p.name)}</div>
++      <small>${esc(p.classes.map(c=>c.name+' '+c.level).join(' / '))}</small>
++    </div>
++    <div class="sheet-controls">
++      ${button('Scheda','editProfile','type="button"','ghost compact')}
++      <a class="sheet-link" href="#campaign-title">Campagna</a>
++    </div>
++    <button class="bell ghost" data-act="alerts" aria-label="Azioni in sospeso">${ico('bell')}${pending.length?`<span class="badge">${pending.length}</span>`:''}</button>
++    <button class="ghost compact" data-act="settings" aria-label="Impostazioni">${ico('gear')}</button>
++  </div></header>
++  <main class="wrap">
++    ${storageWarning?'<div class="notice bad">Salvataggio locale non riuscito (memoria piena, non accessibile o dati modificati in un’altra finestra). Esporta subito il personaggio dalle Impostazioni.</div>':''}
++    ${view==='home'?content+time:time+content}
++    <div class="footer">THE WORLD OF THE NIGHTMARES · v${VERSION} · <span class="connectionState"></span></div>
++  </main>
++  <nav class="nav" aria-label="Scheda personale">${pages.map(([v,t])=>`<button data-act="nav" data-view="${v}" ${v===view?'class="active" aria-current="page"':''}>${ico(v)}${t}</button>`).join('')}</nav>`
++}
+ function stressBar(){return `<div class="stressbar">${Array.from({length:10},(_,i)=>`<span class="${i<S.stress?'on':''} ${i>=6?'warn':''} ${i===9?'crit':''}">${i+1}</span>`).join('')}</div>`}function loadBar(l){let m=Math.max(l,S.load,1);return `<div class="bar"><span style="width:${100*Math.min(S.load,l)/m}%"></span><span class="over" style="width:${100*Math.max(0,S.load-l)/m}%"></span></div>`}
+-function home(){let p=S.profile,b=bonuses(),keys=casterKeys(),w=S.zones.filter(z=>z.w||z.pending).length,m=S.zones.filter(z=>z.grade).length,e=activeEffects();return `<div class="row between" style="margin-bottom:12px"><div><div class="eyebrow">${esc(p.player)}</div><small>${esc(p.alignment)}</small></div>${button(ico('up')+' Level Up','level','','ghost')}</div><div class="grid"><div class="panel"><div class="statlabel">Soglia di Trauma</div><div class="num">${threshold()}</div><small>${p.hp} PF massimi</small></div><div class="panel"><div class="statlabel">Tempra</div><div class="num">${signed(b.fort)}</div><small>TS contro Ferite</small></div></div><div class="homegrid"><button class="cardlink" data-act="nav" data-view="wounds"><div class="row"><span class="accent">${ico('wounds')}</span><h2 class="grow">Ferite</h2>${ico('arrow')}</div><div class="row between" style="margin-top:10px"><div><span class="num">${w}</span> <small>Ferite / traumi</small></div><div><span class="num">${m}</span> <small>Menomazioni</small></div></div></button><button class="cardlink" data-act="nav" data-view="stress"><div class="row"><span style="color:#b49ace">${ico('stress')}</span><h2 class="grow">Stress</h2><span class="num ${S.stress>=7?'amber':''}">${S.stress}/10</span>${ico('arrow')}</div>${stressBar()}<small>${S.collapse?'Crollo in gestione':isLucid()?'Giornata di lucidità attiva':S.stress>=7?'Sotto pressione':'In controllo'}</small></button>${keys.length?`<button class="cardlink" data-act="nav" data-view="magic"><div class="row"><span style="color:#9bbce5">${ico('magic')}</span><h2 class="grow">Carico Magico</h2><span class="num ${S.load>limit(keys[0])?'red':''}">${S.load}/${limit(keys[0])}</span>${ico('arrow')}</div>${loadBar(limit(keys[0]))}<small>Concentrazione ${signed(b.conc)}${keys.length>1?' · limite '+keys[0]:''}</small></button>`:''}</div>${e.length?`<div class="panel"><h3>Conseguenze attive</h3><div class="conditions">${e.map(t=>`<div class="condition">${esc(t)}</div>`).join('')}</div></div>`:''}`}
++function home(){
++  const p=S.profile, b=bonuses(), keys=casterKeys(), effects=activeEffects();
++  const wounds=S.zones.filter(z=>z.w||z.pending).length;
++  const injuries=S.zones.filter(z=>z.grade).length;
++  return `<section class="sheet-cover" aria-labelledby="sheet-cover-title">
++    ${avatar(p,'avatar sheet-portrait')}
++    <div>
++      <p class="eyebrow">${esc(p.classes.map(c=>c.name+' '+c.level).join(' / '))} · Livello ${totalLevel()}</p>
++      <h1 id="sheet-cover-title" data-cover-name>${esc(personalCharacter?.name||p.name)}</h1>
++      <p class="sheet-cover-meta">${esc(p.player)} · ${esc(p.alignment)}</p>
++      <ul class="sheet-stats">
++        <li><span class="sheet-stat-value">${p.hp}</span> PF massimi</li>
++        <li><span class="sheet-stat-value">${threshold()}</span> Soglia di Trauma</li>
++        <li><span class="sheet-stat-value">${signed(b.fort)}</span> Tempra</li>
++      </ul>
++      ${button(ico('up')+' Level Up','level','','ghost compact sheet-level')}
++    </div>
++  </section>
++  <div class="homegrid">
++    <button class="cardlink" data-act="nav" data-view="wounds">
++      <span class="row"><span class="accent" aria-hidden="true">${ico('wounds')}</span><span class="mechanic-heading grow">Ferite</span><span class="num">${wounds}</span>${ico('arrow')}</span>
++      <small>${injuries} Menomazioni</small>
++    </button>
++    <button class="cardlink" data-act="nav" data-view="stress">
++      <span class="row"><span class="accent" aria-hidden="true">${ico('stress')}</span><span class="mechanic-heading grow">Stress</span><span class="num ${S.stress>=7?'amber':''}">${S.stress}/10</span>${ico('arrow')}</span>
++      ${stressBar()}
++      <small>${S.collapse?'Crollo in gestione':isLucid()?'Giornata di lucidità attiva':S.stress>=7?'Sotto pressione':'In controllo'}</small>
++    </button>
++    ${keys.length?`<button class="cardlink" data-act="nav" data-view="magic">
++      <span class="row"><span class="accent" aria-hidden="true">${ico('magic')}</span><span class="mechanic-heading grow">Carico Magico</span><span class="num ${S.load>limit(keys[0])?'red':''}">${S.load}/${limit(keys[0])}</span>${ico('arrow')}</span>
++      ${loadBar(limit(keys[0]))}
++      <small>Concentrazione ${signed(b.conc)}${keys.length>1?' · limite '+keys[0]:''}</small>
++    </button>`:''}
++  </div>
++  ${effects.length?`<div class="panel"><h3>Conseguenze attive</h3><div class="conditions">${effects.map(t=>`<div class="condition">${esc(t)}</div>`).join('')}</div></div>`:''}`
++}
+ function zoneColor(z){return z.grade===2?'#b93039':z.grade===1?'#a16a38':z.pending?'#bd574c':z.w?z.w.treated?'#548d68':'#b38b4e':'#42464d'}
+ function zoneButton(i){let z=S.zones[i];return `<button class="zone ${zone===i?'selected':''}" data-act="zone" data-i="${i}"><span>${ZONES[i]}</span><span class="boxes"><i class="sq ${z.w?z.w.treated?'t':'w':''}"></i><i class="sq ${z.pending?'pending':''}"></i></span>${z.grade?`<span class="${z.grade===2?'red':'amber'}">Menom. ${z.grade===1?'I':'II'}</span>`:''}</button>`}
+ function anatomicalPlate(){const a=ART[S.profile.sex]||ART.Maschio;const pal=z=>z.grade===2?'#bc3d43':z.grade===1?'#bd895a':z.pending?'#c16b57':z.w?z.w.treated?'#83aa8f':'#c6a166':'#b4ab96';return `<svg class="bodypic engraved" viewBox="0 0 ${a.w} ${a.h}" aria-label="Tavola anatomica ${S.profile.sex==='Femmina'?'femminile':'maschile'}"><defs><clipPath id="anatomyClip">${a.paths.map(d=>`<path d="${d}"/>`).join('')}</clipPath></defs><g class="plate-guides" fill="none"><ellipse cx="${a.w/2}" cy="${a.h*.49}" rx="${a.w*.47}" ry="${a.h*.44}"/><path d="M${a.w/2} 0V${a.h} M0 ${a.h*.49}H${a.w}"/></g>${a.paths.map((d,i)=>`<path data-act="zone" data-i="${i}" tabindex="0" role="button" aria-label="${ZONES[i]}" class="region ${zone===i?'active':''}" d="${d}" fill="${pal(S.zones[i])}"/>`).join('')}<image href="${a.ink}" width="${a.w}" height="${a.h}" clip-path="url(#anatomyClip)" pointer-events="none"/><path class="regionOutline" d="${a.paths[zone]}" fill="none" pointer-events="none"/></svg>`}
+@@ -376,7 +593,7 @@ case 'ecoForm':case 'focusForm':case 'leavesForm':{let k=d.get('k'),key=id==='ec
+ case 'specialForm':{let k=magicKey(),kind=d.get('kind'),cost=integer(d.get('cost'),0,99),slot=integer(d.get('slot'),0,9);if(cost===null||slot===null||!d.has('authorized')){err('Conferma i valori autorizzati dal Master.');return}if(kind==='assist'&&(cost<1||cost>Math.max(1,slot))){err('Quota non valida.');return}if(kind==='ritual'){const prepared=ritualManual,checked=prepared&&inspectRitual(prepared.detail);if(!checked?.values||checked.key!==k||JSON.stringify(checked.values)!==JSON.stringify(prepared.values)||cost!==prepared.detail.row.share||slot!==prepared.detail.row.slot||Number(d.get('over'))!==(checked.values.dc??0)||Number(d.get('situ'))!==checked.values.ritualBonus){err('La scheda o la quota è cambiata. Riapri la comunicazione.');return}ritualManual=null;view='magic';}let after=S.load+cost,excess=Math.max(0,after-limit(k)),over=kind==='assist'?(excess?15+slot+excess:0):Number(d.get('over')),b=bonuses().conc+Number(d.get('situ')||0);if(kind!=='assist'&&excess&&over===0){err('Il Carico supera il Limite: chiedi una CD al Master.');return}let c={key:k,slot,cost,full:cost,after,excess,ord:0,over,ordinary:b,overBonus:b+focusValue(k),role:'special',retry:false,situ:Number(d.get('situ')||0),situOrd:0,situOver:0};closeModal();commit('Magia speciale · quota '+cost,()=>{if(over)S.pendingCast=c;else finishCast(c,'success')});break}
+ }}
+ document.addEventListener('click',e=>{let el=e.target.closest('[data-act]');if(!el||el.disabled)return;e.preventDefault();try{handleAction(el)}catch(err){console.error(err);toast('Operazione non riuscita: '+err.message)}});
+-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if((e.key==='Enter'||e.key===' ')&&e.target.matches('path[data-act]')){e.preventDefault();handleAction(e.target)}});
++document.addEventListener('keydown',e=>{keepModalFocus(e);if(!e.defaultPrevented&&(e.key==='Enter'||e.key===' ')&&e.target.matches('path[data-act]')){e.preventDefault();handleAction(e.target)}});
+ document.addEventListener('submit',e=>{e.preventDefault();try{submitForm(e.target)}catch(ex){console.error(ex);err('Errore: '+ex.message)}});
+ document.addEventListener('input',e=>{let f=e.target.form;if(!f)return;if(f.id==='profileForm'&&e.target.name?.startsWith('attr')){let i=Number(e.target.name.slice(4));let el=document.getElementById('attrmod'+i);if(el)el.textContent='Mod. '+signed(mod(e.target.value));if(!S.profile&&integer(e.target.value,1,99)!==null){let next=autoCreation(profileDraft,readProfileDraft());for(let k of ['hp','fort','ref','will'])f.elements[k].value=next[k];for(let k of eligible(next)){let t=initMagic(next,k);if(f.elements['slot-'+k])f.elements['slot-'+k].value=t.slot;if(f.elements['li-'+k])f.elements['li-'+k].value=t.li}profileDraft=next}}if(f.id==='traumaForm'){if(e.target.name==='damage')updateTrauma();else updateTS()}if(f.id==='defectForm')updateDefect();if(f.id==='treatForm')updateHeal();if(f.id==='castForm')updateCast();if(f.id==='levelForm'&&(e.target.name==='gain'||/^a[0-5]$/.test(e.target.name)))updateLevel()});
+ document.addEventListener('change',async e=>{let f=e.target.form;if(e.target.id==='portraitInput'){let file=e.target.files[0];if(!file)return;const epoch=personalEpoch;try{let bitmap=await createImageBitmap(file),size=384,canvas=document.createElement('canvas');canvas.width=canvas.height=size;let ctx=canvas.getContext('2d'),s=Math.min(bitmap.width,bitmap.height);ctx.drawImage(bitmap,(bitmap.width-s)/2,(bitmap.height-s)/2,s,s,0,0,size,size);if(epoch!==personalEpoch)return;profileDraft=readProfileDraft();profileDraft.portrait=canvas.toDataURL('image/jpeg',.84);rerenderProfile()}catch(ex){toast('Immagine non leggibile. Prova JPG o PNG.')}return}if(e.target.id==='magicTrad'){magicDraft={key:e.target.value,slot:null};render();return}if(!f)return;if(f.id==='profileForm'&&(/^(class|level)\d+$/.test(e.target.name))){let next=readProfileDraft();profileDraft=S.profile?next:autoCreation(profileDraft,next);rerenderProfile()}if(f.id==='traumaForm'){if(['source','critical','special'].includes(e.target.name))updateTrauma();else updateTS()}if(f.id==='treatForm')updateHeal();if(f.id==='castForm')updateCast();if(f.id==='levelForm'){if(e.target.name==='class')updateLevel(true);else updateLevel()}if(f.id==='backlashForm'&&e.target.name==='effect')updateBack();if(f.id==='defectForm'&&f.elements.percent){updateDefect();return}if(f.id==='defectForm'&&e.target.name==='existing'&&e.target.value!=='new'){let d=S.defects[Number(e.target.value)];if(d)for(let k of ['name','text','trigger','bonus'])f.elements[k].value=d[k]}});
+@@ -393,10 +610,31 @@ document.addEventListener('change',async e=>{let f=e.target.form;if(e.target.id=
+  function applyUpdate(){if(S.profile&&!save()){toast('Salvataggio non riuscito. Esporta il backup prima di aggiornare.');return}if(recoveryRaw!==null){toast('Recupera prima i dati locali.');return}if(reloadNeeded){location.reload();return}if(!swReg?.waiting){toast('Aggiornamento non ancora pronto.');return}applying=true;swReg.waiting.postMessage({type:'ACTIVATE_UPDATE'});toast('Attivazione aggiornamento…')}
+ // Rebuild the preview only after the current view has been attached.
+ const rawRender=render;render=function(){
+-if(KEY===null||personalCharacter?.offline&&!S.profile){document.getElementById('app').innerHTML='<main class="wrap"></main>';}
+-else rawRender();
+-document.querySelector('#app main')?.prepend(campaignPanel);
+-refreshPersonalStatus();if(S.profile){let main=document.querySelector('main.wrap');if(main&&['wounds','magic','stress'].includes(view)){let children=[...main.children].filter(x=>x.classList.contains('panel')||x.id==='zoneDetail');if(children.length>1){let layout=document.createElement('div');layout.className='layout-main';let left=document.createElement('div'),right=document.createElement('div');left.className='left';right.className='right';children[0].before(layout);layout.append(left,right);if(view==='magic'){layout.classList.add('magic-layout');left.append(children[0]);right.append(children[1]);children.slice(2).forEach(x=>left.append(x))}else{left.append(children[0]);children.slice(1).forEach(x=>right.append(x))}}}}if(document.getElementById('castForm'))updateCast();refreshAppStatus()};
++  if(KEY===null||personalCharacter?.offline&&!S.profile)document.getElementById('app').innerHTML='<main class="wrap"></main>';
++  else rawRender();
++  const main=document.querySelector('#app main');
++  if(main){
++    const footer=main.querySelector('.footer');
++    if(S.profile&&footer)footer.before(campaignPanel);
++    else main.prepend(campaignPanel);
++    if(S.profile&&['wounds','magic','stress'].includes(view)){
++      const panels=[...main.children].filter(element=>element!==campaignPanel&&(element.classList.contains('panel')||element.id==='zoneDetail'));
++      if(panels.length>1){
++        const layout=document.createElement('div'),left=document.createElement('div'),right=document.createElement('div');
++        layout.className='layout-main';left.className='left';right.className='right';
++        panels[0].before(layout);layout.append(left,right);
++        if(view==='magic'){
++          layout.classList.add('magic-layout');left.append(panels[0],...panels.slice(2));right.append(panels[1]);
++        }else{
++          left.append(panels[0]);right.append(...panels.slice(1));
++        }
++      }
++    }
++  }
++  refreshPersonalStatus();
++  if(document.getElementById('castForm'))updateCast();
++  refreshAppStatus();
++};
+   const campaignPanel=document.getElementById('campaign');
+   const STORAGE_PREFIX='twotn-player-200-b06d3:';
+   const environment=location.search==='?preview=1'?'preview':location.search==='?emulator=1'?'emulator':'standard';
+@@ -409,9 +647,9 @@ refreshPersonalStatus();if(S.profile){let main=document.querySelector('main.wrap
+     personalCharacter=character?{...character,offline}:null;
+     if(key===KEY){
+       if(character&&character.name!==priorName){
+-        const heading=document.querySelector('#app .header .name');
++        const headings=document.querySelectorAll('#app .header .name,#app [data-cover-name]');
+         const nameField=document.querySelector('#profileForm [name=name]');
+-        if(heading)heading.textContent=character.name;
++        headings.forEach(heading=>{heading.textContent=character.name});
+         if(nameField)nameField.value=character.name;
+       }
+       refreshPersonalStatus();
+diff --git a/player-050-rules-rc/ritual-notices.mjs b/player-050-rules-rc/ritual-notices.mjs
+index aa2afa5..e141512 100644
+--- a/player-050-rules-rc/ritual-notices.mjs
++++ b/player-050-rules-rc/ritual-notices.mjs
+@@ -3,6 +3,8 @@ import { deliveryPath, playerRitualChanges, previewRitualRead, previewRitualUpda
+ 
+ const el = (tag, text, className = '') => Object.assign(document.createElement(tag), { textContent: text ?? '', className });
+ const button = (text, click) => Object.assign(el('button', text), { type: 'button', onclick: click });
++const sameDelivery = (left, right) => Boolean(left && right && left.sessionId === right.sessionId &&
++    left.revision === right.revision && left.phase === right.phase);
+ 
+ export function previewRitualNotices(archive) {
+     return {
+@@ -31,15 +33,35 @@ export function cloudRitualNotices(sdk, db, auth, databaseURL) {
+     let connected = false;
+     return {
+         watch(pg, uid, receive) {
+-            let stop;
+-            const connection = sdk.onValue(sdk.ref(db, '.info/connected'), snapshot => {
+-                connected = snapshot.val() === true;
++            let stop, ticket = 0, watching = true;
++            const unavailable = () => {
++                if (!watching) return;
++                ++ticket;
++                connected = false;
+                 stop?.();
+                 stop = undefined;
+-                if (!connected) { receive(null); return; }
+-                stop = sdk.onValue(sdk.ref(db, deliveryPath(pg, uid)), data => receive(data.val()), () => receive(null));
+-            }, () => { connected = false; stop?.(); receive(null); });
+-            return () => { connected = false; connection(); stop?.(); };
++                // A transport failure conveys no evidence about the proposal.
++                receive(null, false);
++            };
++            const connection = sdk.onValue(sdk.ref(db, '.info/connected'), snapshot => {
++                if (!watching) return;
++                if (snapshot.val() !== true || auth.currentUser?.uid !== uid) {
++                    unavailable();
++                    return;
++                }
++                const epoch = ++ticket;
++                connected = true;
++                stop?.();
++                stop = sdk.onValue(sdk.ref(db, deliveryPath(pg, uid)), data => {
++                    if (watching && epoch === ticket && auth.currentUser?.uid === uid) receive(data.val());
++                }, () => { if (epoch === ticket) unavailable(); });
++            }, unavailable);
++            return () => {
++                watching = false;
++                connected = false;
++                connection();
++                stop?.();
++            };
+         },
+         async submit(pg, uid, id, delivery, field) {
+             const user = auth.currentUser;
+@@ -59,22 +81,80 @@ export function cloudRitualNotices(sdk, db, auth, databaseURL) {
+ 
+ export function createRitualNotices(panel) {
+     const title = panel.querySelector('summary'), cards = panel.querySelector('[data-ritual-cards]');
+-    const feedback = panel.querySelector('[role=status]');
+-    let source, stop, pg, uid, session, rows = {}, generation = 0;
+-    const pending = new Set(), announced = new Set();
++    const status = panel.querySelector('[role=status]');
++    let source, stop, pg, uid, session, rows = {}, available = false, feedback = null;
++    let identityEpoch = 0, contextEpoch = 0;
++    const pending = new Set(), announced = new Map();
++    const dismiss = button('Chiudi l’avviso rituale', () => {
++        feedback = null;
++        render();
++        const target = panel.hidden ? panel.closest('#campaign')?.querySelector('#campaign-title') : title;
++        if (target && target !== title && !target.hasAttribute('tabindex')) target.tabIndex = -1;
++        target?.focus({ preventScroll: true });
++    });
++    status.after(dismiss);
+ 
+     function invalidateManual() {
+         document.dispatchEvent(new CustomEvent('ritual-notice-state', { detail: { rows, pg } }));
+     }
+ 
++    const proposal = row => Boolean(session) && row?.phase === 'open' && row.sessionId === session;
++
++    function clearContext() {
++        ++contextEpoch;
++        feedback = null;
++    }
++
++    function clearRemote() {
++        available = false;
++        rows = {};
++        announced.clear();
++        clearContext();
++    }
++
++    function current(target) {
++        const row = rows[target.id];
++        return available && navigator.onLine && target.epoch === contextEpoch && sameDelivery(row, target.row) &&
++            (row.phase !== 'open' || proposal(row));
++    }
++
++    function receive(data, authoritative = true) {
++        if (!authoritative || !navigator.onLine) clearRemote();
++        else {
++            const previous = rows;
++            available = true;
++            rows = data ?? {};
++            const newProposal = Object.entries(rows)
++                .some(([id, row]) => proposal(row) && !sameDelivery(row, previous[id]));
++            const missingProposal = Object.entries(previous)
++                .some(([id, row]) => proposal(row) && !Object.hasOwn(rows, id));
++            if (newProposal || missingProposal) {
++                clearContext();
++                if (missingProposal && !newProposal) {
++                    feedback = { text: 'Proposta rituale non più disponibile.', dismissible: true };
++                }
++            } else if (feedback?.target && (!current(feedback.target) ||
++                (feedback.awaiting && rows[feedback.target.id]?.acceptedRevision))) {
++                feedback = null;
++            }
++            for (const [id, row] of announced) {
++                if (!sameDelivery(rows[id], row)) announced.delete(id);
++            }
++        }
++        invalidateManual();
++        render();
++    }
++
+     function render() {
+         const visible = Object.entries(rows).filter(([id, row]) =>
+-            row.phase === 'open' && row.sessionId === session ||
+-            row.phase === 'resolved' && (!row.declaredRevision || announced.has(id)));
++            proposal(row) || row?.phase === 'resolved' && (!row.declaredRevision || sameDelivery(row, announced.get(id))));
+         const awaiting = visible.filter(([, row]) => row.phase === 'open' ? !row.acceptedRevision : !row.declaredRevision).length;
+-        panel.hidden = !visible.length && !feedback.textContent;
++        status.textContent = feedback?.text ?? '';
++        dismiss.hidden = !feedback?.dismissible;
++        panel.hidden = !visible.length && !feedback;
+         if (panel.hidden) panel.open = false;
+-        title.textContent = awaiting ? 'Rituali (' + awaiting + ' da gestire)' : 'Rituali';
++        title.textContent = awaiting ? 'Rituali (' + awaiting + ' da gestire)' :
++            feedback?.dismissible ? 'Rituali (avviso)' : 'Rituali';
+         cards.replaceChildren();
+         for (const [id, row] of visible) {
+             const card = el('article', '', 'campaign-mail-card');
+@@ -83,12 +163,15 @@ export function createRitualNotices(panel) {
+                 el('p', role + ' · Livello effettivo ' + row.level + ' · Slot ' + row.slot + ' · ' + row.share + ' Carico'));
+             if (row.phase === 'open') {
+                 if (row.acceptedRevision) card.append(el('p', 'Adesione confermata.'));
+-                else card.append(command(id, row, 'acceptedRevision', 'Aderisci al rituale'));
++                else card.append(el('p', 'Proposta rituale · Partecipazione richiesta.'),
++                    command(id, row, 'acceptedRevision', 'Aderisci al rituale'));
+             } else if (row.declaredRevision) {
+-                card.append(el('p', 'Applicazione dichiarata.'));
++                card.append(el('p', 'Applicazione dichiarata.'),
++                    el('p', 'La dichiarazione al Master riporta l’applicazione riferita dal Player.'));
+             } else {
+                 card.append(el('p', 'Quota risolta · In attesa di applicazione'), el('p',
+-                    row.bonus ? 'Bonus rituale di circostanza +2.' : 'Bonus rituale di circostanza +0.'));
++                    row.bonus ? 'Bonus rituale di circostanza +2.' : 'Bonus rituale di circostanza +0.'),
++                    el('p', 'Applica manualmente la quota assegnata sulla scheda.'));
+                 card.append(assistance(id, row), command(id, row, 'declaredRevision', 'Dichiaro di aver applicato la quota'));
+             }
+             cards.append(card);
+@@ -96,23 +179,31 @@ export function createRitualNotices(panel) {
+     }
+ 
+     function command(id, row, field, label) {
+-        const epoch = generation;
+-        const key = [epoch, id, field].join(':');
++        const target = { epoch: contextEpoch, id, row };
++        const binding = identityEpoch;
++        const key = JSON.stringify([binding, id, row.sessionId, row.revision, row.phase, field]);
+         const control = button(label, async () => {
+-            if (!source || epoch !== generation || pending.has(key) || !navigator.onLine ||
+-                rows[id]?.revision !== row.revision || rows[id].phase !== row.phase) return;
++            if (!source || pending.has(key) || !current(target) || rows[id][field]) return;
+             pending.add(key);
+             control.disabled = true;
+-            if (field === 'declaredRevision') announced.add(id);
++            if (field === 'declaredRevision') announced.set(id, row);
+             try {
+                 await source.submit(pg, uid, id, row, field);
+-                if (epoch === generation) feedback.textContent = field === 'declaredRevision' ?
+-                    'Applicazione dichiarata al Master.' : 'Adesione inviata al Master.';
++                if (current(target)) {
++                    const accepting = field === 'acceptedRevision';
++                    feedback = accepting && rows[id].acceptedRevision ? null : {
++                        target, awaiting: accepting,
++                        text: accepting ? 'Adesione inviata al Master.' : 'Dichiarazione inviata al Master.',
++                    };
++                }
+             } catch {
+-                if (epoch === generation) feedback.textContent = 'Conferma non riuscita. Rileggi la comunicazione e riprova.';
++                if (current(target) && !rows[id][field]) {
++                    feedback = { target, text: 'Conferma non riuscita. Rileggi la comunicazione e riprova.' };
++                }
+             } finally {
+                 pending.delete(key);
+-                if (epoch === generation) render();
++                // Refresh controls that share the completed command's delivery.
++                if (binding === identityEpoch && sameDelivery(rows[id], row)) render();
+             }
+         });
+         control.disabled = pending.has(key);
+@@ -152,24 +243,24 @@ export function createRitualNotices(panel) {
+         connect(next) { source = next; },
+         setIdentity(nextUid, nextPg) {
+             if (uid === nextUid && pg === nextPg) return;
+-            const epoch = ++generation;
++            const epoch = ++identityEpoch;
+             stop?.();
+             stop = null;
+             uid = nextUid;
+             pg = nextPg;
+             session = null;
+-            rows = {};
+-            announced.clear();
+-            feedback.textContent = '';
++            clearRemote();
+             invalidateManual();
+             render();
+-            if (uid && pg && source) stop = source.watch(pg, uid, data => {
+-                if (epoch !== generation) return;
+-                rows = data ?? {};
+-                invalidateManual();
+-                render();
++            if (uid && pg && source) stop = source.watch(pg, uid, (data, authoritative) => {
++                if (epoch === identityEpoch) receive(data, authoritative);
+             });
+         },
+-        setSession(next) { if (next !== session) { session = next; render(); } },
++        setSession(next) {
++            if (next === session) return;
++            session = next;
++            clearContext();
++            render();
++        },
+     };
+ }
+diff --git a/player-050-rules-rc/sw.js b/player-050-rules-rc/sw.js
+index cce8e63..003e07d 100644
+--- a/player-050-rules-rc/sw.js
++++ b/player-050-rules-rc/sw.js
+@@ -1,5 +1,5 @@
+ const PREFIX='twotn-player-rules:'+self.registration.scope+':';
+-const CACHE=PREFIX+'p0-1-080-ritual';
++const CACHE=PREFIX+'p0-1-080-ritual-m012-3';
+ const ASSETS=['./index.html','./campaign.mjs','./calendar.mjs','./calendar-panel.mjs','./combat-indicator.mjs','./deployment.mjs','./invite-dialog.mjs','./mail-dialog.mjs','./ritual-notices.mjs','./ritual-exchange.mjs','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+ const INDEX=new URL('./index.html',self.registration.scope).href;
+ self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);try{await cache.addAll(ASSETS.map(url=>new Request(new URL(url,self.registration.scope),{cache:'reload'})))}catch(e){await caches.delete(CACHE);throw e}})()));

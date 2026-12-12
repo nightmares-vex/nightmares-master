@@ -1,0 +1,8 @@
+* -text
+evidence/runs/**/*.log -whitespace
+evidence/runs/**/*.tap -whitespace
+evidence/runs/**/*.txt -whitespace
+evidence/targeted/**/*.log -whitespace
+evidence/integrity-final-*.log -whitespace
+evidence/integrity-adoption-tests.log -whitespace
+evidence/technical-delta.patch -whitespace

@@ -1,0 +1,6 @@
+PASS | Lo storico non genera un pop-up
+PASS | LEGGI DOPO lascia il messaggio non letto e preserva la bozza personale
+PASS | LEGGI apre il messaggio esatto e la ricevuta richiede la conferma esplicita
+PASS | Nessuna ripetizione dopo ricarica e riconnessione
+PASS | Messaggi simultanei in sequenza e priorità all’invito di sessione
+{"PASS": 5, "FAIL": 0, "SKIPPED": 0, "BLOCKED": 0}

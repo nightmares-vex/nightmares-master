@@ -1,0 +1,76 @@
+TAP version 13
+# Subtest: decrescente con iniziative negative o mancanti e parità risolvibili
+ok 1 - decrescente con iniziative negative o mancanti e parità risolvibili
+  ---
+  duration_ms: 5.5328
+  type: 'test'
+  ...
+# Subtest: comandi espliciti muovono turni, round e correzione di un passo
+ok 2 - comandi espliciti muovono turni, round e correzione di un passo
+  ---
+  duration_ms: 0.3377
+  type: 'test'
+  ...
+# Subtest: riordino e rinforzi rispettano il turno corrente e quelli già conclusi
+ok 3 - riordino e rinforzi rispettano il turno corrente e quelli già conclusi
+  ---
+  duration_ms: 0.2861
+  type: 'test'
+  ...
+# Subtest: esclusione e reinserimento mantengono il round e il registro dei turni
+ok 4 - esclusione e reinserimento mantengono il round e il registro dei turni
+  ---
+  duration_ms: 0.2141
+  type: 'test'
+  ...
+# Subtest: salto manuale di un altro turno e correzione
+ok 5 - salto manuale di un altro turno e correzione
+  ---
+  duration_ms: 0.1909
+  type: 'test'
+  ...
+# Subtest: catalogo bilingue, PF standard e istanze indipendenti
+ok 6 - catalogo bilingue, PF standard e istanze indipendenti
+  ---
+  duration_ms: 1.2033
+  type: 'test'
+  ...
+# Subtest: PF disabilitati, non impostati o negativi non cambiano l’ordine
+ok 7 - PF disabilitati, non impostati o negativi non cambiano l’ordine
+  ---
+  duration_ms: 0.1888
+  type: 'test'
+  ...
+# Subtest: proiezione per account senza roster o PF e rimozione incondizionata con scontro nullo
+ok 8 - proiezione per account senza roster o PF e rimozione incondizionata con scontro nullo
+  ---
+  duration_ms: 0.2562
+  type: 'test'
+  ...
+# Subtest: due giri di 200 partecipanti senza salti o duplicati
+ok 9 - due giri di 200 partecipanti senza salti o duplicati
+  ---
+  duration_ms: 24.9088
+  type: 'test'
+  ...
+# Subtest: profilo produzione esatto con rifiuto dell’altro origin, della query e del database
+ok 10 - profilo produzione esatto con rifiuto dell’altro origin, della query e del database
+  ---
+  duration_ms: 0.6459
+  type: 'test'
+  ...
+# Subtest: catalogo SRD 3.5 riproducibile con 120 varianti per eta dei draghi
+ok 11 - catalogo SRD 3.5 riproducibile con 120 varianti per eta dei draghi
+  ---
+  duration_ms: 0.9943
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 121.2263

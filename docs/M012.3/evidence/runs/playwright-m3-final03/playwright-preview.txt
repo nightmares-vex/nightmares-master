@@ -1,0 +1,24 @@
+PASS | Accesso locale alle plance
+PASS | Associazione di sette PG dimostrativi
+PASS | Apertura della lobby
+PASS | Ricezione degli inviti
+PASS | Conferme simultanee
+PASS | Quorum minimo di cinque partecipanti
+PASS | Avvio della sessione
+PASS | Congelamento delle presenze
+PASS | Impossibilità di partecipare dopo l'avvio
+PASS | Persistenza del timer
+PASS | Comunicazioni durante la sessione
+INFO | Riepilogo mostrato | Distribuiti: 5000 EXP · Resto non assegnato: 3 EXP
+PASS | Chiusura della sessione
+PASS | Distribuzione degli EXP
+PASS | Gestione del resto non assegnato
+PASS | Prevenzione della doppia attribuzione
+PASS | Aggiornamento degli EXP personali
+PASS | Notifica di avanzamento di livello
+PASS | Conferma dell'avanzamento da parte del Master
+PASS | Backup e ripristino
+PASS | Isolamento di rete e assenza di errori JavaScript non gestiti | richieste esterne=0, errori pagina=[]
+PASS | Regressione delle funzionalità 06D1
+PASS | Isolamento di rete e assenza di errori JavaScript non gestiti | richieste esterne=0, errori pagina=[]
+{"PASS": 22, "FAIL": 0, "SKIPPED": 0, "BLOCKED": 0}

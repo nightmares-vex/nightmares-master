@@ -1,0 +1,7 @@
+PASS | Data iniziale del Master sotto la scheda, barra immediatamente dopo la data estesa
+PASS | Proporzioni, colori canonici e assenza di overflow nei quattro viewport
+PASS | Marker zero-based ai due lati dei confini, ultimo giorno e cambio anno
+PASS | Avanzamento, correzione retroattiva, dato assente e ripristino
+PASS | Disconnessione senza informazioni superate e riconnessione su Player PWA
+PASS | Revoca, cambio destinatario e contesto, isolamento e callback cloud superati
+{"PASS": 6, "FAIL": 0, "SKIPPED": 0, "BLOCKED": 0}

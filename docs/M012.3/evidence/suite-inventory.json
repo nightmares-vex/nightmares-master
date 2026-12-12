@@ -1,0 +1,198 @@
+{
+  "commit": "02d51324fdbe7e972e600708f9c4908a44994cc3",
+  "tree": "3325e315bf10fa1cf6c1da80ac552828ad2d0ab2",
+  "jobs": {
+    "integrity": {
+      "expected": {},
+      "validated": {},
+      "exitCode": 0,
+      "seconds": 4.02,
+      "run": "integrity-m3-final04"
+    },
+    "javascript": {
+      "expected": {
+        "javascript": 165,
+        "javascript_calendar": 8,
+        "javascript_combat": 11,
+        "javascript_world": 15,
+        "travel_engine": 11,
+        "utility_engine": 33,
+        "npc_domain": 17,
+        "ritual_domain": 12
+      },
+      "validated": {
+        "javascript": 165,
+        "javascript_calendar": 8,
+        "javascript_combat": 11,
+        "javascript_world": 15,
+        "travel_engine": 11,
+        "utility_engine": 33,
+        "npc_domain": 17,
+        "ritual_domain": 12
+      },
+      "exitCode": 0,
+      "seconds": 1.802,
+      "run": "javascript-m3-final04"
+    },
+    "python": {
+      "expected": {
+        "python": 12
+      },
+      "validated": {
+        "python": 12
+      },
+      "exitCode": 0,
+      "seconds": 0.318,
+      "run": "python-m3-final04"
+    },
+    "firebase": {
+      "expected": {
+        "firebase": 71,
+        "firebase_b06d3": 5,
+        "firebase_invite_ack": 1,
+        "firebase_calendar": 6,
+        "firebase_combat": 11,
+        "firebase_world": 6,
+        "firebase_npcs": 15,
+        "firebase_rituals": 12,
+        "firebase_assisted_rituals": 7
+      },
+      "validated": {
+        "firebase": 71,
+        "firebase_b06d3": 5,
+        "firebase_invite_ack": 1,
+        "firebase_calendar": 6,
+        "firebase_combat": 11,
+        "firebase_world": 6,
+        "firebase_npcs": 15,
+        "firebase_rituals": 12,
+        "firebase_assisted_rituals": 7
+      },
+      "exitCode": 0,
+      "seconds": 125.709,
+      "run": "firebase-m3-f-04"
+    },
+    "playwright": {
+      "expected": {
+        "browser_packaged": 9,
+        "browser_extended": 22,
+        "browser_migration": 1,
+        "browser_b06d3": 7,
+        "browser_ux_0052": 11,
+        "browser_ux_009": 5,
+        "browser_calendar": 5,
+        "browser_calendar_wheel": 6,
+        "browser_calendar_deployment": 4,
+        "browser_combat": 6,
+        "browser_combat_ergonomics": 4,
+        "browser_combat_invitation": 4,
+        "browser_world": 5,
+        "travel_ui": 3,
+        "utility_ui": 7,
+        "npc_ui": 7,
+        "browser_assisted_rituals": 5
+      },
+      "validated": {
+        "browser_packaged": 9,
+        "browser_extended": 22,
+        "browser_migration": 1,
+        "browser_b06d3": 7,
+        "browser_ux_0052": 11,
+        "browser_ux_009": 5,
+        "browser_calendar": 5,
+        "browser_calendar_wheel": 6,
+        "browser_calendar_deployment": 4,
+        "browser_combat": 6,
+        "browser_combat_ergonomics": 4,
+        "browser_combat_invitation": 4,
+        "browser_world": 5,
+        "travel_ui": 3,
+        "utility_ui": 7,
+        "npc_ui": 7,
+        "browser_assisted_rituals": 5
+      },
+      "exitCode": 0,
+      "seconds": 542.827,
+      "run": "playwright-m3-final04"
+    },
+    "audit": {
+      "expected": {},
+      "validated": {},
+      "exitCode": 0,
+      "seconds": 4.078,
+      "run": "audit-m3-final04"
+    }
+  },
+  "functional_pass": 529,
+  "historical_expected": 529,
+  "supplemental_dm_screen": [
+    "DM Screen via Strumenti Master: accesso, revoca, offline e riconnessione",
+    "DM Screen via plancia: accesso, focus, revoca, offline e riconnessione"
+  ],
+  "targeted": [
+    {
+      "run": "assisted-03",
+      "case": "assisted",
+      "exitCode": 0,
+      "seconds": 93.583,
+      "reported_checks": [
+        "Configurazione cooperativa, isolamento, modifica e riconferma",
+        "Rito solitario a carico minimo e cancellazione senza quota",
+        "Risoluzione, CD effettiva, bonus, ergonomia desktop mobile tablet e sola lettura",
+        "Recupero della quota dopo chiusura, riapertura e riconnessione",
+        "Modulo manuale, tiro fisico e dichiarazione indipendente dalla scheda"
+      ]
+    },
+    {
+      "run": "calendar-03",
+      "case": "calendar",
+      "exitCode": 0,
+      "seconds": 11.089,
+      "reported_checks": [
+        "Data iniziale del Master sotto la scheda, barra immediatamente dopo la data estesa",
+        "Proporzioni, colori canonici e assenza di overflow nei quattro viewport",
+        "Marker zero-based ai due lati dei confini, ultimo giorno e cambio anno",
+        "Avanzamento, correzione retroattiva, dato assente e ripristino",
+        "Disconnessione senza informazioni superate e riconnessione su Player PWA",
+        "Revoca, cambio destinatario e contesto, isolamento e callback cloud superati"
+      ]
+    },
+    {
+      "run": "ritual-03",
+      "case": "ritual",
+      "exitCode": 0,
+      "seconds": 57.023,
+      "reported_checks": [
+        "Rimozione attendibile, avviso neutro, chiusura e focus",
+        "Nuova proposta, revisione e risposte tardive concorrenti",
+        "Caduta trasporto, riconnessione e revoca del recapito",
+        "Cambio sessione, identità, destinatario e logout",
+        "Quota manuale e dichiarazione indipendente dallo stato personale",
+        "Player reale in anteprima, proposta rimossa, offline, riconnessione e revoca"
+      ]
+    },
+    {
+      "run": "ui-03",
+      "case": "ui",
+      "exitCode": 0,
+      "seconds": 15.884,
+      "reported_checks": [
+        "Copertina, Scheda, Ferite, Stress, Carico, accessi diretti e temi 44/44",
+        "Accesso Campagna, disclosure, messaggi, calendario e revoca",
+        "Riapertura PWA offline con scheda locale e calendario assente"
+      ]
+    },
+    {
+      "run": "upgrade-03",
+      "case": "upgrade",
+      "exitCode": 0,
+      "seconds": 9.711,
+      "reported_checks": [
+        "Backup storico importato, manifest invariato e installazione R3",
+        "Aggiornamento con consenso, nuova cache e stessi dati locali",
+        "Uso offline, dati personali e cache Master e ausiliaria preservate",
+        "Rollback PWA simulato con dati e scope preservati"
+      ]
+    }
+  ]
+}

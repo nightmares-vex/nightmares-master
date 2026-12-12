@@ -1,0 +1,1 @@
+PASS | Migrazione del vecchio snapshot e persistenza dopo rimozione della copia localStorage

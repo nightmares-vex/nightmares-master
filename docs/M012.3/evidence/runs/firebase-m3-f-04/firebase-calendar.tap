@@ -1,0 +1,69 @@
+i  emulators: Starting emulators: database
+i  emulators: Detected demo project ID "demo-nightmares-b06d2", emulated services will use a demo configuration and attempts to access non-emulated services for this project will fail.
+i  database: Database Emulator logging to database-debug.log
+i  Running script: node --test --test-reporter=tap test-calendar-rules.mjs
+TAP version 13
+# Subtest: Master initializes the calendar and updates it with an ordered revision
+ok 1 - Master initializes the calendar and updates it with an ordered revision
+  ---
+  duration_ms: 715.6769
+  type: 'test'
+  ...
+# Subtest: associated Player reads shared clock and own birth only
+ok 2 - associated Player reads shared clock and own birth only
+  ---
+  duration_ms: 253.4449
+  type: 'test'
+  ...
+# Subtest: calendar reads require active reciprocal association
+ok 3 - calendar reads require active reciprocal association
+  ---
+  duration_ms: 384.619
+  type: 'test'
+  ...
+# [2026-12-12T10:08:01.779Z]  @firebase/database: FIREBASE WARNING: set at /calendar/v1/clock/date failed: permission_denied 
+# [2026-12-12T10:08:01.824Z]  @firebase/database: FIREBASE WARNING: set at /calendar/v1/births/pg-a failed: permission_denied 
+# [2026-12-12T10:08:01.870Z]  @firebase/database: FIREBASE WARNING: set at /calendar/v1 failed: permission_denied 
+# Subtest: even an associated Player cannot change clock, birth or calendar state
+ok 4 - even an associated Player cannot change clock, birth or calendar state
+  ---
+  duration_ms: 198.1191
+  type: 'test'
+  ...
+# [2026-12-12T10:08:01.964Z]  @firebase/database: FIREBASE WARNING: set at /calendar/v1 failed: permission_denied 
+# [2026-12-12T10:08:02.011Z]  @firebase/database: FIREBASE WARNING: set at /calendar/v1 failed: permission_denied 
+# [2026-12-12T10:08:02.057Z]  @firebase/database: FIREBASE WARNING: set at /calendar/v1 failed: permission_denied 
+# [2026-12-12T10:08:02.103Z]  @firebase/database: FIREBASE WARNING: set at /calendar/v1 failed: permission_denied 
+# [2026-12-12T10:08:02.149Z]  @firebase/database: FIREBASE WARNING: set at /calendar/v1 failed: permission_denied 
+# [2026-12-12T10:08:02.195Z]  @firebase/database: FIREBASE WARNING: set at /calendar/v1 failed: permission_denied 
+# [2026-12-12T10:08:02.242Z]  @firebase/database: FIREBASE WARNING: set at /calendar/v1 failed: permission_denied 
+# Subtest: rejects invalid dates, unknown fields and an invalid advance interval
+ok 5 - rejects invalid dates, unknown fields and an invalid advance interval
+  ---
+  duration_ms: 371.7707
+  type: 'test'
+  ...
+# [2026-12-12T10:08:02.348Z]  @firebase/database: FIREBASE WARNING: set at /calendar/v1 failed: permission_denied 
+# [2026-12-12T10:08:02.394Z]  @firebase/database: FIREBASE WARNING: set at /calendar/v1 failed: permission_denied 
+# [2026-12-12T10:08:02.444Z]  @firebase/database: FIREBASE WARNING: set at /calendar/v1 failed: permission_denied 
+# Subtest: stale numbers and whole-calendar deletion are denied
+ok 6 - stale numbers and whole-calendar deletion are denied
+  ---
+  duration_ms: 291.3596
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2529.6748
++  Script exited successfully (code 0)
+i  emulators: Shutting down emulators.
+i  database: Stopping Database Emulator
+!  Database Emulator has exited upon receiving signal: SIGINT
+i  hub: Stopping emulator hub
+i  logging: Stopping Logging Emulator

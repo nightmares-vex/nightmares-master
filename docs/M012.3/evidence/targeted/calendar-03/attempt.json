@@ -1,0 +1,21 @@
+{
+  "case": "calendar",
+  "attempt": "03",
+  "commit": "02d51324fdbe7e972e600708f9c4908a44994cc3",
+  "tree": "3325e315bf10fa1cf6c1da80ac552828ad2d0ab2",
+  "official": false,
+  "command": [
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+    "-B",
+    "ci/calendar/test_player_progression.py",
+    "--chrome",
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\browsers\\chromium-1255\\chrome-win64\\chrome.exe",
+    "--screens",
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.3\\local-evidence\\targeted\\calendar-03\\screens"
+  ],
+  "startedUtc": "2026-12-12T10:05:27.4116586+00:00",
+  "status": "success",
+  "exitCode": 0,
+  "endedUtc": "2026-12-12T10:05:38.5458733+00:00",
+  "elapsedSeconds": 11.089
+}

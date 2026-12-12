@@ -1,0 +1,5 @@
+PASS | Console compatta: 7 PG e 8 creature, una riga per voce e nessun dettaglio aperto
+PASS | Dettaglio contestuale, modifica dedicata e stati di turno ed esclusione
+PASS | PF facoltativi, danni e cure con un solo pannello di controllo
+PASS | Vista 390 px con pannello espandibile e senza overflow orizzontale
+{"PASS": 4, "FAIL": 0, "SKIPPED": 0, "BLOCKED": 0}

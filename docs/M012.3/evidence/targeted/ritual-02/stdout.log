@@ -1,0 +1,7 @@
+PASS | Rimozione attendibile, avviso neutro, chiusura e focus
+PASS | Nuova proposta, revisione e risposte tardive concorrenti
+PASS | Caduta trasporto, riconnessione e revoca del recapito
+PASS | Cambio sessione, identità, destinatario e logout
+PASS | Quota manuale e dichiarazione indipendente dallo stato personale
+PASS | Player reale in anteprima, proposta rimossa, offline, riconnessione e revoca
+{"PASS": 6, "FAIL": 0, "SKIPPED": 0, "BLOCKED": 0}
