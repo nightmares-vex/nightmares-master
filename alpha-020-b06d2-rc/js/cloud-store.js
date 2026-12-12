@@ -11,11 +11,17 @@ export async function connect(onSession,onState,onConnection,onError){
  return createCloud(onSession,onState,onConnection,onError,()=>Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-database.js')]),firebaseConfig,masterUid);
 }
 // Roster, messages and shared session commands use the same Master transaction. Restore is closed-state only.
-export async function createCloud(onSession,onState,onConnection,onError,loadSdk,config,uid){
- if(!config||config.projectId!=='nightmares-companion'||config.databaseURL!=='https://nightmares-companion-default-rtdb.europe-west1.firebasedatabase.app'||!/^AIza[A-Za-z0-9_-]{35}$/.test(config.apiKey)||uid!==masterUid)throw Error('Configurazione non predisposta');
+export async function createCloud(onSession,onState,onConnection,onError,loadSdk,config,uid,mode='campaign'){
+ let emulatorTransport;
+ if(mode==='emulator'){
+  emulatorTransport=await import('../../player-050-rules-rc/deployment.mjs');
+  emulatorTransport.assertEmulatorConfig(config,location,'master');
+  if(uid!==(await emulatorTransport.readEmulatorProfile(location,'master')).masterUid)throw Error('Master emulatore non autorizzato');
+ }else if(!config||config.projectId!=='nightmares-companion'||config.databaseURL!=='https://nightmares-companion-default-rtdb.europe-west1.firebasedatabase.app'||!/^AIza[A-Za-z0-9_-]{35}$/.test(config.apiKey)||uid!==masterUid)throw Error('Configurazione non predisposta');
  const [{initializeApp},a,d]=await loadSdk();
  d.forceWebSockets();
- const app=initializeApp(config,CLOUD_APP_NAME),auth=a.initializeAuth(app,{persistence:a.browserSessionPersistence}),db=d.getDatabase(app);
+ const app=initializeApp(config,mode==='emulator'?CLOUD_APP_NAME+'-emulator':CLOUD_APP_NAME),auth=a.initializeAuth(app,{persistence:a.browserSessionPersistence}),db=d.getDatabase(app);
+ if(emulatorTransport)emulatorTransport.configureEmulators(a,d,auth,db,config,location,'master');
  let stops=[],generation=0,online=false,loaded=false,clockReady=false,offset=0;
  function availability(){onConnection(online&&loaded&&clockReady);}
  function clear(){generation++;for(const stop of stops)stop();stops=[];online=loaded=clockReady=false;offset=0;onConnection(false);onSession(false);}

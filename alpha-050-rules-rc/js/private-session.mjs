@@ -18,7 +18,8 @@ export function watchPrivateSession({sdk, db, user, databaseURL, onSession, fetc
         const token=await user.getIdToken();
         if(signal.aborted)throw Error('Sessione non disponibile.');
         const resource=path.split('/').filter(Boolean).map(encodeURIComponent).join('/');
-        const url=new URL(`/${resource}.json`,databaseURL);
+        const url=new URL(databaseURL);
+        url.pathname=`/${resource}.json`;
         url.searchParams.set('auth',token);
         let response;
         try {

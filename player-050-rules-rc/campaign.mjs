@@ -3,7 +3,8 @@ import { createMailDialog } from './mail-dialog.mjs';
 import { cloudRitualNotices, createRitualNotices, previewRitualNotices } from './ritual-notices.mjs';
 
 import { cloudPlayerCalendar, playerCalendar, previewPlayerCalendar } from './calendar-panel.mjs';
-import { DEPLOYMENT, assertFirebaseConfig, resolveDeployment } from './deployment.mjs';
+import { DEPLOYMENT, assertFirebaseConfig, configureEmulators, emulatorDatabaseURL, loadCompanionSdk,
+    readEmulatorProfile, resolveDeployment } from './deployment.mjs';
 
 import { cloudCombatIndicator, combatIndicator, previewCombatIndicator } from './combat-indicator.mjs';
 
@@ -391,13 +392,12 @@ async function setupPreview() {
 }
 
 async function setupCloud() {
-    const demo = { projectId: 'demo-nightmares-b06d2', apiKey: 'emulator-only', databaseURL: 'https://demo-nightmares-b06d2.firebaseio.com' };
-    const config = emulator ? { firebaseConfig: demo, masterUid: null } : await import(masterModules + 'firebase-config.js');
+    const config = emulator ? await readEmulatorProfile(location, 'player') : await import(masterModules + 'firebase-config.js');
     if (!emulator) assertFirebaseConfig(config.firebaseConfig);
-    const sdk = 'https://www.gstatic.com/firebasejs/13.4.0/';
-    const [{ initializeApp }, authSdk, dbSdk, { createIdentityReader }, { createInboxReader },
+    const sdk = loadCompanionSdk(environment);
+    const [[{ initializeApp }, authSdk, dbSdk], { createIdentityReader }, { createInboxReader },
         { createSessionReader }, { levelEligible }, { validUid }] = await Promise.all([
-        import(sdk + 'firebase-app.js'), import(sdk + 'firebase-auth.js'), import(sdk + 'firebase-database.js'),
+        sdk,
         import(masterModules + 'identity-reader.js'), import(masterModules + 'inbox-reader.js'),
         import(masterModules + 'session-reader.js'), import(masterModules + 'shared-session.js'), import(masterModules + 'bindings.js'),
     ]);
@@ -405,11 +405,9 @@ async function setupCloud() {
     const auth = authSdk.initializeAuth(app, { persistence: authSdk.browserSessionPersistence });
     dbSdk.forceWebSockets();
     const db = dbSdk.getDatabase(app);
-    rituals.connect(cloudRitualNotices(dbSdk, db, auth, emulator ? 'http://127.0.0.1:9000/?ns=' + demo.projectId : config.firebaseConfig.databaseURL));
-    if (emulator) {
-        authSdk.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-        dbSdk.connectDatabaseEmulator(db, '127.0.0.1', 9000);
-    }
+    if (emulator) configureEmulators(authSdk, dbSdk, auth, db, config.firebaseConfig, location, 'player');
+    const restURL = emulator ? emulatorDatabaseURL(config.firebaseConfig, location, 'player') : config.firebaseConfig.databaseURL;
+    rituals.connect(cloudRitualNotices(dbSdk, db, auth, restURL));
     calendarSource = cloudPlayerCalendar(dbSdk, db);
     placeSource=receive=>{
         let stopLabel;

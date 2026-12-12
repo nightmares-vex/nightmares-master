@@ -18,11 +18,50 @@ export function resolveDeployment(location, role) {
     const loopback = location.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
     if (!loopback || !(matches(localPath) || matches(hostedPath))) return 'blocked';
     if (location.search === '?preview=1') return 'preview';
-    if (role === 'player' && location.search === '?emulator=1' && location.hostname !== '[::1]') return 'emulator';
+    if (location.search === '?emulator=1' && location.hostname !== '[::1]') return 'emulator';
     return 'blocked';
 }
 
 export function assertFirebaseConfig(config) {
     if (config?.projectId !== DEPLOYMENT.projectId || config.authDomain !== DEPLOYMENT.authDomain ||
         config.databaseURL !== DEPLOYMENT.databaseURL) throw Error('FIREBASE_ENVIRONMENT_MISMATCH');
+}
+
+const localRoot = '/__nightmares-local/';
+const demoProject = 'demo-nightmares-b06d2';
+const emulatorHost = '127.0.0.1';
+const databasePort = 9000;
+const authOrigin = 'http://127.0.0.1:9099';
+const productionSdk = 'https://www.gstatic.com/firebasejs/13.4.0/';
+
+export function assertEmulatorConfig(config, location, role) {
+    if (resolveDeployment(location, role) !== 'emulator' || config?.projectId !== demoProject ||
+        config.apiKey !== 'emulator-only' || config.databaseURL !== 'https://' + demoProject + '.firebaseio.com' ||
+        Object.keys(config).length !== 3) throw Error('FIREBASE_EMULATOR_CONFIG_MISMATCH');
+}
+
+export async function readEmulatorProfile(location, role) {
+    if (resolveDeployment(location, role) !== 'emulator') throw Error('FIREBASE_EMULATOR_ORIGIN');
+    const { firebaseConfig, masterUid } = await import(localRoot + 'profile.mjs');
+    assertEmulatorConfig(firebaseConfig, location, role);
+    if (typeof masterUid !== 'string' || !/^[A-Za-z0-9]{28}$/.test(masterUid)) throw Error('FIREBASE_EMULATOR_MASTER');
+    return { firebaseConfig, masterUid };
+}
+
+export function loadCompanionSdk(mode) {
+    const base = mode === 'emulator' ? localRoot + 'sdk/' : productionSdk;
+    return Promise.all([
+        import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-database.js'),
+    ]);
+}
+
+export function configureEmulators(authSdk, databaseSdk, auth, db, config, location, role) {
+    assertEmulatorConfig(config, location, role);
+    authSdk.connectAuthEmulator(auth, authOrigin, { disableWarnings: true });
+    databaseSdk.connectDatabaseEmulator(db, emulatorHost, databasePort);
+}
+
+export function emulatorDatabaseURL(config, location, role) {
+    assertEmulatorConfig(config, location, role);
+    return 'http://' + emulatorHost + ':' + databasePort + '/?ns=' + demoProject;
 }
