@@ -1,0 +1,7 @@
+PASS | Proporzioni, colori e legenda dei cinque periodi
+PASS | Struttura leggibile anche prima della data iniziale
+PASS | Anno corrente e notazione al centro dell’anello
+PASS | Cuspide aggiornata con il giorno corrente
+PASS | Cuspide e anno attraversano il confine tra periodi e anni
+PASS | Struttura a destra su desktop e sotto i comandi su schermi ridotti
+{"PASS": 6, "FAIL": 0, "SKIPPED": 0, "BLOCKED": 0}

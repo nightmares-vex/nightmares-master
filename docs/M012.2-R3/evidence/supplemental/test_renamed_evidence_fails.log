@@ -1,0 +1,7 @@
+test_renamed_evidence_fails (__main__.EvidenceIntegrityTests.test_renamed_evidence_fails)
+FAIL: rename a known path while preserving its bytes. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.828s
+
+OK

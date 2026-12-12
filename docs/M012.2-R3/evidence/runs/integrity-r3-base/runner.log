@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r3\nightmares-master-secure\ci\run.py", line 439, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r3\nightmares-master-secure\ci\run.py", line 413, in main
+    counts, details = {}, verify()
+                          ~~~~~~^^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r3\nightmares-master-secure\ci\integrity.py", line 283, in verify
+    return {"required_jobs": workflow(), "reviewed_new_files": review_new_files(), "loopback_fixtures": True}
+                                                               ~~~~~~~~~~~~~~~~^^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r3\nightmares-master-secure\ci\integrity.py", line 63, in review_new_files
+    git("diff", "--check", base)
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Vex-Dev\.codex\worktrees\mission-012.2-r3\nightmares-master-secure\ci\common.py", line 36, in git
+    return subprocess.check_output(["git", *args], cwd=ROOT)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "subprocess.py", line 473, in check_output
+    
+    **kwargs).stdout
+  File "subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['git', 'diff', '--check', 'e1dba17d2ad6f0be0653c6723e756bae663ea20c']' returned non-zero exit status 2.

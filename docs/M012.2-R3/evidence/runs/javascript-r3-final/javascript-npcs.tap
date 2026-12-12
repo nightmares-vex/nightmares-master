@@ -1,0 +1,112 @@
+TAP version 13
+# Subtest: REG-001 · an explicitly saved name alone creates a stable identifier
+ok 1 - REG-001 · an explicitly saved name alone creates a stable identifier
+  ---
+  duration_ms: 1.7917
+  type: 'test'
+  ...
+# Subtest: REG-001 · trimming does not admit a blank or incompatible name
+ok 2 - REG-001 · trimming does not admit a blank or incompatible name
+  ---
+  duration_ms: 0.3618
+  type: 'test'
+  ...
+# Subtest: REG-001 · normalizes optional fields, custom races and multiline notes
+ok 3 - REG-001 · normalizes optional fields, custom races and multiline notes
+  ---
+  duration_ms: 0.2998
+  type: 'test'
+  ...
+# Subtest: REG-001 · homonyms coexist and editing the name preserves the original ID
+ok 4 - REG-001 · homonyms coexist and editing the name preserves the original ID
+  ---
+  duration_ms: 0.6842
+  type: 'test'
+  ...
+# Subtest: REG-001 · deletion retains a valid revision and reused slots get distinct IDs
+ok 5 - REG-001 · deletion retains a valid revision and reused slots get distinct IDs
+  ---
+  duration_ms: 0.2997
+  type: 'test'
+  ...
+# Subtest: REG-001 · search matches the requested fields case-insensitively and orders by name
+ok 6 - REG-001 · search matches the requested fields case-insensitively and orders by name
+  ---
+  duration_ms: 0.3975
+  type: 'test'
+  ...
+# Subtest: REG-001 · enforces limits and validates slot, ID, shape and revision
+ok 7 - REG-001 · enforces limits and validates slot, ID, shape and revision
+  ---
+  duration_ms: 5.6174
+  type: 'test'
+  ...
+# Subtest: REG-001 · transfers resolved generator metadata into editable text fields
+ok 8 - REG-001 · transfers resolved generator metadata into editable text fields
+  ---
+  duration_ms: 0.6441
+  type: 'test'
+  ...
+# Subtest: GEN-001 · curated pools preserve volume, cross-filter distinction and pronunciation-friendly form
+ok 9 - GEN-001 · curated pools preserve volume, cross-filter distinction and pronunciation-friendly form
+  ---
+  duration_ms: 1.196
+  type: 'test'
+  ...
+# Subtest: REG-001 · a dedicated backup round trip preserves IDs and multiline text
+ok 10 - REG-001 · a dedicated backup round trip preserves IDs and multiline text
+  ---
+  duration_ms: 13.7927
+  type: 'test'
+  ...
+# Subtest: REG-001 · an empty backup can replace the content without importing the old revision
+ok 11 - REG-001 · an empty backup can replace the content without importing the old revision
+  ---
+  duration_ms: 0.9416
+  type: 'test'
+  ...
+# Subtest: REG-001 · rejects corrupted, incompatible and over-limit backup content
+ok 12 - REG-001 · rejects corrupted, incompatible and over-limit backup content
+  ---
+  duration_ms: 3.6198
+  type: 'test'
+  ...
+# Subtest: REG-001 · only an explicit store write initializes the previously absent branch
+ok 13 - REG-001 · only an explicit store write initializes the previously absent branch
+  ---
+  duration_ms: 0.9277
+  type: 'test'
+  ...
+# Subtest: REG-001 · stale writes return the latest authorized revision without a mutation
+ok 14 - REG-001 · stale writes return the latest authorized revision without a mutation
+  ---
+  duration_ms: 0.2064
+  type: 'test'
+  ...
+# Subtest: REG-001 · a lost acknowledgement is recovered only by matching the backend receipt
+ok 15 - REG-001 · a lost acknowledgement is recovered only by matching the backend receipt
+  ---
+  duration_ms: 0.2184
+  type: 'test'
+  ...
+# Subtest: REG-001 · an unconfirmed write is never replayed automatically
+ok 16 - REG-001 · an unconfirmed write is never replayed automatically
+  ---
+  duration_ms: 0.2437
+  type: 'test'
+  ...
+# Subtest: REG-001 · loss of authorization before the confirmation invalidates pending I/O
+ok 17 - REG-001 · loss of authorization before the confirmation invalidates pending I/O
+  ---
+  duration_ms: 0.1826
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 137.7304

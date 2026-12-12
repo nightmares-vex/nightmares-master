@@ -1,0 +1,1000 @@
+TAP version 13
+# Subtest: closed archive roundtrip with exact XP ledger and digest
+ok 1 - closed archive roundtrip with exact XP ledger and digest
+  ---
+  duration_ms: 16.1223
+  type: 'test'
+  ...
+# Subtest: empty archive roundtrip and RTDB omitted maps
+ok 2 - empty archive roundtrip and RTDB omitted maps
+  ---
+  duration_ms: 0.697
+  type: 'test'
+  ...
+# Subtest: archive summary
+ok 3 - archive summary
+  ---
+  duration_ms: 0.4747
+  type: 'test'
+  ...
+# Subtest: metadata and reformatting
+ok 4 - metadata and reformatting
+  ---
+  duration_ms: 3.2211
+  type: 'test'
+  ...
+# Subtest: reject wrong environment both directions
+ok 5 - reject wrong environment both directions
+  ---
+  duration_ms: 1.7458
+  type: 'test'
+  ...
+# Subtest: reject digest altered
+ok 6 - reject digest altered
+  ---
+  duration_ms: 0.8601
+  type: 'test'
+  ...
+# Subtest: reject metadata tamper
+ok 7 - reject metadata tamper
+  ---
+  duration_ms: 0.7935
+  type: 'test'
+  ...
+# Subtest: reject future format, extra fields and bad JSON
+ok 8 - reject future format, extra fields and bad JSON
+  ---
+  duration_ms: 0.6483
+  type: 'test'
+  ...
+# Subtest: reject excessive file
+ok 9 - reject excessive file
+  ---
+  duration_ms: 3.7489
+  type: 'test'
+  ...
+# Subtest: reject negative XP
+ok 10 - reject negative XP
+  ---
+  duration_ms: 0.5131
+  type: 'test'
+  ...
+# Subtest: reject unknown player
+ok 11 - reject unknown player
+  ---
+  duration_ms: 0.2854
+  type: 'test'
+  ...
+# Subtest: reject wrong award
+ok 12 - reject wrong award
+  ---
+  duration_ms: 0.3309
+  type: 'test'
+  ...
+# Subtest: reject wrong remainder
+ok 13 - reject wrong remainder
+  ---
+  duration_ms: 0.2383
+  type: 'test'
+  ...
+# Subtest: reject missing award
+ok 14 - reject missing award
+  ---
+  duration_ms: 0.2261
+  type: 'test'
+  ...
+# Subtest: reject wrong duration
+ok 15 - reject wrong duration
+  ---
+  duration_ms: 0.2208
+  type: 'test'
+  ...
+# Subtest: reject bad quorum
+ok 16 - reject bad quorum
+  ---
+  duration_ms: 0.2096
+  type: 'test'
+  ...
+# Subtest: reject duplicate current id
+ok 17 - reject duplicate current id
+  ---
+  duration_ms: 0.1953
+  type: 'test'
+  ...
+# Subtest: reject XP overflow
+ok 18 - reject XP overflow
+  ---
+  duration_ms: 0.2624
+  type: 'test'
+  ...
+# Subtest: reject numeric RTDB ID
+ok 19 - reject numeric RTDB ID
+  ---
+  duration_ms: 0.2079
+  type: 'test'
+  ...
+# Subtest: reject prototype key
+ok 20 - reject prototype key
+  ---
+  duration_ms: 0.1921
+  type: 'test'
+  ...
+# Subtest: reject unknown archive field
+ok 21 - reject unknown archive field
+  ---
+  duration_ms: 0.1303
+  type: 'test'
+  ...
+# Subtest: reject revision zero with data
+ok 22 - reject revision zero with data
+  ---
+  duration_ms: 0.2025
+  type: 'test'
+  ...
+# Subtest: reject eight active players
+ok 23 - reject eight active players
+  ---
+  duration_ms: 0.1991
+  type: 'test'
+  ...
+# Subtest: reject wrong session key
+ok 24 - reject wrong session key
+  ---
+  duration_ms: 0.184
+  type: 'test'
+  ...
+# Subtest: restore replaces and never adds XP; monotonically advances destination revision
+ok 25 - restore replaces and never adds XP; monotonically advances destination revision
+  ---
+  duration_ms: 1.8314
+  type: 'test'
+  ...
+# Subtest: restore empty backup removes roster and history without deletion of revision
+ok 26 - restore empty backup removes roster and history without deletion of revision
+  ---
+  duration_ms: 0.3912
+  type: 'test'
+  ...
+# Subtest: restore stale revision or same revision with changed content denied
+ok 27 - restore stale revision or same revision with changed content denied
+  ---
+  duration_ms: 0.5532
+  type: 'test'
+  ...
+# Subtest: destination open session blocks restore; active backup can be restored locally
+ok 28 - destination open session blocks restore; active backup can be restored locally
+  ---
+  duration_ms: 5.8701
+  type: 'test'
+  ...
+# Subtest: cancelled session and omitted empty attendance normalize correctly
+ok 29 - cancelled session and omitted empty attendance normalize correctly
+  ---
+  duration_ms: 0.3384
+  type: 'test'
+  ...
+# Subtest: revision overflow denied
+ok 30 - revision overflow denied
+  ---
+  duration_ms: 0.2935
+  type: 'test'
+  ...
+# Subtest: cloud snapshot and valid restore use exact master path, no optimistic commit
+ok 31 - cloud snapshot and valid restore use exact master path, no optimistic commit
+  ---
+  duration_ms: 2.8403
+  type: 'test'
+  ...
+# Subtest: cloud rejects unauthenticated and disconnected operations
+ok 32 - cloud rejects unauthenticated and disconnected operations
+  ---
+  duration_ms: 0.7158
+  type: 'test'
+  ...
+# Subtest: cloud denies preview and active session backups before transaction
+ok 33 - cloud denies preview and active session backups before transaction
+  ---
+  duration_ms: 1.2056
+  type: 'test'
+  ...
+# Subtest: cloud rules denial does not report restore
+ok 34 - cloud rules denial does not report restore
+  ---
+  duration_ms: 1.1139
+  type: 'test'
+  ...
+# Subtest: cloud concurrent update aborts transaction without overwrite
+ok 35 - cloud concurrent update aborts transaction without overwrite
+  ---
+  duration_ms: 1.1688
+  type: 'test'
+  ...
+# Subtest: preview restore locked, wrong environment rejected, old key preserved
+ok 36 - preview restore locked, wrong environment rejected, old key preserved
+  ---
+  duration_ms: 4.264
+  type: 'test'
+  ...
+# Subtest: bind creates both indices atomically and preserves stable PG id
+ok 37 - bind creates both indices atomically and preserves stable PG id
+  ---
+  duration_ms: 1.5287
+  type: 'test'
+  ...
+# Subtest: own projection excludes history and other PGs
+ok 38 - own projection excludes history and other PGs
+  ---
+  duration_ms: 0.9688
+  type: 'test'
+  ...
+# Subtest: different players may bind different UID
+ok 39 - different players may bind different UID
+  ---
+  duration_ms: 0.3364
+  type: 'test'
+  ...
+# Subtest: deny same UID or same PG even if request repeated
+ok 40 - deny same UID or same PG even if request repeated
+  ---
+  duration_ms: 0.7577
+  type: 'test'
+  ...
+# Subtest: revoke checks exact old target then removes both indices
+ok 41 - revoke checks exact old target then removes both indices
+  ---
+  duration_ms: 0.4787
+  type: 'test'
+  ...
+# Subtest: after explicit revocation different account can be assigned
+ok 42 - after explicit revocation different account can be assigned
+  ---
+  duration_ms: 0.3323
+  type: 'test'
+  ...
+# Subtest: reject invalid and reserved UIDs
+ok 43 - reject invalid and reserved UIDs
+  ---
+  duration_ms: 0.5848
+  type: 'test'
+  ...
+# Subtest: fake prefix is local-only
+ok 44 - fake prefix is local-only
+  ---
+  duration_ms: 0.3055
+  type: 'test'
+  ...
+# Subtest: reject nonexistent and inactive character
+ok 45 - reject nonexistent and inactive character
+  ---
+  duration_ms: 0.3507
+  type: 'test'
+  ...
+# Subtest: block changes during lobby
+ok 46 - block changes during lobby
+  ---
+  duration_ms: 0.8019
+  type: 'test'
+  ...
+# Subtest: deny stale revision
+ok 47 - deny stale revision
+  ---
+  duration_ms: 0.2383
+  type: 'test'
+  ...
+# Subtest: reject corrupt binding: missing reverse
+ok 48 - reject corrupt binding: missing reverse
+  ---
+  duration_ms: 0.18
+  type: 'test'
+  ...
+# Subtest: reject corrupt binding: missing forward
+ok 49 - reject corrupt binding: missing forward
+  ---
+  duration_ms: 0.1279
+  type: 'test'
+  ...
+# Subtest: reject corrupt binding: wrong reverse
+ok 50 - reject corrupt binding: wrong reverse
+  ---
+  duration_ms: 0.1163
+  type: 'test'
+  ...
+# Subtest: reject corrupt binding: duplicate owner
+ok 51 - reject corrupt binding: duplicate owner
+  ---
+  duration_ms: 0.1197
+  type: 'test'
+  ...
+# Subtest: reject corrupt binding: inactive character
+ok 52 - reject corrupt binding: inactive character
+  ---
+  duration_ms: 0.1327
+  type: 'test'
+  ...
+# Subtest: reject corrupt binding: unknown target
+ok 53 - reject corrupt binding: unknown target
+  ---
+  duration_ms: 0.1271
+  type: 'test'
+  ...
+# Subtest: reject corrupt binding: invalid key
+ok 54 - reject corrupt binding: invalid key
+  ---
+  duration_ms: 0.1558
+  type: 'test'
+  ...
+# Subtest: reject corrupt binding: reserved UID
+ok 55 - reject corrupt binding: reserved UID
+  ---
+  duration_ms: 0.1201
+  type: 'test'
+  ...
+# Subtest: reject corrupt binding: rev zero
+ok 56 - reject corrupt binding: rev zero
+  ---
+  duration_ms: 0.1747
+  type: 'test'
+  ...
+# Subtest: v4 backup includes both indices and verifies digest
+ok 57 - v4 backup includes both indices and verifies digest
+  ---
+  duration_ms: 19.1219
+  type: 'test'
+  ...
+# Subtest: v1 backup compatible with empty registry but cannot revoke a current mapping
+ok 58 - v1 backup compatible with empty registry but cannot revoke a current mapping
+  ---
+  duration_ms: 2.003
+  type: 'test'
+  ...
+# Subtest: 06B fails closed on registry-bearing archive
+ok 59 - 06B fails closed on registry-bearing archive
+  ---
+  duration_ms: 0.2225
+  type: 'test'
+  ...
+# Subtest: v3 replacement restores association with destination revision
+ok 60 - v3 replacement restores association with destination revision
+  ---
+  duration_ms: 0.3135
+  type: 'test'
+  ...
+# Subtest: cloud backup refuses local-only identities
+ok 61 - cloud backup refuses local-only identities
+  ---
+  duration_ms: 0.3015
+  type: 'test'
+  ...
+# Subtest: cloud supports only registration level 1 XP 0 and binding operations
+ok 62 - cloud supports only registration level 1 XP 0 and binding operations
+  ---
+  duration_ms: 0.8551
+  type: 'test'
+  ...
+# Subtest: identity reader uses only current UID and resolved profile path
+ok 63 - identity reader uses only current UID and resolved profile path
+  ---
+  duration_ms: 0.8563
+  type: 'test'
+  ...
+# Subtest: unbound has no profile subscription
+ok 64 - unbound has no profile subscription
+  ---
+  duration_ms: 0.1429
+  type: 'test'
+  ...
+# Subtest: revocation immediately clears old profile and ignores late callback
+ok 65 - revocation immediately clears old profile and ignores late callback
+  ---
+  duration_ms: 0.1975
+  type: 'test'
+  ...
+# Subtest: connection loss clears identity; stale binding ignored after reconnect
+ok 66 - connection loss clears identity; stale binding ignored after reconnect
+  ---
+  duration_ms: 0.1909
+  type: 'test'
+  ...
+# Subtest: signout ignores stale callback, removes all listeners
+ok 67 - signout ignores stale callback, removes all listeners
+  ---
+  duration_ms: 0.1427
+  type: 'test'
+  ...
+# Subtest: denied profile clears identity
+ok 68 - denied profile clears identity
+  ---
+  duration_ms: 0.1652
+  type: 'test'
+  ...
+# Subtest: unsafe path returned by registry never requested
+ok 69 - unsafe path returned by registry never requested
+  ---
+  duration_ms: 0.1473
+  type: 'test'
+  ...
+# Subtest: Master rejected by identity reader; demo account can only probe unbound own path
+ok 70 - Master rejected by identity reader; demo account can only probe unbound own path
+  ---
+  duration_ms: 0.168
+  type: 'test'
+  ...
+# Subtest: cloud binding transaction writes both indices and increments once
+ok 71 - cloud binding transaction writes both indices and increments once
+  ---
+  duration_ms: 2.7381
+  type: 'test'
+  ...
+# Subtest: cloud binding denial does not report success
+ok 72 - cloud binding denial does not report success
+  ---
+  duration_ms: 0.4292
+  type: 'test'
+  ...
+# Subtest: cloud concurrent update aborts without writing binding
+ok 73 - cloud concurrent update aborts without writing binding
+  ---
+  duration_ms: 0.3476
+  type: 'test'
+  ...
+# Subtest: cloud offline blocks binding before transaction
+ok 74 - cloud offline blocks binding before transaction
+  ---
+  duration_ms: 0.2243
+  type: 'test'
+  ...
+# Subtest: lifecycle: archive atomically revokes both indices, preserves character and other owner
+ok 75 - lifecycle: archive atomically revokes both indices, preserves character and other owner
+  ---
+  duration_ms: 0.3128
+  type: 'test'
+  ...
+# Subtest: lifecycle: archive last association removes both empty maps
+ok 76 - lifecycle: archive last association removes both empty maps
+  ---
+  duration_ms: 0.1215
+  type: 'test'
+  ...
+# Subtest: lifecycle: full roster replacement preserves old XP ledger and new PG starts at zero
+ok 77 - lifecycle: full roster replacement preserves old XP ledger and new PG starts at zero
+  ---
+  duration_ms: 2.5809
+  type: 'test'
+  ...
+# Subtest: lifecycle: unbound PG can retire; archived PG cannot bind or archive again or change level
+ok 78 - lifecycle: unbound PG can retire; archived PG cannot bind or archive again or change level
+  ---
+  duration_ms: 0.4098
+  type: 'test'
+  ...
+# Subtest: lifecycle: archive denied during lobby and active session
+ok 79 - lifecycle: archive denied during lobby and active session
+  ---
+  duration_ms: 0.918
+  type: 'test'
+  ...
+# Subtest: lifecycle: bad reason or nonexistent character denied
+ok 80 - lifecycle: bad reason or nonexistent character denied
+  ---
+  duration_ms: 0.2576
+  type: 'test'
+  ...
+# Subtest: lifecycle: validate archive reason and reject active PG with archive reason
+ok 81 - lifecycle: validate archive reason and reject active PG with archive reason
+  ---
+  duration_ms: 0.3211
+  type: 'test'
+  ...
+# Subtest: lifecycle: v2 backup roundtrip retains archive reason; v1 cannot silently remove it
+ok 82 - lifecycle: v2 backup roundtrip retains archive reason; v1 cannot silently remove it
+  ---
+  duration_ms: 8.1398
+  type: 'test'
+  ...
+# Subtest: lifecycle: cloud transition can archive but not overwrite a stale revision
+ok 83 - lifecycle: cloud transition can archive but not overwrite a stale revision
+  ---
+  duration_ms: 0.6201
+  type: 'test'
+  ...
+# Subtest: lifecycle: cloud adapter commits archiving once without optimistic mutation
+ok 84 - lifecycle: cloud adapter commits archiving once without optimistic mutation
+  ---
+  duration_ms: 1.0906
+  type: 'test'
+  ...
+# Subtest: environment https://mickylink7.github.io/nightmares-master/alpha-020-b06d2-rc/
+ok 85 - environment https://mickylink7.github.io/nightmares-master/alpha-020-b06d2-rc/
+  ---
+  duration_ms: 1.6864
+  type: 'test'
+  ...
+# Subtest: environment https://mickylink7.github.io/nightmares-master/alpha-020-b06d2-rc/index.html
+ok 86 - environment https://mickylink7.github.io/nightmares-master/alpha-020-b06d2-rc/index.html
+  ---
+  duration_ms: 0.1881
+  type: 'test'
+  ...
+# Subtest: environment https://mickylink7.github.io/nightmares-master/alpha-020-b06d2-rc/?preview=1
+ok 87 - environment https://mickylink7.github.io/nightmares-master/alpha-020-b06d2-rc/?preview=1
+  ---
+  duration_ms: 0.1195
+  type: 'test'
+  ...
+# Subtest: environment https://mickylink7.github.io/nightmares-master/alpha-020-b06d2-rc/?path=campaignTest/v1
+ok 88 - environment https://mickylink7.github.io/nightmares-master/alpha-020-b06d2-rc/?path=campaignTest/v1
+  ---
+  duration_ms: 0.1529
+  type: 'test'
+  ...
+# Subtest: environment http://localhost:8000/alpha-020-b06d2-rc/?preview=1
+ok 89 - environment http://localhost:8000/alpha-020-b06d2-rc/?preview=1
+  ---
+  duration_ms: 0.1589
+  type: 'test'
+  ...
+# Subtest: environment http://localhost:8000/alpha-020-b06d2-rc/index.html?preview=1
+ok 90 - environment http://localhost:8000/alpha-020-b06d2-rc/index.html?preview=1
+  ---
+  duration_ms: 0.1247
+  type: 'test'
+  ...
+# Subtest: environment http://127.0.0.1:8000/alpha-020-b06d2-rc/?preview=1
+ok 91 - environment http://127.0.0.1:8000/alpha-020-b06d2-rc/?preview=1
+  ---
+  duration_ms: 0.1272
+  type: 'test'
+  ...
+# Subtest: environment http://[::1]:8000/alpha-020-b06d2-rc/?preview=1
+ok 92 - environment http://[::1]:8000/alpha-020-b06d2-rc/?preview=1
+  ---
+  duration_ms: 0.1535
+  type: 'test'
+  ...
+# Subtest: environment http://localhost:8000/alpha-020-b06d2-rc/
+ok 93 - environment http://localhost:8000/alpha-020-b06d2-rc/
+  ---
+  duration_ms: 0.1644
+  type: 'test'
+  ...
+# Subtest: environment http://localhost:8000/alpha-020-b06d2-rc/?preview=1&path=campaign/v1
+ok 94 - environment http://localhost:8000/alpha-020-b06d2-rc/?preview=1&path=campaign/v1
+  ---
+  duration_ms: 0.2273
+  type: 'test'
+  ...
+# Subtest: environment http://example.com:8000/alpha-020-b06d2-rc/?preview=1
+ok 95 - environment http://example.com:8000/alpha-020-b06d2-rc/?preview=1
+  ---
+  duration_ms: 0.1417
+  type: 'test'
+  ...
+# Subtest: environment http://mickylink7.github.io/nightmares-master/alpha-020-b06d2-rc/
+ok 96 - environment http://mickylink7.github.io/nightmares-master/alpha-020-b06d2-rc/
+  ---
+  duration_ms: 0.1186
+  type: 'test'
+  ...
+# Subtest: environment https://mickylink7.github.io/nightmares-master/alpha-020-b05-test/
+ok 97 - environment https://mickylink7.github.io/nightmares-master/alpha-020-b05-test/
+  ---
+  duration_ms: 0.1298
+  type: 'test'
+  ...
+# Subtest: environment https://evil.example/nightmares-master/alpha-020-b06d2-rc/
+ok 98 - environment https://evil.example/nightmares-master/alpha-020-b06d2-rc/
+  ---
+  duration_ms: 0.1114
+  type: 'test'
+  ...
+# Subtest: environment https://mickylink7.github.io.example.com/nightmares-master/alpha-020-b06d2-rc/
+ok 99 - environment https://mickylink7.github.io.example.com/nightmares-master/alpha-020-b06d2-rc/
+  ---
+  duration_ms: 0.0802
+  type: 'test'
+  ...
+# Subtest: isolated namespaces
+ok 100 - isolated namespaces
+  ---
+  duration_ms: 0.1419
+  type: 'test'
+  ...
+# Subtest: no database references until authorized Master
+ok 101 - no database references until authorized Master
+  ---
+  duration_ms: 1.5435
+  type: 'test'
+  ...
+# Subtest: Master subscribes only to real aggregate and connection metadata
+ok 102 - Master subscribes only to real aggregate and connection metadata
+  ---
+  duration_ms: 0.844
+  type: 'test'
+  ...
+# Subtest: production session commands and obsolete message entrypoint fail closed
+ok 103 - production session commands and obsolete message entrypoint fail closed
+  ---
+  duration_ms: 0.7443
+  type: 'test'
+  ...
+# Subtest: signout removes listeners; late callbacks ignored
+ok 104 - signout removes listeners; late callbacks ignored
+  ---
+  duration_ms: 0.2443
+  type: 'test'
+  ...
+# Subtest: permission denial clears session and subscriptions
+ok 105 - permission denial clears session and subscriptions
+  ---
+  duration_ms: 0.3039
+  type: 'test'
+  ...
+# Subtest: invalid archive does not become an empty valid archive
+ok 106 - invalid archive does not become an empty valid archive
+  ---
+  duration_ms: 0.2633
+  type: 'test'
+  ...
+# Subtest: reject invalid Firebase config before SDK initialization
+ok 107 - reject invalid Firebase config before SDK initialization
+  ---
+  duration_ms: 0.1437
+  type: 'test'
+  ...
+# Subtest: existing domain quorum/XP flow intact
+ok 108 - existing domain quorum/XP flow intact
+  ---
+  duration_ms: 2.4528
+  type: 'test'
+  ...
+# Subtest: preview storage: isolated key, locked transactions, conflicts and invalid origin
+ok 109 - preview storage: isolated key, locked transactions, conflicts and invalid origin
+  ---
+  duration_ms: 4.9564
+  type: 'test'
+  ...
+# Subtest: private send targets immutable PG ID, creates unread delivery, increments revision once
+ok 110 - private send targets immutable PG ID, creates unread delivery, increments revision once
+  ---
+  duration_ms: 1.6634
+  type: 'test'
+  ...
+# Subtest: broadcast creates independent per-character receipts in one master revision
+ok 111 - broadcast creates independent per-character receipts in one master revision
+  ---
+  duration_ms: 0.4543
+  type: 'test'
+  ...
+# Subtest: invalid recipients rejected without partial send
+ok 112 - invalid recipients rejected without partial send
+  ---
+  duration_ms: 0.5125
+  type: 'test'
+  ...
+# Subtest: unbound and archived recipients rejected
+ok 113 - unbound and archived recipients rejected
+  ---
+  duration_ms: 0.6793
+  type: 'test'
+  ...
+# Subtest: empty or excessive message, unsafe ID or invalid time rejected
+ok 114 - empty or excessive message, unsafe ID or invalid time rejected
+  ---
+  duration_ms: 0.5504
+  type: 'test'
+  ...
+# Subtest: same message action ID rejected, including when recipient changes
+ok 115 - same message action ID rejected, including when recipient changes
+  ---
+  duration_ms: 0.3927
+  type: 'test'
+  ...
+# Subtest: stale master revision rejected
+ok 116 - stale master revision rejected
+  ---
+  duration_ms: 0.2021
+  type: 'test'
+  ...
+# Subtest: own mailbox projection fails closed for other user and PG
+ok 117 - own mailbox projection fails closed for other user and PG
+  ---
+  duration_ms: 0.186
+  type: 'test'
+  ...
+# Subtest: acknowledgment is monotonic and does not change master revision
+ok 118 - acknowledgment is monotonic and does not change master revision
+  ---
+  duration_ms: 0.2444
+  type: 'test'
+  ...
+# Subtest: retirement and reassignment preserve historical message but new PG starts empty
+ok 119 - retirement and reassignment preserve historical message but new PG starts empty
+  ---
+  duration_ms: 0.8393
+  type: 'test'
+  ...
+# Subtest: later master transaction retains player receipt
+ok 120 - later master transaction retains player receipt
+  ---
+  duration_ms: 0.4573
+  type: 'test'
+  ...
+# Subtest: same revision late snapshot cannot regress confirmed receipt
+ok 121 - same revision late snapshot cannot regress confirmed receipt
+  ---
+  duration_ms: 0.2444
+  type: 'test'
+  ...
+# Subtest: backup v4 roundtrips message text and receipts
+ok 122 - backup v4 roundtrips message text and receipts
+  ---
+  duration_ms: 16.4319
+  type: 'test'
+  ...
+# Subtest: legacy v2 backup accepted on empty messages but cannot silently erase inboxes
+ok 123 - legacy v2 backup accepted on empty messages but cannot silently erase inboxes
+  ---
+  duration_ms: 2.5013
+  type: 'test'
+  ...
+# Subtest: old 06C fails closed on new inbox schema
+ok 124 - old 06C fails closed on new inbox schema
+  ---
+  duration_ms: 0.1888
+  type: 'test'
+  ...
+# Subtest: receipt change between pre-restore check and transaction invalidates restore
+ok 125 - receipt change between pre-restore check and transaction invalidates restore
+  ---
+  duration_ms: 0.2753
+  type: 'test'
+  ...
+# Subtest: v3 full restore can replace message states and increments master revision
+ok 126 - v3 full restore can replace message states and increments master revision
+  ---
+  duration_ms: 0.2267
+  type: 'test'
+  ...
+# Subtest: malformed or orphaned inbox and excess archive deliveries rejected
+ok 127 - malformed or orphaned inbox and excess archive deliveries rejected
+  ---
+  duration_ms: 10.8757
+  type: 'test'
+  ...
+# Subtest: reader subscribes to exact mailbox only after verified identity
+ok 128 - reader subscribes to exact mailbox only after verified identity
+  ---
+  duration_ms: 0.515
+  type: 'test'
+  ...
+# Subtest: revocation and disconnect remove mailbox and ignore late data
+ok 129 - revocation and disconnect remove mailbox and ignore late data
+  ---
+  duration_ms: 0.2988
+  type: 'test'
+  ...
+# Subtest: new PG has separate listener; old callback ignored
+ok 130 - new PG has separate listener; old callback ignored
+  ---
+  duration_ms: 0.1413
+  type: 'test'
+  ...
+# Subtest: reader ack targets exact receipt and disables optimistic transaction
+ok 131 - reader ack targets exact receipt and disables optimistic transaction
+  ---
+  duration_ms: 0.3428
+  type: 'test'
+  ...
+# Subtest: reader never reports success on server denial or invalid message ID
+ok 132 - reader never reports success on server denial or invalid message ID
+  ---
+  duration_ms: 0.2809
+  type: 'test'
+  ...
+# Subtest: reader rejects unsafe PG, reserved and local UID on cloud
+ok 133 - reader rejects unsafe PG, reserved and local UID on cloud
+  ---
+  duration_ms: 0.1052
+  type: 'test'
+  ...
+# Subtest: reader clears inbox on permission denial or malformed data
+ok 134 - reader clears inbox on permission denial or malformed data
+  ---
+  duration_ms: 0.1855
+  type: 'test'
+  ...
+# Subtest: Master cloud adapter sends through one full-archive transaction and preserves concurrent receipt
+ok 135 - Master cloud adapter sends through one full-archive transaction and preserves concurrent receipt
+  ---
+  duration_ms: 1.4007
+  type: 'test'
+  ...
+# Subtest: Master cloud adapter does not report a denied send as success
+ok 136 - Master cloud adapter does not report a denied send as success
+  ---
+  duration_ms: 0.5654
+  type: 'test'
+  ...
+# Subtest: receipt reader proposes true on cold null then retries false
+ok 137 - receipt reader proposes true on cold null then retries false
+  ---
+  duration_ms: 0.1909
+  type: 'test'
+  ...
+# Subtest: receipt reader aborts if server retry finds already confirmed flag
+ok 138 - receipt reader aborts if server retry finds already confirmed flag
+  ---
+  duration_ms: 0.1517
+  type: 'test'
+  ...
+# Subtest: receipt reader aborts when identity changes during transaction retry
+ok 139 - receipt reader aborts when identity changes during transaction retry
+  ---
+  duration_ms: 0.2073
+  type: 'test'
+  ...
+# Subtest: lobby creates exactly seven private invitations and progress projections
+ok 140 - lobby creates exactly seven private invitations and progress projections
+  ---
+  duration_ms: 4.0148
+  type: 'test'
+  ...
+# Subtest: only associated active PG invited; five associated minimum
+ok 141 - only associated active PG invited; five associated minimum
+  ---
+  duration_ms: 2.4008
+  type: 'test'
+  ...
+# Subtest: join changes only own flag, never Master revision
+ok 142 - join changes only own flag, never Master revision
+  ---
+  duration_ms: 1.1849
+  type: 'test'
+  ...
+# Subtest: wrong account, other PG, stale ID and duplicate join denied
+ok 143 - wrong account, other PG, stale ID and duplicate join denied
+  ---
+  duration_ms: 1.1407
+  type: 'test'
+  ...
+# Subtest: no start before five confirmed participants
+ok 144 - no start before five confirmed participants
+  ---
+  duration_ms: 2.4061
+  type: 'test'
+  ...
+# Subtest: changed same-revision attendance requires Master to review again
+ok 145 - changed same-revision attendance requires Master to review again
+  ---
+  duration_ms: 1.9859
+  type: 'test'
+  ...
+# Subtest: start freezes exactly confirmed attendance and invitation metadata
+ok 146 - start freezes exactly confirmed attendance and invitation metadata
+  ---
+  duration_ms: 1.6637
+  type: 'test'
+  ...
+# Subtest: late joins and duplicate start fail
+ok 147 - late joins and duplicate start fail
+  ---
+  duration_ms: 2.3567
+  type: 'test'
+  ...
+# Subtest: roster, bindings, archival and level changes locked during session
+ok 148 - roster, bindings, archival and level changes locked during session
+  ---
+  duration_ms: 1.7289
+  type: 'test'
+  ...
+# Subtest: ordinary manual attendance and legacy session mutations cannot bypass shared flow
+ok 149 - ordinary manual attendance and legacy session mutations cannot bypass shared flow
+  ---
+  duration_ms: 0.9215
+  type: 'test'
+  ...
+# Subtest: cancel records confirmed attendance, removes invitations, assigns no XP
+ok 150 - cancel records confirmed attendance, removes invitations, assigns no XP
+  ---
+  duration_ms: 1.1391
+  type: 'test'
+  ...
+# Subtest: cancel active session and finalize lobby denied
+ok 151 - cancel active session and finalize lobby denied
+  ---
+  duration_ms: 1.6432
+  type: 'test'
+  ...
+# Subtest: 503 EXP divided only among five participants, remainder three
+ok 152 - 503 EXP divided only among five participants, remainder three
+  ---
+  duration_ms: 2.6613
+  type: 'test'
+  ...
+# Subtest: duplicate finalization never awards twice or advances revision
+ok 153 - duplicate finalization never awards twice or advances revision
+  ---
+  duration_ms: 2.4129
+  type: 'test'
+  ...
+# Subtest: cannot reuse archived session ID
+ok 154 - cannot reuse archived session ID
+  ---
+  duration_ms: 2.0433
+  type: 'test'
+  ...
+# Subtest: level threshold 3.5 normal progression and cap 20
+ok 155 - level threshold 3.5 normal progression and cap 20
+  ---
+  duration_ms: 0.127
+  type: 'test'
+  ...
+# Subtest: eligible PG level up confirmed by Master; XP not spent
+ok 156 - eligible PG level up confirmed by Master; XP not spent
+  ---
+  duration_ms: 2.3294
+  type: 'test'
+  ...
+# Subtest: new PG with same UID starts with zero XP, archived PG retains total
+ok 157 - new PG with same UID starts with zero XP, archived PG retains total
+  ---
+  duration_ms: 2.7376
+  type: 'test'
+  ...
+# Subtest: same revision merge never loses a confirmed join or receipt
+ok 158 - same revision merge never loses a confirmed join or receipt
+  ---
+  duration_ms: 1.8444
+  type: 'test'
+  ...
+# Subtest: Master sending during lobby preserves confirmations
+ok 159 - Master sending during lobby preserves confirmations
+  ---
+  duration_ms: 0.9791
+  type: 'test'
+  ...
+# Subtest: tampered progress, extra invite, mismatched session and active attendance rejected
+ok 160 - tampered progress, extra invite, mismatched session and active attendance rejected
+  ---
+  duration_ms: 6.489
+  type: 'test'
+  ...
+# Subtest: backup v4 contains projections and open invitations; restore protects concurrent join
+ok 161 - backup v4 contains projections and open invitations; restore protects concurrent join
+  ---
+  duration_ms: 17.9258
+  type: 'test'
+  ...
+# Subtest: explicit v4 restore preserves projected XP and destination revision
+ok 162 - explicit v4 restore preserves projected XP and destination revision
+  ---
+  duration_ms: 2.105
+  type: 'test'
+  ...
+# Subtest: reader subscribes to own projections only and confirms cold-cache invitation
+ok 163 - reader subscribes to own projections only and confirms cold-cache invitation
+  ---
+  duration_ms: 0.9343
+  type: 'test'
+  ...
+# Subtest: reader clears on revocation, ignores late callback, blocks joins
+ok 164 - reader clears on revocation, ignores late callback, blocks joins
+  ---
+  duration_ms: 0.4664
+  type: 'test'
+  ...
+# Subtest: reader invalid projection fails closed and cannot join other or stale ID
+ok 165 - reader invalid projection fails closed and cannot join other or stale ID
+  ---
+  duration_ms: 0.3989
+  type: 'test'
+  ...
+1..165
+# tests 165
+# suites 0
+# pass 165
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 242.8563

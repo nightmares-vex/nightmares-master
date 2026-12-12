@@ -1,0 +1,22 @@
+{
+  "job": "preflight",
+  "attempt": "r3-base",
+  "identity": "link_desktop\\vex-dev",
+  "commit": "e9d0b1ef1ca30dc39d9fcf49802146fd9975fcd5",
+  "tree": "1fd88f974be3f78434af817b21c2c49da9f54e35",
+  "executable": "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+  "arguments": [
+    "-B",
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\preflight.py"
+  ],
+  "versions": {
+    "node": "v24.22.3",
+    "npm": "11.19.1",
+    "python": "3.14.10",
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
+  },
+  "startedUtc": "2026-12-12T05:07:36.2337479+00:00",
+  "endedUtc": "2026-12-12T05:07:38.9074668+00:00",
+  "elapsedSeconds": 2.671,
+  "exitCode": 0
+}

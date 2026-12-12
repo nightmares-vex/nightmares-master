@@ -1,0 +1,7 @@
+test_local_inventory_manifest_and_payload_cannot_self_authorize (__main__.EvidenceIntegrityTests.test_local_inventory_manifest_and_payload_cannot_self_authorize)
+FAIL: a replacement archive, manifest and inventory differ from the approved pin. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.930s
+
+OK

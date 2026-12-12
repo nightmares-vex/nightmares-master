@@ -1,0 +1,7 @@
+test_updated_manifest_cannot_legitimize_modified_payload (__main__.EvidenceIntegrityTests.test_updated_manifest_cannot_legitimize_modified_payload)
+FAIL: update the manifest after altering the copy of the report. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.628s
+
+OK

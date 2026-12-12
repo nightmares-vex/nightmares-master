@@ -1,0 +1,7 @@
+test_false_archive_reference_fails (__main__.EvidenceIntegrityTests.test_false_archive_reference_fails)
+FAIL: provide the wrong independently supplied archive digest. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.729s
+
+OK

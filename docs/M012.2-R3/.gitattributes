@@ -1,0 +1,6 @@
+* -text
+evidence/runs/**/*.log -whitespace
+evidence/runs/**/*.tap -whitespace
+evidence/runs/**/*.txt -whitespace
+evidence/integrity-delta.patch -whitespace
+evidence/diagnostics/**/*.log -whitespace

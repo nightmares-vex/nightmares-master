@@ -1,0 +1,7 @@
+test_trailing_whitespace_in_technical_code_fails (__main__.EvidenceIntegrityTests.test_trailing_whitespace_in_technical_code_fails)
+FAIL: code with trailing spaces remains subject to strict whitespace. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.799s
+
+OK

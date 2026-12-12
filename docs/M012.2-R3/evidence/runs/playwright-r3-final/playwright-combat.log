@@ -1,0 +1,7 @@
+PASS | Chiamata e recupero dei soli cinque PG presenti nella sessione attiva
+PASS | Ricerca bilingue, PF modificabili e indipendenza delle copie
+PASS | Indicatore live esclusivamente personale e scontro avviabile con PF mancanti o a zero
+PASS | Persistenza dello scontro e del turno dopo ricarica
+PASS | Conclusione incondizionata offline e rimozione dell’indicatore al ripristino
+PASS | Scope PWA e cache dedicati alla 0.4.0
+{"PASS": 6, "FAIL": 0, "SKIPPED": 0, "BLOCKED": 0}

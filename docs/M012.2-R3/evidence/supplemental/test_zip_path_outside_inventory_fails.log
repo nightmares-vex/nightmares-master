@@ -1,0 +1,7 @@
+test_zip_path_outside_inventory_fails (__main__.EvidenceIntegrityTests.test_zip_path_outside_inventory_fails)
+FAIL: archive contains a synthetic member outside its declared root. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.997s
+
+OK

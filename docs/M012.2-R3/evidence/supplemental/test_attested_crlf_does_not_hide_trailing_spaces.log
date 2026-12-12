@@ -1,0 +1,7 @@
+test_attested_crlf_does_not_hide_trailing_spaces (__main__.EvidenceIntegrityTests.test_attested_crlf_does_not_hide_trailing_spaces)
+FAIL: a CRLF report with ordinary trailing spaces still violates whitespace. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.949s
+
+OK

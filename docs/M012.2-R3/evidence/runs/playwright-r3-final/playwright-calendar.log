@@ -1,0 +1,6 @@
+PASS | Data iniziale scelta dal Master e visibile in Home
+PASS | Sincronizzazione live, nascita privata, età e compleanno nel Player
+PASS | Avanzamenti multipli, cambio d’anno e conferma della correzione
+PASS | Backup, ripristino e persistenza dopo ricarica
+PASS | Scope separato, aggiornamento PWA e riapertura offline della scheda
+{"PASS": 5, "FAIL": 0, "SKIPPED": 0, "BLOCKED": 0}

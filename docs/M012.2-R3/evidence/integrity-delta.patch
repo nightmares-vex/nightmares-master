@@ -1,0 +1,540 @@
+diff --git a/ci/evidence_integrity.py b/ci/evidence_integrity.py
+new file mode 100644
+index 0000000..5e693f2
+--- /dev/null
++++ b/ci/evidence_integrity.py
+@@ -0,0 +1,190 @@
++"""Verify repository evidence against independently approved Git references."""
++from dataclasses import dataclass
++from hashlib import sha1
++from io import BytesIO
++from pathlib import PurePosixPath
++import json
++import re
++import unicodedata
++from zipfile import ZipFile
++
++from common import ROOT, git, hash_bytes, require, source_identity_mapping
++
++
++SENSITIVE = re.compile(
++    r"AIza[\w-]{35}|github_pat_[\w-]{35,}|gh[pousr]_[A-Za-z0-9]{30,}|"
++    r"ya29\.[\w-]{16,}|GOCSPX-[\w-]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|"
++    r"eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]{8,}|(?:AKIA|ASIA)[A-Z0-9]{16}"
++)
++MANIFEST = "SHA256SUMS.txt"
++REGULAR_MODES = {"100644", "100755"}
++
++
++@dataclass(frozen=True)
++class Dossier:
++    directory: str
++    commit: str
++    tree: str
++    archive: str
++    archive_sha256: str
++
++
++# Review new pins independently of the files they attest. The Git tree supplies
++# the exact inventory, including the manifest and file modes.
++DOSSIERS = (
++    Dossier("docs/M012.1", "a4c70ecd576338533d6c3bc420a735f4715b3b18",
++            "530b397675c704a463fcbfdfe5cfe243d88fa1e4", "MISSION-012.1-EVIDENCE.zip",
++            "c921f28e037f8d3b83b59faa1c5a2680f5718783c357229f0bbb748b2da564a2"),
++    Dossier("docs/M012.1-R1", "bda19bfb7758ae3f3e61611fd709def4be403357",
++            "b1a67e4c90e97e5b8fa59c1660fb3add1d903e8d", "MISSION-012.1-R1-EVIDENCE.zip",
++            "0b0a197a33f5c2f9b926c22bbed39d6e75320be45d0493c3cc98938fd2055309"),
++    Dossier("docs/M012.2", "104ab90ca8e57dad6ff2c2c4dc6eedb414a85815",
++            "bfff2fe72bfc6be2af7011d7aeeae57670f05ad3", "MISSION-012.2-EVIDENCE.zip",
++            "f1108e8fa4e89df12b5348568cebd2c35f646055a980bac4b97e92c7f19a75ba"),
++    Dossier("docs/M012.2-R1", "da84f77757ff823e953415e87ef764fe2d1f0b27",
++            "c35e7986e4b0e500eb0a11f51e681135ba76292f", "MISSION-012.2-R1-EVIDENCE.zip",
++            "9b16574046fb933f04c51e2d52c35b42517bfa881813b94777b4e834b9efd512"),
++    Dossier("docs/M012.2-R2", "e9d0b1ef1ca30dc39d9fcf49802146fd9975fcd5",
++            "1fd88f974be3f78434af817b21c2c49da9f54e35", "MISSION-012.2-R2-EVIDENCE.zip",
++            "febb5d9653cfa995b716862aae77aed05cb2cdcb71f0a650465cd9c44e34d5e1"),
++)
++
++
++def checked_paths(paths):
++    """Reject alternate spellings and paths whose meaning varies by OS."""
++    seen = set()
++    for path in paths:
++        parts = path.split("/")
++        key = unicodedata.normalize("NFC", path).casefold()
++        require(key not in seen and all(
++            part not in {"", ".", ".."} and not part.endswith((".", " "))
++            and not re.search(r'[\\:<>"|?*\x00-\x1f]', part)
++            and not re.fullmatch(r"(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\..*)?", part, re.I)
++            for part in parts
++        ), f"Unsafe or ambiguous evidence path: {path!r}")
++        seen.add(key)
++
++
++def tree_files(ref, directory):
++    entries = git("ls-tree", "-r", "-z", ref, "--", f":(literal){directory}/").decode().split("\0")
++    files = {}
++    paths = []
++    for entry in filter(None, entries):
++        metadata, path = entry.split("\t", 1)
++        mode, kind, oid = metadata.split()
++        require(kind == "blob" and mode in REGULAR_MODES, f"Unexpected evidence mode: {path}")
++        paths.append(path)
++        files[path] = (mode, oid)
++    checked_paths(paths)
++    return files
++
++
++def scan_text(data, path, identities):
++    text = data.decode("utf-8-sig")
++    require(not SENSITIVE.search(text), f"Sensitive-value pattern: {path}")
++    require(not any(value in text for value in identities), f"Operational UID in new file: {path}")
++
++
++def verify_dossier(pin, identities):
++    checked_paths((pin.directory, pin.archive))
++    require(re.fullmatch(r"docs/M[0-9]+(?:[.-][A-Za-z0-9]+)+", pin.directory)
++            and re.fullmatch(r"[a-f0-9]{40}", pin.commit) and re.fullmatch(r"[a-f0-9]{40}", pin.tree)
++            and "/" not in pin.archive and pin.archive.endswith(".zip")
++            and re.fullmatch(r"[a-f0-9]{64}", pin.archive_sha256), "Invalid evidence reference")
++    require(git("rev-parse", f"{pin.commit}^{{tree}}").decode().strip() == pin.tree,
++            f"Documentary tree mismatch: {pin.directory}")
++    git("merge-base", "--is-ancestor", pin.commit, "HEAD")
++    expected = tree_files(pin.commit, pin.directory)
++    actual = tree_files("HEAD", pin.directory)
++    require(expected == actual, f"Documentary inventory or Git blob mismatch: {pin.directory}")
++    extra = git("ls-files", "--others", "-z", "--", f":(literal){pin.directory}/")
++    require(not extra, f"Untracked evidence path: {pin.directory}")
++    payload = {}
++    crlf = set()
++    for path, (mode, oid) in expected.items():
++        local = ROOT / path
++        require(local.is_file() and local.resolve() == local and not local.is_symlink(),
++                f"Evidence path missing or redirected: {path}")
++        if ROOT.drive == "":
++            actual_mode = "100755" if local.stat().st_mode & 0o100 else "100644"
++            require(mode == actual_mode, f"Evidence file mode mismatch: {path}")
++        data = local.read_bytes()
++        header = f"blob {len(data)}\0".encode("ascii")
++        require(sha1(header + data, usedforsecurity=False).hexdigest() == oid,
++                f"Evidence bytes differ: {path}")
++        name = path.removeprefix(pin.directory + "/")
++        suffix = PurePosixPath(name).suffix.casefold()
++        require(not set(PurePosixPath(path).parts) & {"node_modules", "__pycache__", ".cache", ".firebase"},
++                f"Unexpected build output: {path}")
++        payload[name] = data
++        if name == pin.archive:
++            continue
++        if suffix == ".png":
++            require(data.startswith(b"\x89PNG\r\n\x1a\n"), f"Invalid screenshot: {path}")
++            continue
++        require(suffix not in {".zip", ".jar", ".bak"}, f"Unexpected evidence artifact: {path}")
++        scan_text(data, path, identities)
++        if b"\r\n" in data:
++            crlf.add(path)
++
++    require(MANIFEST in payload and pin.archive in payload, f"Evidence files missing: {pin.directory}")
++    require(hash_bytes(payload[pin.archive]) == pin.archive_sha256, f"Evidence ZIP digest mismatch: {pin.directory}")
++    rows = []
++    for line in payload[MANIFEST].decode("utf-8").splitlines():
++        match = re.fullmatch(r"([a-f0-9]{64})  (.+)", line)
++        require(match, f"Invalid SHA-256 entry: {pin.directory}")
++        rows.append((match[2], match[1]))
++    checked_paths(name for name, _ in rows)
++    manifest = dict(rows)
++    require(set(manifest) == payload.keys() - {MANIFEST}, f"Manifest inventory differs: {pin.directory}")
++    require(all(hash_bytes(payload[name]) == digest for name, digest in manifest.items()),
++            f"Manifest checksum differs: {pin.directory}")
++
++    with ZipFile(BytesIO(payload[pin.archive])) as archive:
++        members = archive.infolist()
++        names = [entry.filename for entry in members]
++        checked_paths(names)
++        require(set(names) == manifest.keys() - {pin.archive}, f"ZIP inventory differs: {pin.directory}")
++        for entry in members:
++            mode = (entry.external_attr >> 16) & 0o170000
++            value = payload[entry.filename]
++            require(not entry.is_dir() and mode in {0, 0o100000} and entry.file_size == len(value)
++                    and archive.read(entry) == value, f"ZIP bytes or entry mode differ: {entry.filename}")
++
++    return {
++        "directory": pin.directory, "commit": pin.commit, "tree": pin.tree,
++        "archive_sha256": pin.archive_sha256, "paths": sorted(expected),
++        "checksums": len(manifest), "zip_entries": len(names), "crlf_paths": sorted(crlf),
++    }
++
++
++def verify_delivery(pin, technical_commit, technical_tree):
++    """Check a new delivery against reference values approved outside the delivery."""
++    require(re.fullmatch(r"[a-f0-9]{40}", technical_commit)
++            and git("rev-parse", f"{technical_commit}^{{tree}}").decode().strip() == technical_tree,
++            "Technical delivery base mismatch")
++    require(git("rev-parse", "HEAD").decode().strip() == pin.commit, "Delivery checkout must match its approved commit")
++    require(git("rev-list", "--parents", "-n", "1", pin.commit).decode().split() == [pin.commit, technical_commit],
++            "Delivery must be a single documentary child of the technical commit")
++    report = verify_dossier(pin, tuple(source_identity_mapping()))
++    diff = git("diff", "--name-status", "--no-renames", "-z", technical_commit, pin.commit).decode().split("\0")[:-1]
++    require(all(status == "A" for status in diff[::2]) and set(diff[1::2]) == set(report["paths"]),
++            "Delivery delta exceeds the attested documentary inventory")
++    require(not git("status", "--porcelain=v1", "--untracked-files=all"), "Delivery worktree is dirty")
++    return report
++
++
++if __name__ == "__main__":
++    import argparse
++
++    parser = argparse.ArgumentParser(description="Verify a local documentary delivery against independently supplied references")
++    parser.add_argument("--technical-commit", required=True)
++    parser.add_argument("--technical-tree", required=True)
++    parser.add_argument("--directory", required=True)
++    parser.add_argument("--commit", required=True)
++    parser.add_argument("--tree", required=True)
++    parser.add_argument("--archive", required=True)
++    parser.add_argument("--archive-sha256", required=True)
++    args = parser.parse_args()
++    pin = Dossier(args.directory, args.commit, args.tree, args.archive, args.archive_sha256)
++    print(json.dumps(verify_delivery(pin, args.technical_commit, args.technical_tree), indent=2))
+diff --git a/ci/integrity.py b/ci/integrity.py
+index 66b591b..e57572a 100644
+--- a/ci/integrity.py
++++ b/ci/integrity.py
+@@ -1,11 +1,11 @@
+ from pathlib import PurePosixPath
+ import json
+ import re
+-from zipfile import ZipFile
+ 
+ import yaml
+ 
+ from common import CI, LAB, ROOT, SUITES, FIXTURES, fixture_hashes, git, require, source_identity_mapping
++from evidence_integrity import DOSSIERS, scan_text, verify_dossier
+ 
+ 
+ class UniqueKeys(yaml.BaseLoader):
+@@ -57,10 +57,30 @@ def workflow():
+     return sorted(mandatory)
+ 
+ 
+-def review_new_files():
++def strict_whitespace(base, crlf_paths):
++    rules = "blank-at-eol,blank-at-eof,space-before-tab"
++    excludes = [f":(exclude,literal){path}" for path in crlf_paths]
++    git("-c", f"core.whitespace={rules},-cr-at-eol", "diff", "--check", base, "--", *excludes)
++    if crlf_paths:
++        includes = [f":(literal){path}" for path in crlf_paths]
++        git("-c", f"core.whitespace={rules},cr-at-eol", "diff", "--check", base, "--", *includes)
++
++
++def verify_technical_delta(baseline, permitted, untracked):
++    delta = git("diff", "--name-status", "--no-renames", "-z", baseline).decode().split("\0")[:-1]
++    require(all(status in {"A", "M"} and path in permitted
++                for status, path in zip(delta[::2], delta[1::2], strict=True)) and not untracked,
++            "File outside the M012.2-R3 technical scope modified")
++    for entry in git("ls-files", "--stage", "-z", "--", *sorted(permitted)).decode().split("\0"):
++        require(not entry or entry.startswith("100644 "), "Unexpected Integrity source file mode")
++
++
++def review_new_files(dossiers, identities):
+     base = SUITES["baseline"]
+     git("merge-base", "--is-ancestor", base, "HEAD")
+-    git("diff", "--check", base)
++    attested_paths = {path for dossier in dossiers for path in dossier["paths"]}
++    crlf_paths = sorted({path for dossier in dossiers for path in dossier["crlf_paths"]})
++    strict_whitespace(base, crlf_paths)
+     require(not git("diff", "--name-only", "--diff-filter=DMRT", base).strip(), "Protected baseline file modified")
+     approved_travel_ui = "d92f46f2644d9dcc016a457966c96e0e42535aa6"
+     git("merge-base", "--is-ancestor", approved_travel_ui, "HEAD")
+@@ -204,19 +224,18 @@ def review_new_files():
+         "ci/integrity.py", "ci/rules/test_browser.py", "ci/rules/test_npc_ui.py",
+         "ci/rules/test_utility_ui.py", "ci/rules/test_travel_ui.py", "ci/rules/test_assisted_ritual_ui.py",
+     }
++    technical_files = {"ci/integrity.py", "ci/evidence_integrity.py", "ci/test_evidence_integrity.py"}
++    r2_delivery = "e9d0b1ef1ca30dc39d9fcf49802146fd9975fcd5"
++    git("merge-base", "--is-ancestor", r2_delivery, "HEAD")
++    verify_technical_delta(r2_delivery, technical_files, untracked)
+     master_delta = set(git("diff", "--name-only", design_baseline).decode().splitlines()) | untracked
+-    require(all(path in master_scope or path.startswith("docs/M012.2/") for path in master_delta),
+-            "File outside the M012.2 Master scope modified")
++    require(master_delta <= master_scope | technical_files | attested_paths,
++            "File outside the M012.2 Master or attested evidence scope modified")
+     private_assets = {"rules-data.mjs", "defects-data.mjs", "prices-data.mjs", "FONTI-REGOLE.md"}
+     for path in (ROOT / 'alpha-050-rules-rc').rglob('*'):
+         require(path.name not in private_assets, f"Static P0 content remains: {path.name}")
+     added = set(git("diff", "--name-only", "--diff-filter=A", base).decode().splitlines())
+     added.update(untracked)
+-    sensitive = re.compile(
+-        r"AIza[\w-]{35}|github_pat_[\w-]{35,}|gh[pousr]_[A-Za-z0-9]{30,}|"
+-        r"ya29\.[\w-]{16,}|GOCSPX-[\w-]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|"
+-        r"eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]{8,}|(?:AKIA|ASIA)[A-Z0-9]{16}"
+-    )
+     icons = {
+         "player-200-b06d3-rc/icon-192.png": "cea557049376760258b87efa49eaf14af16519e569092b1a16d5c4d671fb015b",
+         "player-200-b06d3-rc/icon-512.png": "5bea8a94330b6bf35e4e11524ffb6184888dbb713d31bf6dad2be476615cad41",
+@@ -231,34 +250,14 @@ def review_new_files():
+     from common import hash_bytes
+     reviewed = (added | changed | release_delta | utility_delta | npc_delta | delta_070 |
+                 ritual_delta | remediation_delta | persistence_delta | assisted_delta | design_files | master_delta)
+-    for filename in sorted(reviewed):
++    for filename in sorted(reviewed - attested_paths):
+         path = PurePosixPath(filename)
+         require(not set(path.parts) & {"node_modules", "__pycache__", ".cache", ".firebase"}, f"Unexpected build output: {filename}")
+-        dossier = filename.startswith((*design_dossiers, "docs/M012.2/"))
+-        if dossier and path.suffix == ".png":
+-            require((ROOT / filename).read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), f"Invalid screenshot: {filename}")
+-            continue
+-        if dossier and path.name in {"MISSION-012.1-EVIDENCE.zip", "MISSION-012.1-R1-EVIDENCE.zip", "MISSION-012.2-EVIDENCE.zip"}:
+-            with ZipFile(ROOT / filename) as archive:
+-                seen_entries = set()
+-                for entry in archive.infolist():
+-                    member = PurePosixPath(entry.filename)
+-                    require(not member.is_absolute() and ".." not in member.parts and "\\" not in entry.filename and
+-                            member.suffix != ".zip" and entry.filename not in seen_entries and not entry.is_dir(),
+-                            f"Unexpected archive entry in {filename}")
+-                    seen_entries.add(entry.filename)
+-                    target = ROOT / path.parent / member
+-                    require(target.is_file() and target.stat().st_size == entry.file_size and
+-                            archive.read(entry) == target.read_bytes(), f"Untracked archive content in {filename}")
+-            continue
+-        allowed_log = filename.startswith("docs/M012.2/evidence/logs/") and path.suffix in {".log", ".tap"}
+-        require(allowed_log or path.suffix not in {".zip", ".log", ".tap", ".jar", ".bak"}, f"Unexpected artifact: {filename}")
++        require(path.suffix not in {".zip", ".log", ".tap", ".jar", ".bak"}, f"Unexpected artifact: {filename}")
+         if filename in icons:
+             require(hash_bytes((ROOT / filename).read_bytes()) == icons[filename], "Stable PWA icon changed")
+             continue
+-        text = (ROOT / filename).read_text(encoding="utf-8-sig")
+-        require(not sensitive.search(text), f"Sensitive-value pattern: {filename}")
+-        require(not any(value in text for value in source_identity_mapping()), f"Operational UID in new file: {filename}")
++        scan_text((ROOT / filename).read_bytes(), filename, identities)
+     return len(added)
+ 
+ 
+@@ -280,4 +279,11 @@ def verify():
+     require(auth == expected, "Player Authentication emulator must be isolated on loopback")
+     tests = (LAB / "test-rules.mjs").read_text(encoding="utf-8-sig")
+     require(f"projectId='{FIXTURES['demo_project']}'" in tests and "127.0.0.1:9000" in tests, "Firebase test isolation missing")
+-    return {"required_jobs": workflow(), "reviewed_new_files": review_new_files(), "loopback_fixtures": True}
++    mandatory = workflow()
++    identities = tuple(source_identity_mapping())
++    dossiers = [verify_dossier(pin, identities) for pin in DOSSIERS]
++    reviewed = review_new_files(dossiers, identities)
++    require(not git("status", "--porcelain=v1", "--untracked-files=all"), "Integrity worktree is dirty")
++    return {"required_jobs": mandatory, "reviewed_new_files": reviewed, "loopback_fixtures": True,
++            "attested_dossiers": [{key: value for key, value in dossier.items() if key != "paths"}
++                                  for dossier in dossiers]}
+diff --git a/ci/test_evidence_integrity.py b/ci/test_evidence_integrity.py
+new file mode 100644
+index 0000000..29071b0
+--- /dev/null
++++ b/ci/test_evidence_integrity.py
+@@ -0,0 +1,211 @@
++"""Focused Integrity qualification using disposable repositories and artificial data."""
++from dataclasses import replace
++from io import BytesIO
++from pathlib import Path
++import subprocess
++from tempfile import TemporaryDirectory
++import unittest
++from unittest.mock import patch
++from zipfile import ZipFile
++
++import evidence_integrity as evidence
++import integrity
++
++
++class EvidenceIntegrityTests(unittest.TestCase):
++    def setUp(self):
++        temporary = TemporaryDirectory(prefix="integrity-r3-")
++        self.addCleanup(temporary.cleanup)
++        self.root = Path(temporary.name).resolve()
++        for module, attribute, value in ((evidence, "ROOT", self.root), (evidence, "git", self.git),
++                                         (integrity, "git", self.git)):
++            mocked = patch.object(module, attribute, value)
++            mocked.start()
++            self.addCleanup(mocked.stop)
++        self.git("init", "--quiet")
++        self.write(".gitattributes", b"* -text\n")
++        self.write("ci/approved.py", b"# initial fixture\n")
++        self.commit()
++        self.base = self.rev("HEAD")
++        self.base_tree = self.rev("HEAD^{tree}")
++        self.folder = "docs/M000.0"
++        self.pin = self.delivery(b"artificial evidence\r\n")
++
++    def git(self, *args):
++        return subprocess.check_output(["git", *args], cwd=self.root, stderr=subprocess.STDOUT)
++
++    def write(self, name, data):
++        file = self.root / name
++        file.parent.mkdir(parents=True, exist_ok=True)
++        file.write_bytes(data)
++        return file
++
++    def commit(self):
++        self.git("add", "--all")
++        self.git("-c", "user.name=Nightmares test", "-c", "user.email=synthetic@example.invalid", "commit",
++                 "--quiet", "-m", "Synthetic Integrity fixture")
++
++    def rev(self, ref):
++        return self.git("rev-parse", ref).decode().strip()
++
++    def delivery(self, body, *, zip_member="report.md"):
++        output = BytesIO()
++        with ZipFile(output, "w") as archive:
++            archive.writestr(zip_member, body)
++        zipped = output.getvalue()
++        self.write(f"{self.folder}/report.md", body)
++        self.write(f"{self.folder}/EVIDENCE.zip", zipped)
++        manifest = "".join(f"{evidence.hash_bytes(data)}  {name}\n"
++                           for name, data in [("report.md", body), ("EVIDENCE.zip", zipped)])
++        self.write(f"{self.folder}/SHA256SUMS.txt", manifest.encode())
++        self.commit()
++        return evidence.Dossier(self.folder, self.rev("HEAD"), self.rev("HEAD^{tree}"), "EVIDENCE.zip",
++                                evidence.hash_bytes(zipped))
++
++    def verify(self, pin=None):
++        return evidence.verify_dossier(pin or self.pin, ())
++
++    def test_attested_crlf_and_manifest_pass(self):
++        """PASS: exact CRLF payload, SHA-256 manifest and three known Git paths."""
++        report = self.verify()
++        self.assertEqual(report["checksums"], 2)
++        self.assertEqual(len(report["paths"]), 3)
++        self.assertEqual(report["zip_entries"], 1)
++        self.assertEqual(report["crlf_paths"], [f"{self.folder}/report.md"])
++        integrity.strict_whitespace(self.base, report["crlf_paths"])
++
++    def test_technical_and_documentary_references_are_separate(self):
++        """PASS: a delivery-only child validates against independently supplied refs."""
++        result = evidence.verify_delivery(self.pin, self.base, self.base_tree)
++        self.assertEqual(result["commit"], self.pin.commit)
++        self.assertNotEqual(result["commit"], self.base)
++        self.assertEqual(b"", self.git("status", "--porcelain"))
++
++    def test_modified_payload_fails(self):
++        """FAIL: change one byte in the original working-copy payload."""
++        self.write(f"{self.folder}/report.md", b"Artificial evidence\r\n")
++        with self.assertRaisesRegex(RuntimeError, "Evidence bytes differ"):
++            self.verify()
++
++    def test_updated_manifest_cannot_legitimize_modified_payload(self):
++        """FAIL: update the manifest after altering the copy of the report."""
++        path = self.write(f"{self.folder}/report.md", b"changed\r\n")
++        manifest = self.root / self.folder / "SHA256SUMS.txt"
++        rows = manifest.read_text().splitlines()
++        rows[0] = f"{evidence.hash_bytes(path.read_bytes())}  report.md"
++        self.write(f"{self.folder}/SHA256SUMS.txt", ("\n".join(rows) + "\n").encode())
++        with self.assertRaisesRegex(RuntimeError, "Evidence bytes differ"):
++            self.verify()
++
++    def test_extra_untracked_evidence_fails(self):
++        """FAIL: introduce an untracked report outside the anchored path inventory."""
++        self.write(f"{self.folder}/other.md", b"synthetic extra\n")
++        with self.assertRaisesRegex(RuntimeError, "Untracked evidence path"):
++            self.verify()
++
++    def test_deleted_evidence_fails(self):
++        """FAIL: remove one path from the attested tree."""
++        self.git("rm", "--quiet", f"{self.folder}/report.md")
++        self.commit()
++        with self.assertRaisesRegex(RuntimeError, "Documentary inventory or Git blob mismatch"):
++            self.verify()
++
++    def test_renamed_evidence_fails(self):
++        """FAIL: rename a known path while preserving its bytes."""
++        self.git("mv", f"{self.folder}/report.md", f"{self.folder}/renamed.md")
++        self.commit()
++        with self.assertRaisesRegex(RuntimeError, "Documentary inventory or Git blob mismatch"):
++            self.verify()
++
++    def test_committed_mode_change_fails(self):
++        """FAIL: change the executable bit in the Git inventory."""
++        self.git("update-index", "--chmod=+x", f"{self.folder}/report.md")
++        self.git("-c", "user.name=Nightmares test", "-c", "user.email=synthetic@example.invalid",
++                 "commit", "--quiet", "-m", "Synthetic evidence mode change")
++        with self.assertRaisesRegex(RuntimeError, "Documentary inventory or Git blob mismatch"):
++            self.verify()
++
++    def test_altered_archive_fails(self):
++        """FAIL: append an extra byte to the archive copy."""
++        with (self.root / self.folder / "EVIDENCE.zip").open("ab") as archive:
++            archive.write(b"\x00")
++        with self.assertRaisesRegex(RuntimeError, "Evidence bytes differ"):
++            self.verify()
++
++    def test_false_archive_reference_fails(self):
++        """FAIL: provide the wrong independently supplied archive digest."""
++        with self.assertRaisesRegex(RuntimeError, "Evidence ZIP digest mismatch"):
++            self.verify(replace(self.pin, archive_sha256="0" * 64))
++
++    def test_wrong_documentary_tree_fails(self):
++        """FAIL: reference a different Git tree while keeping the commit."""
++        with self.assertRaisesRegex(RuntimeError, "Documentary tree mismatch"):
++            self.verify(replace(self.pin, tree=self.base_tree))
++
++    def test_zip_path_outside_inventory_fails(self):
++        """FAIL: archive contains a synthetic member outside its declared root."""
++        self.verify()
++        pin = self.delivery(b"artificial\n", zip_member="../report.md")
++        with self.assertRaisesRegex(RuntimeError, "Unsafe or ambiguous evidence path"):
++            self.verify(pin)
++
++    def test_ambiguous_path_fails(self):
++        """FAIL: two spellings collide on a case-insensitive filesystem."""
++        with self.assertRaisesRegex(RuntimeError, "Unsafe or ambiguous evidence path"):
++            evidence.checked_paths(["report.md", "Report.md"])
++
++    def test_synthetic_sensitive_content_fails(self):
++        """FAIL: the existing scan flags an artificial credential-like pattern."""
++        token = ("AI" + "za" + "Z" * 35).encode()
++        pin = self.delivery(token + b"\n")
++        with self.assertRaisesRegex(RuntimeError, "Sensitive-value pattern"):
++            self.verify(pin)
++
++    def test_local_inventory_manifest_and_payload_cannot_self_authorize(self):
++        """FAIL: a replacement archive, manifest and inventory differ from the approved pin."""
++        replacement = self.delivery(b"replacement evidence\n")
++        self.write(f"{self.folder}/inventory.json", b'{"self_approved":true}\n')
++        self.commit()
++        self.assertNotEqual(replacement.commit, self.pin.commit)
++        with self.assertRaisesRegex(RuntimeError, "Documentary inventory or Git blob mismatch"):
++            self.verify()
++
++    def test_trailing_whitespace_in_technical_code_fails(self):
++        """FAIL: code with trailing spaces remains subject to strict whitespace."""
++        self.write("ci/approved.py", b"# changed fixture \n")
++        self.commit()
++        with self.assertRaises(subprocess.CalledProcessError) as error:
++            integrity.strict_whitespace(self.base, self.verify()["crlf_paths"])
++        self.assertIn(b"ci/approved.py", error.exception.output)
++
++    def test_unattested_crlf_in_technical_code_fails(self):
++        """FAIL: committed CRLF in technical code receives no evidence exception."""
++        self.write("ci/approved.py", b"# changed fixture\r\n")
++        self.commit()
++        with self.assertRaises(subprocess.CalledProcessError) as error:
++            integrity.strict_whitespace(self.base, self.verify()["crlf_paths"])
++        self.assertIn(b"ci/approved.py", error.exception.output)
++
++    def test_attested_crlf_does_not_hide_trailing_spaces(self):
++        """FAIL: a CRLF report with ordinary trailing spaces still violates whitespace."""
++        pin = self.delivery(b"artificial evidence \r\n")
++        with self.assertRaises(subprocess.CalledProcessError) as error:
++            integrity.strict_whitespace(self.base, self.verify(pin)["crlf_paths"])
++        self.assertIn(b"report.md", error.exception.output)
++
++    def test_approved_technical_edit_passes(self):
++        """PASS: an edit to the permitted technical path with unchanged scope."""
++        self.write("ci/approved.py", b"# changed fixture\n")
++        self.commit()
++        integrity.verify_technical_delta(self.pin.commit, {"ci/approved.py"}, set())
++
++    def test_technical_edit_outside_scope_fails(self):
++        """FAIL: even clean committed code outside the permitted paths is rejected."""
++        self.write("ci/extra.py", b"# outside technical scope\n")
++        self.commit()
++        with self.assertRaisesRegex(RuntimeError, "outside the M012.2-R3 technical scope"):
++            integrity.verify_technical_delta(self.pin.commit, {"ci/approved.py"}, set())
++
++
++if __name__ == "__main__":
++    unittest.main(verbosity=2)

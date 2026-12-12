@@ -1,0 +1,7 @@
+test_deleted_evidence_fails (__main__.EvidenceIntegrityTests.test_deleted_evidence_fails)
+FAIL: remove one path from the attested tree. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.779s
+
+OK

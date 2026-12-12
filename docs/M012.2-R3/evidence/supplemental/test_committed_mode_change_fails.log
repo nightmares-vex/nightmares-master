@@ -1,0 +1,7 @@
+test_committed_mode_change_fails (__main__.EvidenceIntegrityTests.test_committed_mode_change_fails)
+FAIL: change the executable bit in the Git inventory. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.747s
+
+OK

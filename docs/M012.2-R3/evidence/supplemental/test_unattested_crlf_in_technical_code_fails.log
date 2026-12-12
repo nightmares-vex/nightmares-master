@@ -1,0 +1,7 @@
+test_unattested_crlf_in_technical_code_fails (__main__.EvidenceIntegrityTests.test_unattested_crlf_in_technical_code_fails)
+FAIL: committed CRLF in technical code receives no evidence exception. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.818s
+
+OK

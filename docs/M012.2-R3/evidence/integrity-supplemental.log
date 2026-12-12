@@ -1,0 +1,45 @@
+test_altered_archive_fails (__main__.EvidenceIntegrityTests.test_altered_archive_fails)
+FAIL: append an extra byte to the archive copy. ... ok
+test_ambiguous_path_fails (__main__.EvidenceIntegrityTests.test_ambiguous_path_fails)
+FAIL: two spellings collide on a case-insensitive filesystem. ... ok
+test_approved_technical_edit_passes (__main__.EvidenceIntegrityTests.test_approved_technical_edit_passes)
+PASS: an edit to the permitted technical path with unchanged scope. ... ok
+test_attested_crlf_and_manifest_pass (__main__.EvidenceIntegrityTests.test_attested_crlf_and_manifest_pass)
+PASS: exact CRLF payload, SHA-256 manifest and three known Git paths. ... ok
+test_attested_crlf_does_not_hide_trailing_spaces (__main__.EvidenceIntegrityTests.test_attested_crlf_does_not_hide_trailing_spaces)
+FAIL: a CRLF report with ordinary trailing spaces still violates whitespace. ... ok
+test_committed_mode_change_fails (__main__.EvidenceIntegrityTests.test_committed_mode_change_fails)
+FAIL: change the executable bit in the Git inventory. ... ok
+test_deleted_evidence_fails (__main__.EvidenceIntegrityTests.test_deleted_evidence_fails)
+FAIL: remove one path from the attested tree. ... ok
+test_extra_untracked_evidence_fails (__main__.EvidenceIntegrityTests.test_extra_untracked_evidence_fails)
+FAIL: introduce an untracked report outside the anchored path inventory. ... ok
+test_false_archive_reference_fails (__main__.EvidenceIntegrityTests.test_false_archive_reference_fails)
+FAIL: provide the wrong independently supplied archive digest. ... ok
+test_local_inventory_manifest_and_payload_cannot_self_authorize (__main__.EvidenceIntegrityTests.test_local_inventory_manifest_and_payload_cannot_self_authorize)
+FAIL: a replacement archive, manifest and inventory differ from the approved pin. ... ok
+test_modified_payload_fails (__main__.EvidenceIntegrityTests.test_modified_payload_fails)
+FAIL: change one byte in the original working-copy payload. ... ok
+test_renamed_evidence_fails (__main__.EvidenceIntegrityTests.test_renamed_evidence_fails)
+FAIL: rename a known path while preserving its bytes. ... ok
+test_synthetic_sensitive_content_fails (__main__.EvidenceIntegrityTests.test_synthetic_sensitive_content_fails)
+FAIL: the existing scan flags an artificial credential-like pattern. ... ok
+test_technical_and_documentary_references_are_separate (__main__.EvidenceIntegrityTests.test_technical_and_documentary_references_are_separate)
+PASS: a delivery-only child validates against independently supplied refs. ... ok
+test_technical_edit_outside_scope_fails (__main__.EvidenceIntegrityTests.test_technical_edit_outside_scope_fails)
+FAIL: even clean committed code outside the permitted paths is rejected. ... ok
+test_trailing_whitespace_in_technical_code_fails (__main__.EvidenceIntegrityTests.test_trailing_whitespace_in_technical_code_fails)
+FAIL: code with trailing spaces remains subject to strict whitespace. ... ok
+test_unattested_crlf_in_technical_code_fails (__main__.EvidenceIntegrityTests.test_unattested_crlf_in_technical_code_fails)
+FAIL: committed CRLF in technical code receives no evidence exception. ... ok
+test_updated_manifest_cannot_legitimize_modified_payload (__main__.EvidenceIntegrityTests.test_updated_manifest_cannot_legitimize_modified_payload)
+FAIL: update the manifest after altering the copy of the report. ... ok
+test_wrong_documentary_tree_fails (__main__.EvidenceIntegrityTests.test_wrong_documentary_tree_fails)
+FAIL: reference a different Git tree while keeping the commit. ... ok
+test_zip_path_outside_inventory_fails (__main__.EvidenceIntegrityTests.test_zip_path_outside_inventory_fails)
+FAIL: archive contains a synthetic member outside its declared root. ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 13.744s
+
+OK

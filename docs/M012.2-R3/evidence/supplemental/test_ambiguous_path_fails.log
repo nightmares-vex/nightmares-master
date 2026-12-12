@@ -1,0 +1,7 @@
+test_ambiguous_path_fails (__main__.EvidenceIntegrityTests.test_ambiguous_path_fails)
+FAIL: two spellings collide on a case-insensitive filesystem. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.457s
+
+OK

@@ -1,0 +1,19 @@
+{
+  "case": "smoke-fail",
+  "attempt": "r3",
+  "official": false,
+  "commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+  "tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+  "worktreeStatus": [],
+  "command": [
+    "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+    "-B",
+    "-c",
+    "import sys; print('stdout marker'); print('stderr marker', file=sys.stderr); sys.exit(23)"
+  ],
+  "status": "failure",
+  "startedUtc": "2026-12-12T05:17:52.1286253+00:00",
+  "exitCode": 23,
+  "endedUtc": "2026-12-12T05:17:52.2221582+00:00",
+  "elapsedSeconds": 0.058
+}

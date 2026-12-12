@@ -1,0 +1,7 @@
+test_approved_technical_edit_passes (__main__.EvidenceIntegrityTests.test_approved_technical_edit_passes)
+PASS: an edit to the permitted technical path with unchanged scope. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.739s
+
+OK

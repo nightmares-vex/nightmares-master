@@ -1,0 +1,7 @@
+test_technical_and_documentary_references_are_separate (__main__.EvidenceIntegrityTests.test_technical_and_documentary_references_are_separate)
+PASS: a delivery-only child validates against independently supplied refs. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.957s
+
+OK

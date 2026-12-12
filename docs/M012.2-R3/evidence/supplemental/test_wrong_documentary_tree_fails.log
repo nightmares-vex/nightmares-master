@@ -1,0 +1,7 @@
+test_wrong_documentary_tree_fails (__main__.EvidenceIntegrityTests.test_wrong_documentary_tree_fails)
+FAIL: reference a different Git tree while keeping the commit. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.492s
+
+OK

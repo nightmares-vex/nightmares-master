@@ -1,0 +1,130 @@
+{
+  "jobs": {
+    "integrity": {
+      "attempt": "integrity-r3-final",
+      "exitCode": 0,
+      "elapsedSeconds": 3.529,
+      "expected": {},
+      "validated": {}
+    },
+    "javascript": {
+      "attempt": "javascript-r3-final",
+      "exitCode": 0,
+      "elapsedSeconds": 1.785,
+      "expected": {
+        "javascript": 165,
+        "javascript_calendar": 8,
+        "javascript_combat": 11,
+        "javascript_world": 15,
+        "travel_engine": 11,
+        "utility_engine": 33,
+        "npc_domain": 17,
+        "ritual_domain": 12
+      },
+      "validated": {
+        "javascript": 165,
+        "javascript_calendar": 8,
+        "javascript_combat": 11,
+        "javascript_world": 15,
+        "travel_engine": 11,
+        "utility_engine": 33,
+        "npc_domain": 17,
+        "ritual_domain": 12
+      }
+    },
+    "python": {
+      "attempt": "python-r3-final",
+      "exitCode": 0,
+      "elapsedSeconds": 0.324,
+      "expected": {
+        "python": 12
+      },
+      "validated": {
+        "python": 12
+      }
+    },
+    "firebase": {
+      "attempt": "firebase-r3-f",
+      "exitCode": 0,
+      "elapsedSeconds": 126.959,
+      "expected": {
+        "firebase": 71,
+        "firebase_b06d3": 5,
+        "firebase_invite_ack": 1,
+        "firebase_calendar": 6,
+        "firebase_combat": 11,
+        "firebase_world": 6,
+        "firebase_npcs": 15,
+        "firebase_rituals": 12,
+        "firebase_assisted_rituals": 7
+      },
+      "validated": {
+        "firebase": 71,
+        "firebase_b06d3": 5,
+        "firebase_invite_ack": 1,
+        "firebase_calendar": 6,
+        "firebase_combat": 11,
+        "firebase_world": 6,
+        "firebase_npcs": 15,
+        "firebase_rituals": 12,
+        "firebase_assisted_rituals": 7
+      }
+    },
+    "playwright": {
+      "attempt": "playwright-r3-final",
+      "exitCode": 0,
+      "elapsedSeconds": 546.867,
+      "expected": {
+        "browser_packaged": 9,
+        "browser_extended": 22,
+        "browser_migration": 1,
+        "browser_b06d3": 7,
+        "browser_ux_0052": 11,
+        "browser_ux_009": 5,
+        "browser_calendar": 5,
+        "browser_calendar_wheel": 6,
+        "browser_calendar_deployment": 4,
+        "browser_combat": 6,
+        "browser_combat_ergonomics": 4,
+        "browser_combat_invitation": 4,
+        "browser_world": 5,
+        "travel_ui": 3,
+        "utility_ui": 7,
+        "npc_ui": 7,
+        "browser_assisted_rituals": 5
+      },
+      "validated": {
+        "browser_packaged": 9,
+        "browser_extended": 22,
+        "browser_migration": 1,
+        "browser_b06d3": 7,
+        "browser_ux_0052": 11,
+        "browser_ux_009": 5,
+        "browser_calendar": 5,
+        "browser_calendar_wheel": 6,
+        "browser_calendar_deployment": 4,
+        "browser_combat": 6,
+        "browser_combat_ergonomics": 4,
+        "browser_combat_invitation": 4,
+        "browser_world": 5,
+        "travel_ui": 3,
+        "utility_ui": 7,
+        "npc_ui": 7,
+        "browser_assisted_rituals": 5
+      }
+    },
+    "audit": {
+      "attempt": "audit-r3-final",
+      "exitCode": 0,
+      "elapsedSeconds": 4.369,
+      "expected": {},
+      "validated": {}
+    }
+  },
+  "functional_pass": 529,
+  "supplemental_dm_screen": [
+    "DM Screen via Strumenti Master: accesso, revoca, offline e riconnessione",
+    "DM Screen via plancia: accesso, focus, revoca, offline e riconnessione"
+  ],
+  "functional_expected": 529
+}

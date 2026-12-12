@@ -1,0 +1,436 @@
+[
+  {
+    "case": "test_attested_crlf_and_manifest_pass",
+    "description": "exact CRLF payload, SHA-256 manifest and three known Git paths.",
+    "control_expected": "PASS",
+    "control_observed": "PASS",
+    "diagnostic_exit_code": 0,
+    "reason": [],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:37.662264+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_attested_crlf_and_manifest_pass"
+    ],
+    "duration_seconds": 0.979,
+    "log": "test_attested_crlf_and_manifest_pass.log"
+  },
+  {
+    "case": "test_technical_and_documentary_references_are_separate",
+    "description": "a delivery-only child validates against independently supplied refs.",
+    "control_expected": "PASS",
+    "control_observed": "PASS",
+    "diagnostic_exit_code": 0,
+    "reason": [],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:38.640850+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_technical_and_documentary_references_are_separate"
+    ],
+    "duration_seconds": 1.213,
+    "log": "test_technical_and_documentary_references_are_separate.log"
+  },
+  {
+    "case": "test_modified_payload_fails",
+    "description": "change one byte in the original working-copy payload.",
+    "control_expected": "FAIL",
+    "control_observed": "FAIL",
+    "diagnostic_exit_code": 0,
+    "reason": [
+      "Evidence bytes differ"
+    ],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:39.853896+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_modified_payload_fails"
+    ],
+    "duration_seconds": 0.897,
+    "log": "test_modified_payload_fails.log"
+  },
+  {
+    "case": "test_updated_manifest_cannot_legitimize_modified_payload",
+    "description": "update the manifest after altering the copy of the report.",
+    "control_expected": "FAIL",
+    "control_observed": "FAIL",
+    "diagnostic_exit_code": 0,
+    "reason": [
+      "Evidence bytes differ"
+    ],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:40.750639+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_updated_manifest_cannot_legitimize_modified_payload"
+    ],
+    "duration_seconds": 0.868,
+    "log": "test_updated_manifest_cannot_legitimize_modified_payload.log"
+  },
+  {
+    "case": "test_extra_untracked_evidence_fails",
+    "description": "introduce an untracked report outside the anchored path inventory.",
+    "control_expected": "FAIL",
+    "control_observed": "FAIL",
+    "diagnostic_exit_code": 0,
+    "reason": [
+      "Untracked evidence path"
+    ],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:41.619053+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_extra_untracked_evidence_fails"
+    ],
+    "duration_seconds": 0.862,
+    "log": "test_extra_untracked_evidence_fails.log"
+  },
+  {
+    "case": "test_deleted_evidence_fails",
+    "description": "remove one path from the attested tree.",
+    "control_expected": "FAIL",
+    "control_observed": "FAIL",
+    "diagnostic_exit_code": 0,
+    "reason": [
+      "Documentary inventory or Git blob mismatch"
+    ],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:42.481230+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_deleted_evidence_fails"
+    ],
+    "duration_seconds": 1.017,
+    "log": "test_deleted_evidence_fails.log"
+  },
+  {
+    "case": "test_renamed_evidence_fails",
+    "description": "rename a known path while preserving its bytes.",
+    "control_expected": "FAIL",
+    "control_observed": "FAIL",
+    "diagnostic_exit_code": 0,
+    "reason": [
+      "Documentary inventory or Git blob mismatch"
+    ],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:43.498056+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_renamed_evidence_fails"
+    ],
+    "duration_seconds": 1.069,
+    "log": "test_renamed_evidence_fails.log"
+  },
+  {
+    "case": "test_committed_mode_change_fails",
+    "description": "change the executable bit in the Git inventory.",
+    "control_expected": "FAIL",
+    "control_observed": "FAIL",
+    "diagnostic_exit_code": 0,
+    "reason": [
+      "Documentary inventory or Git blob mismatch"
+    ],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:44.567059+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_committed_mode_change_fails"
+    ],
+    "duration_seconds": 0.982,
+    "log": "test_committed_mode_change_fails.log"
+  },
+  {
+    "case": "test_altered_archive_fails",
+    "description": "append an extra byte to the archive copy.",
+    "control_expected": "FAIL",
+    "control_observed": "FAIL",
+    "diagnostic_exit_code": 0,
+    "reason": [
+      "Evidence bytes differ"
+    ],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:45.549514+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_altered_archive_fails"
+    ],
+    "duration_seconds": 0.942,
+    "log": "test_altered_archive_fails.log"
+  },
+  {
+    "case": "test_false_archive_reference_fails",
+    "description": "provide the wrong independently supplied archive digest.",
+    "control_expected": "FAIL",
+    "control_observed": "FAIL",
+    "diagnostic_exit_code": 0,
+    "reason": [
+      "Evidence ZIP digest mismatch"
+    ],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:46.491374+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_false_archive_reference_fails"
+    ],
+    "duration_seconds": 0.976,
+    "log": "test_false_archive_reference_fails.log"
+  },
+  {
+    "case": "test_wrong_documentary_tree_fails",
+    "description": "reference a different Git tree while keeping the commit.",
+    "control_expected": "FAIL",
+    "control_observed": "FAIL",
+    "diagnostic_exit_code": 0,
+    "reason": [
+      "Documentary tree mismatch"
+    ],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:47.467099+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_wrong_documentary_tree_fails"
+    ],
+    "duration_seconds": 0.739,
+    "log": "test_wrong_documentary_tree_fails.log"
+  },
+  {
+    "case": "test_zip_path_outside_inventory_fails",
+    "description": "archive contains a synthetic member outside its declared root.",
+    "control_expected": "FAIL",
+    "control_observed": "FAIL",
+    "diagnostic_exit_code": 0,
+    "reason": [
+      "Unsafe or ambiguous evidence path"
+    ],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:48.206400+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_zip_path_outside_inventory_fails"
+    ],
+    "duration_seconds": 1.246,
+    "log": "test_zip_path_outside_inventory_fails.log"
+  },
+  {
+    "case": "test_ambiguous_path_fails",
+    "description": "two spellings collide on a case-insensitive filesystem.",
+    "control_expected": "FAIL",
+    "control_observed": "FAIL",
+    "diagnostic_exit_code": 0,
+    "reason": [
+      "Unsafe or ambiguous evidence path"
+    ],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:49.452011+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_ambiguous_path_fails"
+    ],
+    "duration_seconds": 0.694,
+    "log": "test_ambiguous_path_fails.log"
+  },
+  {
+    "case": "test_synthetic_sensitive_content_fails",
+    "description": "the existing scan flags an artificial credential-like pattern.",
+    "control_expected": "FAIL",
+    "control_observed": "FAIL",
+    "diagnostic_exit_code": 0,
+    "reason": [
+      "Sensitive-value pattern"
+    ],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:50.145613+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_synthetic_sensitive_content_fails"
+    ],
+    "duration_seconds": 1.068,
+    "log": "test_synthetic_sensitive_content_fails.log"
+  },
+  {
+    "case": "test_local_inventory_manifest_and_payload_cannot_self_authorize",
+    "description": "a replacement archive, manifest and inventory differ from the approved pin.",
+    "control_expected": "FAIL",
+    "control_observed": "FAIL",
+    "diagnostic_exit_code": 0,
+    "reason": [
+      "Documentary inventory or Git blob mismatch"
+    ],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:51.213580+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_local_inventory_manifest_and_payload_cannot_self_authorize"
+    ],
+    "duration_seconds": 1.156,
+    "log": "test_local_inventory_manifest_and_payload_cannot_self_authorize.log"
+  },
+  {
+    "case": "test_trailing_whitespace_in_technical_code_fails",
+    "description": "code with trailing spaces remains subject to strict whitespace.",
+    "control_expected": "FAIL",
+    "control_observed": "FAIL",
+    "diagnostic_exit_code": 0,
+    "reason": [
+      "git diff --check returned a nonzero exit code for the precise path under test"
+    ],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:52.370046+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_trailing_whitespace_in_technical_code_fails"
+    ],
+    "duration_seconds": 1.032,
+    "log": "test_trailing_whitespace_in_technical_code_fails.log"
+  },
+  {
+    "case": "test_unattested_crlf_in_technical_code_fails",
+    "description": "committed CRLF in technical code receives no evidence exception.",
+    "control_expected": "FAIL",
+    "control_observed": "FAIL",
+    "diagnostic_exit_code": 0,
+    "reason": [
+      "git diff --check returned a nonzero exit code for the precise path under test"
+    ],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:53.401938+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_unattested_crlf_in_technical_code_fails"
+    ],
+    "duration_seconds": 1.051,
+    "log": "test_unattested_crlf_in_technical_code_fails.log"
+  },
+  {
+    "case": "test_attested_crlf_does_not_hide_trailing_spaces",
+    "description": "a CRLF report with ordinary trailing spaces still violates whitespace.",
+    "control_expected": "FAIL",
+    "control_observed": "FAIL",
+    "diagnostic_exit_code": 0,
+    "reason": [
+      "git diff --check returned a nonzero exit code for the precise path under test"
+    ],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:54.453395+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_attested_crlf_does_not_hide_trailing_spaces"
+    ],
+    "duration_seconds": 1.186,
+    "log": "test_attested_crlf_does_not_hide_trailing_spaces.log"
+  },
+  {
+    "case": "test_approved_technical_edit_passes",
+    "description": "an edit to the permitted technical path with unchanged scope.",
+    "control_expected": "PASS",
+    "control_observed": "PASS",
+    "diagnostic_exit_code": 0,
+    "reason": [],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:55.639139+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_approved_technical_edit_passes"
+    ],
+    "duration_seconds": 0.986,
+    "log": "test_approved_technical_edit_passes.log"
+  },
+  {
+    "case": "test_technical_edit_outside_scope_fails",
+    "description": "even clean committed code outside the permitted paths is rejected.",
+    "control_expected": "FAIL",
+    "control_observed": "FAIL",
+    "diagnostic_exit_code": 0,
+    "reason": [
+      "outside the M012.2-R3 technical scope"
+    ],
+    "config": "disposable git repository; marked synthetic fixture; exact Git pins",
+    "start_commit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+    "start_tree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+    "utc": "2026-12-12T05:12:56.625510+00:00",
+    "command": [
+      "C:\\Users\\Vex-Dev\\.codex\\worktrees\\mission-012.2-r1\\qualification\\runtime\\python\\python.exe",
+      "-B",
+      "ci/test_evidence_integrity.py",
+      "EvidenceIntegrityTests.test_technical_edit_outside_scope_fails"
+    ],
+    "duration_seconds": 0.89,
+    "log": "test_technical_edit_outside_scope_fails.log"
+  }
+]

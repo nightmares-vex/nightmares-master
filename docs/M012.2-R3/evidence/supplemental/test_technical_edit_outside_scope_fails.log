@@ -1,0 +1,7 @@
+test_technical_edit_outside_scope_fails (__main__.EvidenceIntegrityTests.test_technical_edit_outside_scope_fails)
+FAIL: even clean committed code outside the permitted paths is rejected. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.631s
+
+OK

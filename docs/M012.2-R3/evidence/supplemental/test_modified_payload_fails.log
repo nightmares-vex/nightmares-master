@@ -1,0 +1,7 @@
+test_modified_payload_fails (__main__.EvidenceIntegrityTests.test_modified_payload_fails)
+FAIL: change one byte in the original working-copy payload. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.644s
+
+OK

@@ -1,0 +1,7 @@
+test_altered_archive_fails (__main__.EvidenceIntegrityTests.test_altered_archive_fails)
+FAIL: append an extra byte to the archive copy. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.699s
+
+OK

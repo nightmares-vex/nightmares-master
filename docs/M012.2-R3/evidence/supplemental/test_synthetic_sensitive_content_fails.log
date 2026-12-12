@@ -1,0 +1,7 @@
+test_synthetic_sensitive_content_fails (__main__.EvidenceIntegrityTests.test_synthetic_sensitive_content_fails)
+FAIL: the existing scan flags an artificial credential-like pattern. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.833s
+
+OK

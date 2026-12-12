@@ -1,0 +1,7 @@
+test_extra_untracked_evidence_fails (__main__.EvidenceIntegrityTests.test_extra_untracked_evidence_fails)
+FAIL: introduce an untracked report outside the anchored path inventory. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.625s
+
+OK

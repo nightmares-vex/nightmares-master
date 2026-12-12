@@ -1,0 +1,20 @@
+{
+  "windowsIdentity": "link_desktop\\vex-dev",
+  "startCommit": "e9d0b1ef1ca30dc39d9fcf49802146fd9975fcd5",
+  "startTree": "1fd88f974be3f78434af817b21c2c49da9f54e35",
+  "technicalCommit": "fa8032eb5bbcff8957234b0e969b594c13f7d034",
+  "technicalTree": "73addd5d6c007d2c3c0e7e20d90e44333ca8f431",
+  "changedTechnicalPaths": [
+    "ci/evidence_integrity.py",
+    "ci/integrity.py",
+    "ci/test_evidence_integrity.py"
+  ],
+  "unapprovedPaths": [],
+  "historicalDossierChanges": [],
+  "runtimeDeltaMasterPlayer": [],
+  "manifestAndLockDelta": [],
+  "securityRulesAndContractsDelta": [],
+  "proofDiff": "git diff --name-only caed435 HEAD -- . :exclude docs; only Integrity files",
+  "directDossierParent": "e9d0b1ef1ca30dc39d9fcf49802146fd9975fcd5",
+  "chromiumSha256": "9b5b0b9d91b08bc432f53ddf9946aaec7ab100b3f887819656c2ee63cde1757e"
+}
