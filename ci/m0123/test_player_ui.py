@@ -39,16 +39,16 @@ def viewport(page, name):
     page.set_viewport_size({"width": width, "height": height})
 
 
-def import_sheet(page, name):
+def import_sheet(page, name, level=3):
     source = fixture(page, name)
     profile = source["state"]["profile"]
     profile.update(
         attrs=[10, 10, 12, 16, 10, 10],
-        classes=[{"name": "Mago", "level": 3}],
+        classes=[{"name": "Mago", "level": level}],
         conc=5,
         portrait="data:image/png;base64," + base64.b64encode(PORTRAIT.read_bytes()).decode("ascii"),
     )
-    profile["magic"] = page.evaluate("({Mago:magicDefaults('Mago',3,[10,10,12,16,10,10])})")
+    profile["magic"] = page.evaluate("level => ({Mago:magicDefaults('Mago',level,[10,10,12,16,10,10])})", level)
     backup(page, source)
     button(page, "Conferma importazione").click()
     expect(page.locator(".sheet-cover h1")).to_have_text(name)
@@ -232,7 +232,7 @@ def campaign(browser, base, screens):
         page.goto(base + PLAYER + "?preview=1")
         select(page, 1)
         expect(page.locator("#campaign-status")).to_contain_text("Anteprima locale")
-        import_sheet(page, "PG 1")
+        import_sheet(page, "PG 1", level=1)
         expect(page.locator("#toastRoot")).to_be_empty(timeout=7000)
         assert page.locator("main.wrap").evaluate(
             """node => !!(node.querySelector('.sheet-cover').compareDocumentPosition(node.querySelector('#campaign')) &
@@ -257,6 +257,7 @@ def campaign(browser, base, screens):
         }""")
         popup = page.get_by_role("dialog", name="Nuova comunicazione", exact=True)
         button(popup, "LEGGI").click()
+        popup = page.get_by_role("dialog", name="Comunicazione riservata", exact=True)
         expect(popup.get_by_text("Comunicazione sintetica M012.3", exact=True)).to_be_visible()
         capture(page, screens, "player-messages-desktop")
         button(popup, "Chiudi comunicazione").click()
