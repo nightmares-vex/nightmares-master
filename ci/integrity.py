@@ -1,11 +1,11 @@
 from pathlib import PurePosixPath
 import json
 import re
-from zipfile import ZipFile
 
 import yaml
 
 from common import CI, LAB, ROOT, SUITES, FIXTURES, fixture_hashes, git, require, source_identity_mapping
+from evidence_integrity import DOSSIERS, scan_text, verify_dossier
 
 
 class UniqueKeys(yaml.BaseLoader):
@@ -57,10 +57,30 @@ def workflow():
     return sorted(mandatory)
 
 
-def review_new_files():
+def strict_whitespace(base, crlf_paths):
+    rules = "blank-at-eol,blank-at-eof,space-before-tab"
+    excludes = [f":(exclude,literal){path}" for path in crlf_paths]
+    git("-c", f"core.whitespace={rules},-cr-at-eol", "diff", "--check", base, "--", *excludes)
+    if crlf_paths:
+        includes = [f":(literal){path}" for path in crlf_paths]
+        git("-c", f"core.whitespace={rules},cr-at-eol", "diff", "--check", base, "--", *includes)
+
+
+def verify_technical_delta(baseline, permitted, untracked):
+    delta = git("diff", "--name-status", "--no-renames", "-z", baseline).decode().split("\0")[:-1]
+    require(all(status in {"A", "M"} and path in permitted
+                for status, path in zip(delta[::2], delta[1::2], strict=True)) and not untracked,
+            "File outside the M012.2-R3 technical scope modified")
+    for entry in git("ls-files", "--stage", "-z", "--", *sorted(permitted)).decode().split("\0"):
+        require(not entry or entry.startswith("100644 "), "Unexpected Integrity source file mode")
+
+
+def review_new_files(dossiers, identities):
     base = SUITES["baseline"]
     git("merge-base", "--is-ancestor", base, "HEAD")
-    git("diff", "--check", base)
+    attested_paths = {path for dossier in dossiers for path in dossier["paths"]}
+    crlf_paths = sorted({path for dossier in dossiers for path in dossier["crlf_paths"]})
+    strict_whitespace(base, crlf_paths)
     require(not git("diff", "--name-only", "--diff-filter=DMRT", base).strip(), "Protected baseline file modified")
     approved_travel_ui = "d92f46f2644d9dcc016a457966c96e0e42535aa6"
     git("merge-base", "--is-ancestor", approved_travel_ui, "HEAD")
@@ -204,19 +224,18 @@ def review_new_files():
         "ci/integrity.py", "ci/rules/test_browser.py", "ci/rules/test_npc_ui.py",
         "ci/rules/test_utility_ui.py", "ci/rules/test_travel_ui.py", "ci/rules/test_assisted_ritual_ui.py",
     }
+    technical_files = {"ci/integrity.py", "ci/evidence_integrity.py", "ci/test_evidence_integrity.py"}
+    r2_delivery = "e9d0b1ef1ca30dc39d9fcf49802146fd9975fcd5"
+    git("merge-base", "--is-ancestor", r2_delivery, "HEAD")
+    verify_technical_delta(r2_delivery, technical_files, untracked)
     master_delta = set(git("diff", "--name-only", design_baseline).decode().splitlines()) | untracked
-    require(all(path in master_scope or path.startswith("docs/M012.2/") for path in master_delta),
-            "File outside the M012.2 Master scope modified")
+    require(master_delta <= master_scope | technical_files | attested_paths,
+            "File outside the M012.2 Master or attested evidence scope modified")
     private_assets = {"rules-data.mjs", "defects-data.mjs", "prices-data.mjs", "FONTI-REGOLE.md"}
     for path in (ROOT / 'alpha-050-rules-rc').rglob('*'):
         require(path.name not in private_assets, f"Static P0 content remains: {path.name}")
     added = set(git("diff", "--name-only", "--diff-filter=A", base).decode().splitlines())
     added.update(untracked)
-    sensitive = re.compile(
-        r"AIza[\w-]{35}|github_pat_[\w-]{35,}|gh[pousr]_[A-Za-z0-9]{30,}|"
-        r"ya29\.[\w-]{16,}|GOCSPX-[\w-]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|"
-        r"eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]{8,}|(?:AKIA|ASIA)[A-Z0-9]{16}"
-    )
     icons = {
         "player-200-b06d3-rc/icon-192.png": "cea557049376760258b87efa49eaf14af16519e569092b1a16d5c4d671fb015b",
         "player-200-b06d3-rc/icon-512.png": "5bea8a94330b6bf35e4e11524ffb6184888dbb713d31bf6dad2be476615cad41",
@@ -231,34 +250,14 @@ def review_new_files():
     from common import hash_bytes
     reviewed = (added | changed | release_delta | utility_delta | npc_delta | delta_070 |
                 ritual_delta | remediation_delta | persistence_delta | assisted_delta | design_files | master_delta)
-    for filename in sorted(reviewed):
+    for filename in sorted(reviewed - attested_paths):
         path = PurePosixPath(filename)
         require(not set(path.parts) & {"node_modules", "__pycache__", ".cache", ".firebase"}, f"Unexpected build output: {filename}")
-        dossier = filename.startswith((*design_dossiers, "docs/M012.2/"))
-        if dossier and path.suffix == ".png":
-            require((ROOT / filename).read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), f"Invalid screenshot: {filename}")
-            continue
-        if dossier and path.name in {"MISSION-012.1-EVIDENCE.zip", "MISSION-012.1-R1-EVIDENCE.zip", "MISSION-012.2-EVIDENCE.zip"}:
-            with ZipFile(ROOT / filename) as archive:
-                seen_entries = set()
-                for entry in archive.infolist():
-                    member = PurePosixPath(entry.filename)
-                    require(not member.is_absolute() and ".." not in member.parts and "\\" not in entry.filename and
-                            member.suffix != ".zip" and entry.filename not in seen_entries and not entry.is_dir(),
-                            f"Unexpected archive entry in {filename}")
-                    seen_entries.add(entry.filename)
-                    target = ROOT / path.parent / member
-                    require(target.is_file() and target.stat().st_size == entry.file_size and
-                            archive.read(entry) == target.read_bytes(), f"Untracked archive content in {filename}")
-            continue
-        allowed_log = filename.startswith("docs/M012.2/evidence/logs/") and path.suffix in {".log", ".tap"}
-        require(allowed_log or path.suffix not in {".zip", ".log", ".tap", ".jar", ".bak"}, f"Unexpected artifact: {filename}")
+        require(path.suffix not in {".zip", ".log", ".tap", ".jar", ".bak"}, f"Unexpected artifact: {filename}")
         if filename in icons:
             require(hash_bytes((ROOT / filename).read_bytes()) == icons[filename], "Stable PWA icon changed")
             continue
-        text = (ROOT / filename).read_text(encoding="utf-8-sig")
-        require(not sensitive.search(text), f"Sensitive-value pattern: {filename}")
-        require(not any(value in text for value in source_identity_mapping()), f"Operational UID in new file: {filename}")
+        scan_text((ROOT / filename).read_bytes(), filename, identities)
     return len(added)
 
 
@@ -280,4 +279,11 @@ def verify():
     require(auth == expected, "Player Authentication emulator must be isolated on loopback")
     tests = (LAB / "test-rules.mjs").read_text(encoding="utf-8-sig")
     require(f"projectId='{FIXTURES['demo_project']}'" in tests and "127.0.0.1:9000" in tests, "Firebase test isolation missing")
-    return {"required_jobs": workflow(), "reviewed_new_files": review_new_files(), "loopback_fixtures": True}
+    mandatory = workflow()
+    identities = tuple(source_identity_mapping())
+    dossiers = [verify_dossier(pin, identities) for pin in DOSSIERS]
+    reviewed = review_new_files(dossiers, identities)
+    require(not git("status", "--porcelain=v1", "--untracked-files=all"), "Integrity worktree is dirty")
+    return {"required_jobs": mandatory, "reviewed_new_files": reviewed, "loopback_fixtures": True,
+            "attested_dossiers": [{key: value for key, value in dossier.items() if key != "paths"}
+                                  for dossier in dossiers]}
