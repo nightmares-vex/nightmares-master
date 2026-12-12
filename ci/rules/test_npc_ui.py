@@ -319,7 +319,10 @@ def check_concurrency(browser, base):
         assert backend.writes == 2
         expect(button(second, 'Salva')).to_be_disabled()
         button(second, 'Rileggi il registro').click()
-        expect(second.get_by_text('Revisione artificiale 2', exact=False)).to_be_visible()
+        expect(second.locator('.npc-compare-label')).to_have_text('Versione corrente nel registro')
+        current_revision = second.locator('.npc-compare-label + .npc-compare')
+        expect(current_revision).to_be_visible()
+        expect(current_revision).to_contain_text('Nome e cognome — Revisione artificiale 2')
         expect(second.get_by_label('Nome e cognome')).to_have_value('Revisione artificiale 3')
         save(second)
         assert backend.writes == 3 and backend.entries[record_id[:4]]['id'] == record_id

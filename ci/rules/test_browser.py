@@ -81,6 +81,23 @@ def open_master_menu(page, *, touch=False):
         (toggle.tap if touch else toggle.click)()
 
 
+def tools_navigation(page):
+    return page.get_by_role('navigation', name='Strumenti Master', exact=True)
+
+
+def dm_navigation(page):
+    return button(tools_navigation(page), 'DM Screen')
+
+
+def dm_shortcut(page):
+    return button(page.locator('#home-shortcuts'), 'DM Screen')
+
+
+def expect_private_dm_cleared(page):
+    expect(page.locator('#dm-dialog')).to_be_hidden()
+    expect(page.locator('#dm-links')).to_be_empty()
+
+
 def run(args):
     with serve() as base, sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=args.chrome, chromium_sandbox=True)
@@ -90,11 +107,14 @@ def run(args):
         public.goto(base + MASTER + '#dm-dialog')
         expect(public.locator('#login')).to_be_visible()
         expect(button(public, 'Apri DM Screen')).to_have_count(0)
+        expect(dm_navigation(public)).to_have_count(0)
+        expect(dm_shortcut(public)).to_have_count(0)
         for asset in ('rules-data.mjs', 'prices-data.mjs', 'defects-data.mjs'):
             assert public.request.get(base + MASTER + 'js/' + asset).status == 404
         public.goto(base + MASTER + '?preview=1')
-        button(public, 'DM Screen').click()
-        expect(public.locator('#dm-dialog')).to_be_hidden()
+        for entry in (dm_navigation(public), dm_shortcut(public)):
+            entry.click()
+            expect_private_dm_cleared(public)
         button(public, 'Pressione').click()
         expect(public.get_by_text('Contenuti Master non disponibili.')).to_be_visible()
         public.close()
@@ -116,6 +136,15 @@ def run(args):
         expect(offline.locator('#login')).to_be_visible()
         expect(offline.locator('#dm-dialog')).to_be_hidden()
         assert player in offline.evaluate('caches.keys()')
+        expect(dm_navigation(offline)).to_have_count(0)
+        expect(dm_shortcut(offline)).to_have_count(0)
+        expect_private_dm_cleared(offline)
+        pwa.set_offline(False)
+        offline.reload()
+        expect(offline.locator('#login')).to_be_visible()
+        expect(dm_navigation(offline)).to_have_count(0)
+        expect(dm_shortcut(offline)).to_have_count(0)
+        expect_private_dm_cleared(offline)
         pwa.close()
         print('PASS | Shell pubblica, cache Master obsolete eliminate e cache Player preservata')
 
@@ -125,7 +154,8 @@ def run(args):
         master = ctx.new_page()
         master.goto(base + MASTER)
         args.screens.mkdir(parents=True, exist_ok=True)
-        button(master, 'DM Screen').click()
+        open_master_menu(master)
+        dm_navigation(master).click()
         dm = master.locator('#dm-dialog')
         expect(dm.get_by_text('Risposta sintetica')).to_be_visible()
         button(dm, 'Casi particolari').click()
@@ -206,7 +236,8 @@ def run(args):
         master.screenshot(path=args.screens / 'p0-pressure-mobile.png', animations='disabled')
         print('PASS | Pressione unificata, quattro stati Cerchi e gestione, condivisione e cambio di località')
 
-        button(master, 'Prezzi').click()
+        open_master_menu(master)
+        button(tools_navigation(master), 'Prezzi').click()
         market = master.locator('#world-market')
         market.get_by_label('Ricerca').fill('corda')
         expect(market.get_by_role('status').first).to_have_text('1 risultati')
@@ -214,16 +245,36 @@ def run(args):
         master.screenshot(path=args.screens / 'p0-prices-mobile.png', animations='disabled')
         print('PASS | Catalogo remoto sintetico e pertinenza della ricerca')
 
-        button(master, 'DM Screen').click()
+        open_master_menu(master)
+        dm_navigation(master).click()
         button(dm, 'Riferimento rapido').click()
         expect(dm.get_by_text('Risposta sintetica')).to_be_visible()
         master.evaluate("window.dispatchEvent(new Event('test-revoke'))")
         expect(dm).to_be_hidden()
         expect(master.get_by_text('Risposta sintetica')).to_have_count(0)
         expect(master.get_by_label('Ricerca')).to_have_count(0)
-        button(master, 'DM Screen').click()
+        open_master_menu(master)
+        dm_navigation(master).click()
         expect(dm).to_be_hidden()
         print('PASS | Revoca svuota il DOM e blocca la riapertura')
+        expect_private_dm_cleared(master)
+
+        shortcut = ctx.new_page()
+        shortcut.goto(base + MASTER)
+        dm_shortcut(shortcut).click()
+        shortcut_dialog = shortcut.locator('#dm-dialog')
+        expect(shortcut_dialog.get_by_text('Risposta sintetica')).to_be_visible()
+        button(shortcut_dialog, 'Chiudi DM Screen').click()
+        expect(dm_shortcut(shortcut)).to_be_focused()
+        dm_shortcut(shortcut).click()
+        expect(shortcut_dialog.get_by_text('Risposta sintetica')).to_be_visible()
+        shortcut.evaluate("window.dispatchEvent(new Event('test-revoke'))")
+        expect_private_dm_cleared(shortcut)
+        dm_shortcut(shortcut).click()
+        expect_private_dm_cleared(shortcut)
+        shortcut.close()
+        print('SUPPLEMENTAL | DM Screen via Strumenti Master: accesso, revoca, offline e riconnessione')
+        print('SUPPLEMENTAL | DM Screen via plancia: accesso, focus, revoca, offline e riconnessione')
         print(json.dumps({'PASS': 5, 'FAIL': 0, 'SKIPPED': 0, 'BLOCKED': 0}))
         browser.close()
 
