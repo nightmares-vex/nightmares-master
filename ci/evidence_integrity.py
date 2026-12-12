@@ -47,6 +47,9 @@ DOSSIERS = (
     Dossier("docs/M012.2-R2", "e9d0b1ef1ca30dc39d9fcf49802146fd9975fcd5",
             "1fd88f974be3f78434af817b21c2c49da9f54e35", "MISSION-012.2-R2-EVIDENCE.zip",
             "febb5d9653cfa995b716862aae77aed05cb2cdcb71f0a650465cd9c44e34d5e1"),
+    Dossier("docs/M012.2-R3", "0a4ec04904a1afb834c9b729a6673ffd12aad64e",
+            "a6272cbbb697cc595e3bb0a6db236827d2fbca89", "MISSION-012.2-R3-EVIDENCE.zip",
+            "169b4c69619448eef07aeeca2bb9eb7b1bb2069a0c8593f07d04224abc874028"),
 )
 
 
