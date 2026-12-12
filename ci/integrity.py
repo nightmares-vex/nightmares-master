@@ -59,11 +59,14 @@ def workflow():
 
 def strict_whitespace(base, crlf_paths):
     rules = "blank-at-eol,blank-at-eof,space-before-tab"
-    excludes = [f":(exclude,literal){path}" for path in crlf_paths]
-    git("-c", f"core.whitespace={rules},-cr-at-eol", "diff", "--check", base, "--", *excludes)
-    if crlf_paths:
-        includes = [f":(literal){path}" for path in crlf_paths]
-        git("-c", f"core.whitespace={rules},cr-at-eol", "diff", "--check", base, "--", *includes)
+    changed = set(filter(None, git("diff", "--name-only", "-z", base).decode().split("\0")))
+    attested_crlf = set(crlf_paths)
+    for paths, cr_at_eol in ((changed - attested_crlf, "-cr-at-eol"), (changed & attested_crlf, "cr-at-eol")):
+        includes = [f":(literal){path}" for path in sorted(paths)]
+        # Bound argument size as attested dossiers accumulate, including on Windows.
+        for start in range(0, len(includes), 48):
+            git("-c", f"core.whitespace={rules},{cr_at_eol}", "diff", "--check", base,
+                "--", *includes[start:start + 48])
 
 
 def verify_technical_delta(baseline, permitted, untracked, mission="M012.2-R3", tip=None):
