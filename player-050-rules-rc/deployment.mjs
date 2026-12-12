@@ -29,6 +29,7 @@ export function assertFirebaseConfig(config) {
 
 const localRoot = '/__nightmares-local/';
 const demoProject = 'demo-nightmares-b06d2';
+const demoNamespace = demoProject + '-default-rtdb';
 const emulatorHost = '127.0.0.1';
 const databasePort = 9000;
 const authOrigin = 'http://127.0.0.1:9099';
@@ -36,7 +37,7 @@ const productionSdk = 'https://www.gstatic.com/firebasejs/13.4.0/';
 
 export function assertEmulatorConfig(config, location, role) {
     if (resolveDeployment(location, role) !== 'emulator' || config?.projectId !== demoProject ||
-        config.apiKey !== 'emulator-only' || config.databaseURL !== 'https://' + demoProject + '.firebaseio.com' ||
+        config.apiKey !== 'emulator-only' || config.databaseURL !== 'https://' + demoNamespace + '.firebaseio.com' ||
         Object.keys(config).length !== 3) throw Error('FIREBASE_EMULATOR_CONFIG_MISMATCH');
 }
 
@@ -63,5 +64,5 @@ export function configureEmulators(authSdk, databaseSdk, auth, db, config, locat
 
 export function emulatorDatabaseURL(config, location, role) {
     assertEmulatorConfig(config, location, role);
-    return 'http://' + emulatorHost + ':' + databasePort + '/?ns=' + demoProject;
+    return 'http://' + emulatorHost + ':' + databasePort + '/?ns=' + demoNamespace;
 }
