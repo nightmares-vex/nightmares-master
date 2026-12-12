@@ -124,7 +124,10 @@ def run(args):
         player.on('pageerror', lambda error: errors.append(str(error)))
         player.goto(base + PLAYER + '?preview=1')
         select(player, 1)
-        backup(player, fixture(player, 'Scheda artificiale del calendario'))
+        expect(player.locator('#campaign-status')).to_contain_text('PG 1 · Livello 1 · Anteprima locale')
+        document = fixture(player, 'PG 1')
+        document['state']['profile']['classes'] = [{'name': 'Guerriero', 'level': 1}]
+        backup(player, document)
         button(player, 'Conferma importazione').click()
         cleared(player, visible_section=True)
         button(master, 'Calendario').click()
