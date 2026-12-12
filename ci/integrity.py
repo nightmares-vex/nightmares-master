@@ -66,8 +66,9 @@ def strict_whitespace(base, crlf_paths):
         git("-c", f"core.whitespace={rules},cr-at-eol", "diff", "--check", base, "--", *includes)
 
 
-def verify_technical_delta(baseline, permitted, untracked, mission="M012.2-R3"):
-    delta = git("diff", "--name-status", "--no-renames", "-z", baseline).decode().split("\0")[:-1]
+def verify_technical_delta(baseline, permitted, untracked, mission="M012.2-R3", tip=None):
+    revisions = (baseline, tip) if tip else (baseline,)
+    delta = git("diff", "--name-status", "--no-renames", "-z", *revisions).decode().split("\0")[:-1]
     require(all(status in {"A", "M"} and path in permitted
                 for status, path in zip(delta[::2], delta[1::2], strict=True)) and not untracked,
             f"File outside the {mission} technical scope modified")
@@ -238,11 +239,28 @@ def review_new_files(dossiers, identities):
     }
     r3_delivery = "0a4ec04904a1afb834c9b729a6673ffd12aad64e"
     git("merge-base", "--is-ancestor", r3_delivery, "HEAD")
+    m0123_technical = "02d51324fdbe7e972e600708f9c4908a44994cc3"
+    m0123_delivery = "4988c9c84518c6bc729bb7d52c6fa388746a7fba"
+    require(git("rev-parse", f"{m0123_technical}^{{tree}}").decode().strip()
+            == "3325e315bf10fa1cf6c1da80ac552828ad2d0ab2", "M012.3 technical tree mismatch")
+    git("merge-base", "--is-ancestor", m0123_technical, m0123_delivery)
+    git("merge-base", "--is-ancestor", m0123_delivery, "HEAD")
     verify_technical_delta(r3_delivery, {"ci/integrity.py", "ci/evidence_integrity.py"} | player_ux,
-                           untracked, mission="M012.3")
+                           set(), mission="M012.3", tip=m0123_technical)
+    operational_paths = {
+        "alpha-050-rules-rc/js/app.js", "alpha-050-rules-rc/js/ritual-panel.mjs",
+        "alpha-050-rules-rc/sw.js",
+        "player-050-rules-rc/index.html", "player-050-rules-rc/campaign.mjs",
+        "player-050-rules-rc/combat-indicator.mjs", "player-050-rules-rc/invite-dialog.mjs",
+        "player-050-rules-rc/mail-dialog.mjs", "player-050-rules-rc/ritual-notices.mjs",
+        "player-050-rules-rc/sw.js", "ci/integrity.py", "ci/evidence_integrity.py",
+        "ci/m0123/test_operational.py", "ci/m0123/test_player_upgrade.py",
+        "ci/rules/test_assisted_ritual_ui.py", "ci/rules/test_npc_ui.py",
+    }
+    verify_technical_delta(m0123_delivery, operational_paths, untracked, mission="M012.3-R1")
     design_delta = set(git("diff", "--name-only", design_baseline).decode().splitlines()) | untracked
-    require(design_delta <= master_scope | historical_integrity | player_ux | attested_paths,
-            "File outside the qualified Master, M012.3 Player or attested evidence scope modified")
+    require(design_delta <= master_scope | historical_integrity | player_ux | operational_paths | attested_paths,
+            "File outside the qualified application, M012.3-R1 or attested evidence scope modified")
     private_assets = {"rules-data.mjs", "defects-data.mjs", "prices-data.mjs", "FONTI-REGOLE.md"}
     for path in (ROOT / 'alpha-050-rules-rc').rglob('*'):
         require(path.name not in private_assets, f"Static P0 content remains: {path.name}")

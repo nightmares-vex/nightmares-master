@@ -15,8 +15,8 @@ from test_travel_pwa_release import (
 
 BASELINE = 'fa8032eb5bbcff8957234b0e969b594c13f7d034'
 OLD = 'p0-1-080-ritual'
-NEW = 'p0-1-080-ritual-m012-3'
-MASTER_CACHE = 'p0-2-080-ritual-2-m012-2'
+NEW = 'p0-1-080-ritual-m012-3-r1-player'
+MASTER_CACHE = 'p0-2-080-ritual-2-m012-2-r1-master'
 
 
 def run(chrome):

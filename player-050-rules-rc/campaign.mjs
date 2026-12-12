@@ -1,4 +1,4 @@
-import { createInviteDialog } from './invite-dialog.mjs';
+import { captureDialogEscape, createInviteDialog } from './invite-dialog.mjs';
 import { createMailDialog } from './mail-dialog.mjs';
 import { cloudRitualNotices, createRitualNotices, previewRitualNotices } from './ritual-notices.mjs';
 
@@ -17,7 +17,6 @@ const mail = byId('campaign-mail');
 const mailLink = byId('campaign-mail-link');
 const messages = byId('campaign-messages');
 const session = byId('campaign-session');
-const rituals = createRitualNotices(byId('campaign-rituals'));
 const path = location.pathname.replace(/index\.html$/, '');
 const environment = resolveDeployment(location, 'player');
 const previewMode = environment === 'preview';
@@ -64,14 +63,83 @@ let participate = null;
 let eligibility = null;
 const pending = new Set();
 const sessionPopup = byId('session-invite-dialog');
+const combatPopup = byId('combat-notification-dialog');
+const ritualPopup = byId('ritual-notification-dialog');
 const mailPopup = byId('mail-notification-dialog');
-const combat = combatIndicator(byId('campaign-combat'), byId('combat-notification-dialog'),
-    byId('app'), byId('modalRoot'), [sessionPopup, mailPopup]);
-const mailDialog = createMailDialog(mailPopup, sessionPopup, messageCard, combat.hide);
+const modalRoot = byId('modalRoot');
+const ritualTitle = byId('ritual-notification-title');
+const ritualText = byId('ritual-notification-description');
+const ritualReview = ritualPopup.querySelector('[data-ritual-review]');
+const sessionSummary = byId('campaign-session-summary');
+const summaryText = sessionSummary.querySelector('p');
+const combat = combatIndicator(byId('campaign-combat'), combatPopup, byId('app'), scheduleNotices,
+    () => toast('Combattimento concluso.'));
+const mailDialog = createMailDialog(mailPopup, messageCard, scheduleNotices);
 const invitationDialog = createInviteDialog(sessionPopup, id => {
     if (!live || !navigator.onLine) throw Error('NOT_AVAILABLE');
     return participate(id);
-}, () => { report.textContent = 'Partecipazione confermata.'; }, () => { mailDialog.hide(); combat.hide(); });
+}, () => { report.textContent = 'Partecipazione confermata.'; }, scheduleNotices);
+
+let ritualRequests = [];
+let shownRitual = null;
+const deferredRituals = new Set();
+const rituals = createRitualNotices(byId('campaign-rituals'), requests => {
+    ritualRequests = requests;
+    if (shownRitual && !requests.some(request => request.key === shownRitual)) {
+        shownRitual = null;
+        ritualPopup.close();
+    }
+    scheduleNotices();
+});
+let noticeScheduled = false;
+
+function scheduleNotices() {
+    if (noticeScheduled) return;
+    noticeScheduled = true;
+    queueMicrotask(() => {
+        noticeScheduled = false;
+        if (!live || modalRoot.childElementCount || document.querySelector('dialog[open]')) return;
+        combat.open(true);
+        if (!combatPopup.open) invitationDialog.open();
+        if (!combatPopup.open && !sessionPopup.open) combat.open();
+        if (combatPopup.open || sessionPopup.open) return;
+        const request = ritualRequests.find(candidate => !deferredRituals.has(candidate.key));
+        if (request) {
+            shownRitual = request.key;
+            ritualTitle.textContent = request.resolved ? 'Esito rituale personale' : 'Partecipazione al rituale';
+            ritualText.textContent = request.resolved
+                ? 'Il Master ha comunicato la tua quota. Consulta le indicazioni prima di applicarla sulla scheda.'
+                : 'Il Master richiede la tua partecipazione. Consulta il ruolo e il contributo richiesto.';
+            ritualReview.textContent = request.resolved ? 'VISUALIZZA ESITO' : 'VISUALIZZA RITUALE';
+            ritualPopup.showModal();
+        } else mailDialog.show();
+    });
+}
+
+function dismissRitual(review = false) {
+    const request = ritualRequests.find(candidate => candidate.key === shownRitual);
+    if (!request) return;
+    deferredRituals.add(shownRitual);
+    shownRitual = null;
+    ritualPopup.close();
+    if (review) document.dispatchEvent(new CustomEvent('campaign-focus-ritual', { detail: request.focus }));
+}
+
+function toast(text) {
+    document.dispatchEvent(new CustomEvent('campaign-toast', { detail: text }));
+}
+
+ritualReview.addEventListener('click', () => dismissRitual(true));
+ritualPopup.querySelector('[data-ritual-later]').addEventListener('click', () => dismissRitual());
+captureDialogEscape(ritualPopup, dismissRitual);
+for (const dialog of [combatPopup, sessionPopup, ritualPopup, mailPopup]) {
+    dialog.addEventListener('close', scheduleNotices);
+}
+new MutationObserver(scheduleNotices).observe(modalRoot, { childList: true });
+sessionSummary.querySelector('button').addEventListener('click', () => { sessionSummary.hidden = true; });
+let currentSession = null;
+let finishedSession = null;
+let lastXp = null;
 
 function personal(detail) {
     document.dispatchEvent(new CustomEvent('campaign-personal', { detail }));
@@ -113,6 +181,10 @@ function clearShared() {
     messages.replaceChildren();
     session.replaceChildren();
     report.textContent = '';
+    currentSession = finishedSession = lastXp = null;
+    summaryText.textContent = '';
+    sessionSummary.hidden = true;
+    deferredRituals.clear();
 }
 
 function renderIdentity(state, account) {
@@ -209,6 +281,9 @@ function renderSession(state) {
     session.replaceChildren();
     if (session.hidden || state.status !== 'ready') {
         invitationDialog.close();
+        currentSession = finishedSession = lastXp = null;
+        summaryText.textContent = '';
+        sessionSummary.hidden = true;
         combat.setSession(null);
         rituals.setSession(null);
     }
@@ -223,9 +298,21 @@ function renderSession(state) {
         if (eligibility(level, xp)) session.append(paragraph('Puoi avanzare di livello! Chiedi conferma al Master.'));
     } else session.append(paragraph('EXP non ancora sincronizzati.'));
     const entries = Object.entries(state.invites);
-    const active = entries.find(([, invite]) => invite.state === 'active' && invite.joined)?.[0] ?? null;
-    combat.setSession(active);
-    rituals.setSession(active);
+    const active = entries.find(([, invite]) => invite.state === 'active' && invite.joined);
+    const xp = state.progress?.xp ?? null;
+    if (lastXp !== null && xp > lastXp) toast('Assegnati ' + (xp - lastXp).toLocaleString('it-IT') + ' EXP.');
+    lastXp = xp;
+    if (currentSession && !Object.hasOwn(state.invites, currentSession[0]) && !active) {
+        finishedSession = currentSession[1].title;
+        sessionSummary.hidden = false;
+    }
+    currentSession = active ?? null;
+    if (finishedSession && !sessionSummary.hidden) {
+        summaryText.textContent = 'Sessione conclusa · ' + finishedSession +
+            (xp === null ? '' : ' · ' + xp.toLocaleString('it-IT') + ' EXP totali');
+    }
+    combat.setSession(active?.[0] ?? null);
+    rituals.setSession(active?.[0] ?? null);
     const lobby = entries.find(([, invite]) => invite.state === 'lobby');
     invitationDialog.show(lobby ? { id: lobby[0], joined: lobby[1].joined } : null, `${uid}:${identity?.id}`);
     for (const [, invite] of entries) {

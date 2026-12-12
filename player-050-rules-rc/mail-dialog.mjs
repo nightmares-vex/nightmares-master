@@ -1,6 +1,6 @@
 import { captureDialogEscape } from './invite-dialog.mjs';
 
-export function createMailDialog(dialog, priorityDialog, renderCard, beforeOpen = () => {}) {
+export function createMailDialog(dialog, renderCard, schedule) {
     const title = dialog.querySelector('h2');
     const introduction = dialog.querySelector('[data-mail-intro]');
     const choices = dialog.querySelector('[data-mail-choices]');
@@ -23,15 +23,20 @@ export function createMailDialog(dialog, priorityDialog, renderCard, beforeOpen 
         content.replaceChildren();
     }
 
-    function update() {
+    function update(open = false) {
         while (queue.length) {
             const message = messages.get(queue[0]);
             if (message && (reading || !message.read)) break;
             queue.shift();
             clearCard();
         }
-        if (!queue.length || priorityDialog.open) {
+        if (!queue.length) {
             hide();
+            return;
+        }
+
+        if (!dialog.open && !open) {
+            schedule();
             return;
         }
 
@@ -51,14 +56,14 @@ export function createMailDialog(dialog, priorityDialog, renderCard, beforeOpen 
         } else {
             dialog.setAttribute('aria-describedby', introduction.id);
         }
-        if (!dialog.open) { beforeOpen(); dialog.showModal(); }
+        if (!dialog.open) dialog.showModal();
     }
 
     function dismiss() {
         queue.shift();
         clearCard();
         hide();
-        queueMicrotask(update);
+        schedule();
     }
 
     function setMessages(entries) {
@@ -87,7 +92,5 @@ export function createMailDialog(dialog, priorityDialog, renderCard, beforeOpen 
     choices.querySelector('[data-mail-later]').addEventListener('click', dismiss);
     closeButton.addEventListener('click', dismiss);
     captureDialogEscape(dialog, dismiss);
-    priorityDialog.addEventListener('close', update);
-
-    return { setMessages, hide };
+    return { setMessages, show: () => update(true) };
 }

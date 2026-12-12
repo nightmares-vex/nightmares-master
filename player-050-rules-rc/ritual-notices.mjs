@@ -79,7 +79,7 @@ export function cloudRitualNotices(sdk, db, auth, databaseURL) {
     };
 }
 
-export function createRitualNotices(panel) {
+export function createRitualNotices(panel, notify = () => {}) {
     const title = panel.querySelector('summary'), cards = panel.querySelector('[data-ritual-cards]');
     const status = panel.querySelector('[role=status]');
     let source, stop, pg, uid, session, rows = {}, available = false, feedback = null;
@@ -148,7 +148,8 @@ export function createRitualNotices(panel) {
     function render() {
         const visible = Object.entries(rows).filter(([id, row]) =>
             proposal(row) || row?.phase === 'resolved' && (!row.declaredRevision || sameDelivery(row, announced.get(id))));
-        const awaiting = visible.filter(([, row]) => row.phase === 'open' ? !row.acceptedRevision : !row.declaredRevision).length;
+        const actionable = visible.filter(([, row]) => row.phase === 'open' ? !row.acceptedRevision : !row.declaredRevision);
+        const awaiting = actionable.length;
         status.textContent = feedback?.text ?? '';
         dismiss.hidden = !feedback?.dismissible;
         panel.hidden = !visible.length && !feedback;
@@ -156,10 +157,13 @@ export function createRitualNotices(panel) {
         title.textContent = awaiting ? 'Rituali (' + awaiting + ' da gestire)' :
             feedback?.dismissible ? 'Rituali (avviso)' : 'Rituali';
         cards.replaceChildren();
+        const actions = new Map();
         for (const [id, row] of visible) {
             const card = el('article', '', 'campaign-mail-card');
             const role = row.seat === 'celebrant' ? 'Celebrante' : 'Assistente';
-            card.append(el('h3', row.spell),
+            const heading = el('h3', row.spell);
+            heading.tabIndex = -1;
+            card.append(heading,
                 el('p', role + ' · Livello effettivo ' + row.level + ' · Slot ' + row.slot + ' · ' + row.share + ' Carico'));
             if (row.phase === 'open') {
                 if (row.acceptedRevision) card.append(el('p', 'Adesione confermata.'));
@@ -175,7 +179,16 @@ export function createRitualNotices(panel) {
                 card.append(assistance(id, row), command(id, row, 'declaredRevision', 'Dichiaro di aver applicato la quota'));
             }
             cards.append(card);
+            actions.set(id, () => {
+                panel.open = true;
+                return heading;
+            });
         }
+        notify(actionable.map(([id, row]) => ({
+            key: JSON.stringify([id, row.sessionId, row.revision, row.phase]),
+            resolved: row.phase === 'resolved',
+            focus: actions.get(id),
+        })));
     }
 
     function command(id, row, field, label) {

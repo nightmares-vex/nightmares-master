@@ -5,7 +5,7 @@ export const PREVIEW_COMBAT = 'nightmares-combat-040-public';
 export const PREVIEW_REQUESTS = 'nightmares-combat-040-requests';
 export const PREVIEW_ANSWERS = 'nightmares-combat-040-answers';
 
-export function combatIndicator(target, dialog, app, modalRoot, priorities) {
+export function combatIndicator(target, dialog, app, schedule, onEnd) {
     const title = dialog.querySelector('h2');
     const text = dialog.querySelector('[data-combat-description]');
     const modalRound = dialog.querySelector('[data-combat-modal-round]');
@@ -35,7 +35,7 @@ export function combatIndicator(target, dialog, app, modalRoot, priorities) {
         opened = null;
     }
 
-    function refresh() {
+    function refresh(open = false, turnsOnly = false) {
         const { view, request, answer } = snapshot;
         const active = Number.isSafeInteger(view?.round) && view.round > 0 && typeof view.ownTurn === 'boolean';
         const requested = request?.id && request.session === session;
@@ -48,10 +48,13 @@ export function combatIndicator(target, dialog, app, modalRoot, priorities) {
             confirmed ? answer.total + ' \u00b7 In attesa dell’avvio' : '';
         counter.hidden = !active;
         round.textContent = active ? view.round : '';
-        if (priorities.some(item => item.open) || modalRoot.childElementCount) { hide(); return; }
-
         if (requested && !confirmed && !active) {
             const key = 'request:' + request.id;
+            if (opened !== key && dialog.open) hide();
+            if (!dialog.open && (!open || turnsOnly)) {
+                if (!open) schedule();
+                return;
+            }
             if (opened !== key) {
                 opened = key;
                 title.textContent = 'INIZIO COMBATTIMENTO';
@@ -71,6 +74,10 @@ export function combatIndicator(target, dialog, app, modalRoot, priorities) {
         if (turn && opened === 'turn:' + turn && dialog.open) return;
         hide();
         if (!turn || shown === turn || !identity) return;
+        if (!open) {
+            schedule();
+            return;
+        }
         const key = 'nightmares-combat-turn:' + location.pathname.replace(/index\.html$/, '') + ':' + identity;
         try {
             if (localStorage.getItem(key) === turn) return;
@@ -113,9 +120,7 @@ export function combatIndicator(target, dialog, app, modalRoot, priorities) {
     });
     act.addEventListener('click', hide);
     captureDialogEscape(dialog);
-    for (const priority of priorities) priority.addEventListener('close', refresh);
     new MutationObserver(place).observe(app, { childList: true });
-    new MutationObserver(refresh).observe(modalRoot, { childList: true });
     place();
 
     function setIdentity(uid, character, source) {
@@ -134,15 +139,18 @@ export function combatIndicator(target, dialog, app, modalRoot, priorities) {
         if (!identity) return;
         stop = source(uid, value => {
             if (epoch !== generation) return;
+            const ended = Number.isSafeInteger(snapshot.view?.round) && snapshot.view.round > 0
+                && value.view === null && navigator.onLine;
             snapshot = value;
             refresh();
+            if (ended) onEnd();
         });
     }
     function setSession(next) {
         session = next;
         refresh();
     }
-    return { setIdentity, setSession, hide };
+    return { setIdentity, setSession, open: (turnsOnly = false) => refresh(true, turnsOnly) };
 }
 
 function ownValue(key, uid) {
@@ -200,7 +208,7 @@ export function cloudCombatIndicator(sdk, db) {
             stops = Object.keys(channels).map(field => sdk.onValue(at(field, uid), child => {
                 values[field] = child.val();
                 publish();
-            }, () => { values[field] = null; publish(); }));
+            }, () => { values[field] = undefined; publish(); }));
         }, clear);
         return () => { connection(); clear(); };
     }

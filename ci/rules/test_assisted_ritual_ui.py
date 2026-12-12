@@ -24,6 +24,9 @@ def sheet(page):
 
 def open_inbox(page):
     panel = page.locator('#campaign-rituals')
+    popup = page.locator('#ritual-notification-dialog')
+    if popup.is_visible():
+        button(popup, 'PIÙ TARDI').click()
     if not panel.evaluate('node => node.open'):
         panel.locator(':scope > summary').click()
 
@@ -102,6 +105,7 @@ def scenario(browser, base, screens):
         button(panel, 'Invia proposta').click()
         expect(notice(lead).get_by_text('Celebrante · Livello effettivo 2 · Slot 6 · 3 Carico')).to_be_visible()
         for page in (lead, helper, third):
+            open_inbox(page)
             button(notice(page), 'Aderisci al rituale').click()
         expect(button(card, 'Attesta e risolvi')).to_be_enabled()
         assert sheet(lead) == original and lead.evaluate('personalWrites') == original_writes
@@ -130,6 +134,8 @@ def scenario(browser, base, screens):
         expect(notice(lead).get_by_text('Bonus rituale di circostanza +2.')).to_be_visible()
         expect(notice(helper).get_by_text('Bonus rituale di circostanza +0.')).to_be_visible()
         expect(card.get_by_text('In attesa di dichiarazione', exact=False)).to_have_count(3)
+        open_inbox(lead)
+        open_inbox(helper)
         screenshots(helper, screens / 'player-quota-tablet.png')
         focused = fixture(helper, 'PG 2')
         focused['state']['profile']['classes'] = [{'name': 'Mago', 'level': 1}]
@@ -200,6 +206,8 @@ def scenario(browser, base, screens):
         assert lead.evaluate('S.load === 6 && S.pendingCast === null')
         after = sheet(lead)
         writes = lead.evaluate('personalWrites')
+        lead.get_by_role('link', name='Campagna', exact=True).click()
+        open_inbox(lead)
         button(notice(lead), 'Dichiaro di aver applicato la quota').click()
         expect(notice(lead).get_by_text('Applicazione dichiarata.')).to_be_visible()
         assert sheet(lead) == after and lead.evaluate('personalWrites') == writes

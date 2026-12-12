@@ -8,7 +8,7 @@ export function captureDialogEscape(dialog, dismiss = () => {}) {
     }, true);
 }
 
-export function createInviteDialog(dialog, join, onSuccess, beforeOpen) {
+export function createInviteDialog(dialog, join, onSuccess, schedule) {
     const button = dialog.querySelector('button');
     const notice = dialog.querySelector('[role="status"]');
     let invitation = null;
@@ -41,8 +41,11 @@ export function createInviteDialog(dialog, join, onSuccess, beforeOpen) {
         close();
         invitation = { id: lobby.id, scope, joined: false, pending: false };
         button.disabled = false;
-        beforeOpen();
-        dialog.showModal();
+        schedule();
+    }
+
+    function open() {
+        if (invitation && !invitation.joined && !dialog.open) dialog.showModal();
     }
 
     captureDialogEscape(dialog);
@@ -73,5 +76,5 @@ export function createInviteDialog(dialog, join, onSuccess, beforeOpen) {
         onSuccess();
     });
 
-    return { show, close };
+    return { show, close, open };
 }

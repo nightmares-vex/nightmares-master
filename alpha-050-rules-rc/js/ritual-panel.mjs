@@ -258,7 +258,11 @@ export function createRitualPanel({ campaign, preview, access }) {
                     (row.declaredRevision === record.revision ? 'Applicazione dichiarata' : 'In attesa di dichiarazione') :
                     (record.phase === 'open' ? (row.acceptedRevision === record.revision ? 'Adesione confermata' : 'In attesa di adesione') : 'Annullato');
                 const name = campaign().players[row.pg]?.name ?? row.pg;
-                card.append(el('p', (seat === 'celebrant' ? 'Celebrante' : 'Assistente') + ' · ' + name + ' · Quota di Carico ' + row.share + ' · ' + state));
+                const confirmed = record.phase === 'open' ? row.acceptedRevision === record.revision
+                    : record.phase === 'resolved' && row.declaredRevision === record.revision;
+                const line = el('p', (seat === 'celebrant' ? 'Celebrante' : 'Assistente') + ' · ' + name + ' · Quota di Carico ' + row.share + ' ');
+                line.append(el('span', state, 'state-tag ' + (confirmed ? 'confirmed' : 'waiting')));
+                card.append(line);
             }
             if (record.phase === 'open' && active && record.sessionId === session.id && source) {
                 const tools = el('div', '', 'work-actions');
