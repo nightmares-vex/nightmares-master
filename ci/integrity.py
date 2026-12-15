@@ -79,13 +79,25 @@ def verify_technical_delta(baseline, permitted, untracked, mission="M012.2-R3", 
         require(not entry or entry.startswith("100644 "), "Unexpected Integrity source file mode")
 
 
+def verify_protected_baseline(base):
+    changes = git("diff", "--raw", "--no-abbrev", "--diff-filter=DMRT", "-z", base)
+    # R2-B2 transport isolation was accepted in B3. Pin the exact regular-file
+    # modification from 00b4229a1eed6cf91a9dcef488acd0f44a68dfa5.
+    approved = (
+        b":100644 100644 faf19950381d7bb6cff241865916ad5806be688d "
+        b"e5c53afa7facb55b2bd51645d80776238e8fa34e M\0"
+        b"alpha-020-b06d2-rc/js/cloud-store.js\0"
+    )
+    require(changes in (b"", approved), "Protected baseline file modified")
+
+
 def review_new_files(dossiers, identities):
     base = SUITES["baseline"]
     git("merge-base", "--is-ancestor", base, "HEAD")
     attested_paths = {path for dossier in dossiers for path in dossier["paths"]}
     crlf_paths = sorted({path for dossier in dossiers for path in dossier["crlf_paths"]})
     strict_whitespace(base, crlf_paths)
-    require(not git("diff", "--name-only", "--diff-filter=DMRT", base).strip(), "Protected baseline file modified")
+    verify_protected_baseline(base)
     approved_travel_ui = "d92f46f2644d9dcc016a457966c96e0e42535aa6"
     git("merge-base", "--is-ancestor", approved_travel_ui, "HEAD")
     lab_dependencies = {"ci/firebase/package.json", "ci/firebase/package-lock.json"}
