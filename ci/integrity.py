@@ -273,9 +273,27 @@ def review_new_files(dossiers, identities):
         "ci/rules/test_assisted_ritual_ui.py", "ci/rules/test_npc_ui.py",
         "ci/rules/test_player_ritual_feedback.py",
     }
-    verify_technical_delta(m0123_delivery, operational_paths, untracked, mission="M012.3-R1")
+    r1_qualified = "5dc9eda327a4d60eb304f2bea869a5aa04379ed5"
+    r2_c1_ci_candidate = "82ea6d380e175b08d4ba907c257dd96e80840f00"
+    git("merge-base", "--is-ancestor", m0123_delivery, r1_qualified)
+    git("merge-base", "--is-ancestor", r1_qualified, r2_c1_ci_candidate)
+    git("merge-base", "--is-ancestor", r2_c1_ci_candidate, "HEAD")
+    verify_technical_delta(m0123_delivery, operational_paths, set(), mission="M012.3-R1", tip=r1_qualified)
+    # The candidate commit binds the exact B2/B3 and Block 1.2 blobs and modes.
+    # Only the Integrity control may change from that commit.
+    verify_technical_delta(r2_c1_ci_candidate, {"ci/integrity.py"}, untracked, mission="M012.3-R2-C1")
+    qualified_later_paths = {
+        "alpha-020-b06d2-rc/js/cloud-store.js",
+        "alpha-050-rules-rc/js/candidate-cloud.js",
+        "alpha-050-rules-rc/js/private-session.mjs",
+        "player-050-rules-rc/deployment.mjs",
+        "ci/m0123/test_personal_v3.py",
+        "ci/m0123/test_player_ui.py",
+        "ci/rules/test-rituals.mjs",
+    }
     design_delta = set(git("diff", "--name-only", design_baseline).decode().splitlines()) | untracked
-    require(design_delta <= master_scope | historical_integrity | player_ux | operational_paths | attested_paths,
+    require(design_delta <= (master_scope | historical_integrity | player_ux | operational_paths
+                             | qualified_later_paths | attested_paths),
             "File outside the qualified application, M012.3-R1 or attested evidence scope modified")
     private_assets = {"rules-data.mjs", "defects-data.mjs", "prices-data.mjs", "FONTI-REGOLE.md"}
     for path in (ROOT / 'alpha-050-rules-rc').rglob('*'):
