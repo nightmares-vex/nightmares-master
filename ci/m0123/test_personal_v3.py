@@ -105,7 +105,7 @@ def resolve(panel, card):
     button(panel, 'Risolvi e comunica le quote').click()
 
 
-def start_quota(page, cd):
+def start_quota(page, cd, *, defer=False):
     open_inbox(page)
     card = notice(page, SPELL)
     card.locator('details summary').click()
@@ -115,7 +115,9 @@ def start_quota(page, cd):
     form = page.locator(FORM)
     expect(form.get_by_label('CD rituale (0 = nessuna)')).to_have_value(str(cd))
     form.get_by_label('Confermo di applicare manualmente questa quota').check()
-    button(form, 'Registra manualmente').click()
+    if not defer:
+        button(form, 'Registra manualmente').click()
+    return form
 
 
 def ritual(browser, base, outcome, serving=None):
@@ -148,9 +150,16 @@ def ritual(browser, base, outcome, serving=None):
         expect(player_card.get_by_text('Quota risolta · In attesa di applicazione')).to_be_visible()
         expect(button(player_card, 'Dichiaro di aver applicato la quota')).to_have_count(0)
         if outcome == 'nominal':
-            start_quota(player, 0)
+            rival = open_player(ctx, base)
+            expect(rival.locator('#campaign-rituals')).to_be_visible()
+            form1 = start_quota(player, 0, defer=True)
+            form2 = start_quota(rival, 0, defer=True)
+            form1.evaluate('form => form.requestSubmit()')
+            form2.evaluate('form => form.requestSubmit()')
             phase(player, 'applied', 3)
             assert player.evaluate("[limit('Mago'), S.clock]") == [6, 84]
+            assert len(json.loads(raw(player))['history']) == len(before['history'])+1
+            rival.close()
             after = raw(player)
             player.close()
             player = open_player(ctx, base)
@@ -162,7 +171,18 @@ def ritual(browser, base, outcome, serving=None):
             button(player_card, 'Dichiaro di aver applicato la quota').click()
             expect(player_card.get_by_text('Applicazione dichiarata.')).to_be_visible()
             assert raw(player) == after
-            print('PASS | Quota nominale sintetica, riapertura, separazione dichiarazione, nessun secondo addebito', flush=True)
+            button(player, 'Impostazioni').click()
+            expect(button(player, 'Annulla ultima operazione')).to_be_disabled()
+            player.keyboard.press('Escape')
+            button(player.get_by_role('navigation', name='Scheda personale', exact=True), 'Home').click()
+            advance(player)
+            expect_clock(player,85)
+            button(player,'Impostazioni').click()
+            button(player,'Annulla ultima operazione').click()
+            expect_clock(player,84)
+            assert snapshot(raw(player)) == snapshot(after)
+            assert json.loads(raw(player))['personal']['receipts'] == json.loads(after)['personal']['receipts']
+            print('PASS | Quota nominale concorrente, riapertura, dichiarazione separata e confine Undo', flush=True)
             return
         if outcome == 'ambiguous':
             expect(notice(helper, SPELL).get_by_text('Applicazione da verificare con il Master.')).to_be_visible()
@@ -229,6 +249,9 @@ def ritual(browser, base, outcome, serving=None):
         saved = json.loads(raw(player))
         assert saved['clock'] == 84 and any(c['kind']=='dazed' and c['until']==85 for c in saved['conditions'])
         if serving is not None:
+            popup = player.locator('#ritual-notification-dialog')
+            expect(popup).to_be_visible()
+            button(popup, 'PIÙ TARDI').click()
             applied_backup = export_sheet(player)
             # Recovery fetches only the detached archive after these fixtures are captured.
             serving['recovery'] = True
@@ -472,6 +495,15 @@ def personal(browser, base):
         assert raw(broken) == corrupt
         assert button(broken, 'Importa personaggio').count() == 0
         print('PASS | v3 corrotto preservato ed esportato byte per byte', flush=True)
+
+    with context(browser, base, service_workers='block') as ctx:
+        ctx.add_init_script("Object.defineProperty(Navigator.prototype,'locks',{get:()=>undefined})")
+        page = open_local(ctx, base)
+        backup(page,fixture(page,'Scheda senza lock'))
+        button(page,'Conferma importazione').click()
+        expect(page.locator('#toastRoot')).to_contain_text('Blocco della scheda non disponibile')
+        assert raw(page) is None
+        print('PASS | Scrittura v3 sospesa senza Web Locks', flush=True)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)

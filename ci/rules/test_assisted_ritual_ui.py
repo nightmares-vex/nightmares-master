@@ -207,8 +207,12 @@ def scenario(browser, base, screens):
         personal_navigation = lead.get_by_role('navigation', name='Scheda personale', exact=True)
         button(personal_navigation, 'Carico Magico').click()
         lead.get_by_label('Risultato naturale del d20').fill('20')
-        button(lead, 'Risolvi prova').click()
-        lead.wait_for_function('() => S.load === 6 && S.pendingCast === null')
+        expect(lead.locator('#castRollForm [name=die]')).to_have_value('20')
+        lead.locator('#castRollForm [name=die]').press('Enter')
+        lead.wait_for_function(
+            "() => S.pendingCast === null || Boolean(document.querySelector('#toastRoot .toast')) || "
+            "Boolean(document.querySelector('#castRollForm .formerr')?.textContent)", timeout=6000)
+        assert lead.evaluate('S.load === 6 && S.pendingCast === null'), lead.locator('#app .formerr, #toastRoot').all_text_contents()
         after = sheet(lead)
         writes = lead.evaluate('personalWrites')
         lead.get_by_role('link', name='Campagna', exact=True).click()
