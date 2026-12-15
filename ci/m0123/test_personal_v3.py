@@ -89,8 +89,10 @@ def configure(master, cooperative):
     panel.get_by_label('Livello dello slot', exact=True).fill('3' if cooperative else '2')
     panel.get_by_label('Celebrante', exact=True).select_option(label=PROFILE)
     if cooperative:
+        panel.get_by_label('Numero di assistenti').select_option('1')
         panel.get_by_label('Assistente 1', exact=True).select_option(label='PG 2')
         panel.get_by_label('Quota assistente 1', exact=True).fill('1')
+        panel.get_by_label('Ho verificato di nuovo ruoli e quote').check()
     button(panel, 'Invia proposta').click()
     return panel, panel.locator('article').filter(has_text=SPELL)
 
@@ -113,10 +115,10 @@ def start_quota(page, cd, *, defer=False):
     button(card, 'Verifica sulla scheda').click()
     button(card, 'Registra quota rituale').click()
     form = page.locator(FORM)
-    expect(form.get_by_label('CD rituale (0 = nessuna)')).to_have_value(str(cd))
+    expect(form.locator('[name="over"]')).to_have_value(str(cd))
     form.get_by_label('Confermo di applicare manualmente questa quota').check()
     if not defer:
-        button(form, 'Registra manualmente').click()
+        button(form, 'Applica quota rituale').click()
     return form
 
 

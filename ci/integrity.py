@@ -79,6 +79,12 @@ def verify_technical_delta(baseline, permitted, untracked, mission="M012.2-R3", 
         require(not entry or entry.startswith("100644 "), "Unexpected Integrity source file mode")
 
 
+def verify_block2_delta(baseline, permitted, untracked):
+    verify_technical_delta(baseline, permitted, untracked, mission="M012.3-R2-C1 Block 2")
+    require(not git("diff", "--name-only", "--no-renames", "--diff-filter=A", "-z", baseline),
+            "Block 2 requires existing regular files")
+
+
 def verify_protected_baseline(base):
     changes = git("diff", "--raw", "--no-abbrev", "--diff-filter=DMRT", "-z", base)
     # R2-B2 transport isolation was accepted in B3. Pin the exact regular-file
@@ -280,8 +286,23 @@ def review_new_files(dossiers, identities):
     git("merge-base", "--is-ancestor", r2_c1_ci_candidate, "HEAD")
     verify_technical_delta(m0123_delivery, operational_paths, set(), mission="M012.3-R1", tip=r1_qualified)
     # The candidate commit binds the exact B2/B3 and Block 1.2 blobs and modes.
-    # Only the Integrity control may change from that commit.
-    verify_technical_delta(r2_c1_ci_candidate, {"ci/integrity.py"}, untracked, mission="M012.3-R2-C1")
+    # Block 1.2 changed only the Integrity control from that commit.
+    block1 = "4bcc0eafca3ec78d6ac54583b30ee03c1c4f0fe7"
+    git("merge-base", "--is-ancestor", r2_c1_ci_candidate, block1)
+    git("merge-base", "--is-ancestor", block1, "HEAD")
+    verify_technical_delta(r2_c1_ci_candidate, {"ci/integrity.py"}, set(), mission="M012.3-R2-C1", tip=block1)
+    block2_paths = {
+        "ci/integrity.py",
+        "alpha-050-rules-rc/js/ritual-panel.mjs",
+        "alpha-050-rules-rc/sw.js",
+        "player-050-rules-rc/index.html",
+        "player-050-rules-rc/ritual-notices.mjs",
+        "player-050-rules-rc/campaign.mjs",
+        "player-050-rules-rc/sw.js",
+        "ci/rules/test_assisted_ritual_ui.py",
+        "ci/m0123/test_personal_v3.py",
+    }
+    verify_block2_delta(block1, block2_paths, untracked)
     qualified_later_paths = {
         "alpha-020-b06d2-rc/js/cloud-store.js",
         "alpha-050-rules-rc/js/candidate-cloud.js",
@@ -293,7 +314,7 @@ def review_new_files(dossiers, identities):
     }
     design_delta = set(git("diff", "--name-only", design_baseline).decode().splitlines()) | untracked
     require(design_delta <= (master_scope | historical_integrity | player_ux | operational_paths
-                             | qualified_later_paths | attested_paths),
+                             | qualified_later_paths | block2_paths | attested_paths),
             "File outside the qualified application, M012.3-R1 or attested evidence scope modified")
     private_assets = {"rules-data.mjs", "defects-data.mjs", "prices-data.mjs", "FONTI-REGOLE.md"}
     for path in (ROOT / 'alpha-050-rules-rc').rglob('*'):

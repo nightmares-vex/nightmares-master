@@ -16,7 +16,7 @@ const number = (min, max, value) => input('number', { min, max, step: 1, value, 
 
 const helpTopics = {
     proposal: ['Proposta e quote', [
-        'Avvia una sessione e scegli un celebrante presente con account associato. Sono ammessi fino a due assistenti distinti, presenti e associati.',
+        'Avvia una sessione e scegli un celebrante presente con account associato. Con slot 0 o 1 partecipa solo il celebrante. Lo slot 2 ammette un assistente e dal 3 se ne possono aggiungere due, presenti, associati e distinti.',
         'Indica incantesimo, livello effettivo e livello dello slot. Il Carico totale segue il livello dello slot, con un minimo di un punto. Ogni partecipante riceve almeno un punto e al celebrante spetta il residuo.',
         'Una modifica a incantesimo, livelli, partecipanti o quote crea una nuova revisione. Chiedi nuovamente le adesioni alla proposta corrente.',
     ]],
@@ -121,46 +121,97 @@ export function createRitualPanel({ campaign, preview, access }) {
         if (!source || busy || session?.state !== 'active') return;
         draftSession = session.id;
         const names = Object.keys(session.attendance ?? {}).filter(pg => session.attendance[pg] && session.owners[pg] && session.players[pg]?.active);
-        const choose = (selected, optional) => {
+        const choose = selected => {
             const select = el('select');
-            select.append(new Option(optional ? 'Nessuno' : 'Seleziona', ''));
+            select.append(new Option('Seleziona', ''));
             for (const pg of names) select.append(new Option(session.players[pg].name, pg));
             select.value = selected ?? '';
-            select.required = !optional;
+            select.required = true;
             return select;
         };
         const form = el('form', '', 'work-form panel work-panel');
         const spell = input('text', { value: record?.spell ?? '', maxLength: 120, required: true });
         const level = number(0, 9, record?.level ?? 1), slot = number(0, 9, record?.slot ?? 1);
-        const lead = choose(record?.participants.celebrant.pg, false);
-        const assistants = ['assistant1', 'assistant2'].map(seat => {
+        const lead = choose(record?.participants.celebrant.pg);
+        const roles = el('div');
+        const assistantCount = el('select');
+        ['Nessuno', 'Uno', 'Due'].forEach((label, index) => assistantCount.append(new Option(label, index)));
+        assistantCount.value = String(Number(Boolean(record?.participants.assistant1)) + Number(Boolean(record?.participants.assistant2)));
+        const assistants = ['assistant1', 'assistant2'].map((seat, index) => {
             const row = record?.participants[seat];
-            return { pg: choose(row?.pg, true), share: number(1, 8, row?.share ?? 1) };
+            const pg = choose(row?.pg);
+            const share = number(1, 8, row?.share ?? 1);
+            const fields = el('div');
+            fields.append(field('Assistente ' + (index + 1), pg), field('Quota assistente ' + (index + 1), share));
+            return { pg, share, fields };
         });
-        form.append(el('h3', record ? 'Modifica proposta' : 'Nuovo rituale'), field('Incantesimo', spell),
-            field('Livello effettivo', level), field('Livello dello slot', slot), field('Celebrante', lead));
-        assistants.forEach(({ pg, share }, index) => {
-            form.append(field('Assistente ' + (index + 1), pg), field('Quota assistente ' + (index + 1), share));
-        });
+        roles.append(field('Celebrante', lead), field('Numero di assistenti', assistantCount),
+            ...assistants.map(({ fields }) => fields));
+
         const total = el('p');
         total.setAttribute('aria-live', 'polite');
-        const selected = () => assistants.filter(({ pg }) => pg.value).map(({ pg, share }) => ({ pg: pg.value, share: share.valueAsNumber }));
-        function summarize() {
-            assistants.forEach(({ pg, share }) => { share.disabled = !pg.value; });
+        const review = input('checkbox', { required: true });
+        const confirmation = el('div');
+        confirmation.append(field('Ho verificato di nuovo ruoli e quote', review));
+        const save = Object.assign(el('button', 'Invia proposta', 'primary'), { type: 'submit' });
+        form.append(el('h3', record ? 'Modifica proposta' : 'Nuovo rituale'), field('Incantesimo', spell),
+            field('Livello effettivo', level), field('Livello dello slot', slot), roles, total,
+            confirmation, helpButton('Aiuto sulla proposta', ['proposal']), save,
+            button('Chiudi proposta', () => edit.replaceChildren()));
+
+        const selected = () => assistants.slice(0, Number(assistantCount.value))
+            .map(({ pg, share }) => ({ pg: pg.value, share: share.valueAsNumber }));
+        let needsReview = false, wasValid = false;
+        function summarize(event) {
+            const levelsValid = spell.value.trim() && level.validity.valid && slot.validity.valid;
             const load = Math.max(1, slot.valueAsNumber);
-            const remainder = load - selected().reduce((sum, row) => sum + row.share, 0);
-            const distinct = Number.isFinite(level.valueAsNumber) && level.valueAsNumber !== slot.valueAsNumber;
-            total.textContent = Number.isFinite(remainder) ? 'Carico totale ' + load + ' · Quota celebrante ' + remainder : 'Verifica livelli e quote.';
-            timing.hidden = !distinct;
+            const capacity = Math.min(2, load - 1);
+            const count = Number(assistantCount.value);
+            roles.hidden = !levelsValid;
+            lead.disabled = !levelsValid;
+            assistantCount.disabled = !levelsValid || !lead.value;
+            for (const option of assistantCount.options) option.disabled = Number(option.value) > capacity;
+            assistants.forEach(({ pg, share, fields }, index) => {
+                const shown = levelsValid && Boolean(lead.value) && index < count;
+                fields.hidden = !shown;
+                pg.disabled = !shown;
+                share.disabled = !shown || !pg.value;
+                share.max = Math.max(1, load - count);
+            });
+            const participants = [lead, ...assistants.slice(0, count).map(({ pg }) => pg)];
+            for (const selector of participants) {
+                const occupied = participants.filter(other => other !== selector).map(other => other.value);
+                for (const option of selector.options) option.disabled = !!option.value &&
+                    option.value !== selector.value && occupied.includes(option.value);
+            }
+            const shares = selected();
+            const remainder = load - shares.reduce((sum, row) => sum + row.share, 0);
+            const distinct = new Set(participants.map(selector => selector.value)).size === participants.length;
+            const valid = levelsValid && count <= capacity && distinct && participants.every(selector => selector.value)
+                && shares.every(row => Number.isInteger(row.share) && row.share >= 1) && remainder >= 1;
+            if (event && event.target !== review && (record || wasValid)) {
+                needsReview = true;
+                review.checked = false;
+            }
+            wasValid = Boolean(valid);
+            confirmation.hidden = !needsReview || !valid;
+            review.disabled = confirmation.hidden;
+            save.disabled = !valid || needsReview && !review.checked;
+
+            if (!levelsValid) total.textContent = 'Compila incantesimo, livello effettivo e livello dello slot.';
+            else if (count > capacity) total.textContent = 'Lo slot consente ' + capacity + ' assistenti. Scegli di nuovo il numero e verifica le quote.';
+            else if (!valid) total.textContent = 'Carico totale ' + load + ' · Scegli ruoli distinti e lascia almeno un punto al celebrante.';
+            else total.textContent = 'Carico totale ' + load + ' · Quota celebrante ' + remainder +
+                (shares.length ? ' + ' + shares.map(row => row.share).join(' + ') + ' (assistenti)' : '');
+            if (levelsValid && capacity === 0 && count === 0) total.textContent += ' · Questo slot è riservato al celebrante.';
+            if (record && valid) total.textContent += ' · Una variazione richiede nuove adesioni.';
         }
-        const timing = el('p', 'Verifica i due livelli secondo l’incantesimo e l’eventuale metamagia.', 'muted');
         form.addEventListener('input', summarize);
         summarize();
-        const save = Object.assign(el('button', 'Invia proposta', 'primary'), { type: 'submit' });
-        form.append(total, timing, helpButton('Aiuto sulla proposta', ['proposal']),
-            save, button('Chiudi proposta', () => edit.replaceChildren()));
         form.addEventListener('submit', event => {
             event.preventDefault();
+            summarize();
+            if (save.disabled || !form.reportValidity()) return;
             const terms = { spell: spell.value.trim(), level: level.valueAsNumber, slot: slot.valueAsNumber,
                 celebrant: lead.value, assistants: selected() };
             const target = id ?? crypto.randomUUID().replaceAll('-', '');

@@ -214,17 +214,24 @@ export function createRitualNotices(panel, notify = () => {}) {
                 const state = personal(id, row);
                 if (row.declaredRevision) {
                     card.append(el('p', state.persisted ? 'Applicazione dichiarata.' :
-                        'Dichiarazione ricevuta, applicazione locale da verificare.'));
+                        'Dichiarazione ricevuta, applicazione locale da verificare.'),
+                        el('small', 'La dichiarazione attesta l’invio al Master. Per una quota senza ricevuta locale affidabile, verifica al tavolo.'));
                 } else if (state.persisted) {
                     card.append(el('p', 'Quota salvata sulla scheda.'),
+                        el('small', 'Dichiara questa stessa quota al Master. Se serve, puoi riprovare l’invio senza applicarla di nuovo.'),
                         command(id, row, 'declaredRevision', 'Dichiaro di aver applicato la quota'));
                 } else if (state.phase === 'cast-pending' || state.phase === 'backlash-pending') {
-                    card.append(el('p', 'Completa la procedura pendente sulla scheda.'));
+                    const pendingLabel = state.phase === 'cast-pending' ? 'Concentrazione da risolvere' : 'Contraccolpo da risolvere';
+                    card.append(el('p', 'Completa la procedura pendente sulla scheda.'),
+                        button(pendingLabel, () => {
+                            document.dispatchEvent(new Event('ritual-show-pending'));
+                        }));
                 } else {
                     card.append(el('p', state.phase === 'open-observed' ? 'Quota risolta · In attesa di applicazione' :
                         'Applicazione da verificare con il Master.'), el('p',
                         row.bonus ? 'Bonus rituale di circostanza +2.' : 'Bonus rituale di circostanza +0.'));
                     if (state.phase === 'open-observed') card.append(assistance(id, row));
+                    else card.append(el('small', 'Concorda al tavolo che cosa è avvenuto prima di applicare o dichiarare la quota.'));
                 }
             }
             cards.append(card);
@@ -310,7 +317,11 @@ export function createRitualNotices(panel, notify = () => {}) {
         const check = button('Verifica sulla scheda', () => inspect(false));
         const register = button('Registra quota rituale', () => inspect(true));
         register.hidden = true;
-        box.append(el('summary', 'Carico e sovraccarico'), label, check, output, register);
+        box.append(el('summary', 'Applica la quota alla scheda'), label, check, output, register);
+        noRest.addEventListener('change', () => {
+            register.hidden = true;
+            output.textContent = '';
+        });
         output.setAttribute('role', 'status');
         async function inspect(open) {
             if (rows[id]?.revision !== row.revision || rows[id]?.declaredRevision || personal(id,row).phase !== 'open-observed') return;

@@ -139,6 +139,7 @@ for (const dialog of [combatPopup, sessionPopup, ritualPopup, mailPopup]) {
 new MutationObserver(scheduleNotices).observe(modalRoot, { childList: true });
 sessionSummary.querySelector('button').addEventListener('click', () => { sessionSummary.hidden = true; });
 let currentSession = null;
+let sessionDurationRefresh = null;
 let finishedSession = null;
 let lastXp = null;
 
@@ -172,6 +173,8 @@ function offlinePersonal() {
 }
 
 function clearShared() {
+    clearInterval(sessionDurationRefresh);
+    sessionDurationRefresh = null;
     calendar.setIdentity(null, null);
     setPlace(null,null);
     combat.setIdentity(null, null);
@@ -278,6 +281,8 @@ function renderMail(state) {
 }
 
 function renderSession(state) {
+    clearInterval(sessionDurationRefresh);
+    sessionDurationRefresh = null;
     session.hidden = !live || state.status === 'idle';
     session.replaceChildren();
     if (session.hidden || state.status !== 'ready') {
@@ -316,7 +321,7 @@ function renderSession(state) {
     rituals.setSession(active?.[0] ?? null);
     const lobby = entries.find(([, invite]) => invite.state === 'lobby');
     invitationDialog.show(lobby ? { id: lobby[0], joined: lobby[1].joined } : null, `${uid}:${identity?.id}`);
-    for (const [, invite] of entries) {
+    for (const [id, invite] of entries) {
         const heading = document.createElement('h3');
         heading.textContent = invite.title;
         session.append(heading);
@@ -324,6 +329,22 @@ function renderSession(state) {
             session.append(paragraph('Invito alla sessione.'));
         } else if (invite.state === 'lobby') session.append(paragraph('Partecipazione confermata. In attesa del Master.'));
         else session.append(paragraph(invite.joined ? 'Sessione in corso. Partecipante.' : 'Sessione in corso. Non partecipante.'));
+        if (id === active?.[0]) {
+            const duration = paragraph('');
+            const refresh = () => {
+                const elapsed = Date.now() - invite.startedAt;
+                if (!live || !navigator.onLine || !Number.isSafeInteger(invite.startedAt) ||
+                    invite.startedAt < 1 || elapsed < 0) {
+                    duration.textContent = 'Durata reale indicativa · Non disponibile';
+                    return;
+                }
+                const minutes = Math.floor(elapsed / 60000);
+                duration.textContent = 'Durata reale indicativa · ' + Math.floor(minutes / 60) + ' h ' + minutes % 60 + ' min';
+            };
+            session.append(duration);
+            refresh();
+            sessionDurationRefresh = setInterval(refresh, 15000);
+        }
     }
 }
 
