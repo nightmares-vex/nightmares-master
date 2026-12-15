@@ -206,7 +206,10 @@ def personal(browser, base, screens):
         with page.expect_download() as downloaded:
             button(page, "Esporta personaggio (.json)").click()
         restored = json.loads(downloaded.value.path().read_bytes())
-        assert restored["state"] == source["state"]
+        assert restored["schema"] == 3
+        state = restored["state"]
+        assert state.pop("personal")["scope"].endswith(":standalone:local")
+        assert state == dict(source["state"], version=3)
     return results
 
 
