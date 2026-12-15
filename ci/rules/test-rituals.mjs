@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import { createContext, runInContext } from 'node:vm';
 import {
@@ -99,7 +99,11 @@ test('the session ID and active state guard every mutation while a resolved shar
         { load: 0, personalLimit: 9, concentrationBonus: 3 }).after, 4);
 });
 
-const html = readFileSync(new URL('../../player-050-rules-rc/index.html', import.meta.url), 'utf8');
+const b3 = '4975d7f81e97b95ba54b17da7ea5bb7055e71420';
+const html = execFileSync('git', ['show', b3 + ':player-050-rules-rc/index.html'], {
+    cwd: new URL('../../', import.meta.url),
+    encoding: 'utf8',
+});
 const save = html.match(/^\s*(function save\(\).*?)\r?$/m)?.[1];
 const confirmImport = html.match(/^\s*(function confirmImport\(\)\{[\s\S]*?^\s*\})\r?\n\s*function recoveryScreen/m)?.[1];
 assert.ok(save && confirmImport, 'Player baseline save and import functions must be found');

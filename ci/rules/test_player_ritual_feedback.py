@@ -44,10 +44,18 @@ function emit(path, value) {
         if (listener.active) listener.callback({val: () => value});
     }
 }
-const nativeFetch = window.fetch;
+let fresh, failRead = false, localProof = false;
+document.addEventListener('ritual-personal-check', event => {
+    if (!localProof) return;
+    event.detail.phase = 'applied';
+    event.detail.persisted = true;
+});
 window.fetch = (url, options) => {
-    if (options?.method !== 'PATCH') return nativeFetch(url, options);
     if (url.origin !== location.origin) throw Error('Synthetic transport must remain on loopback');
+    if (options?.method !== 'PATCH') {
+        if (failRead) return Promise.reject(Error('Read unavailable'));
+        return Promise.resolve(new Response(JSON.stringify(fresh ?? null)));
+    }
     return new Promise(resolve => sends.push({body: JSON.parse(options.body), resolve}));
 };
 const controller = createRitualNotices(document.querySelector('#campaign-rituals'));
@@ -63,6 +71,12 @@ const account = 'pg-a/fixture-a';
 bind('fixture-a','pg-a','laboratory-session-one');
 window.ritualFixture = {
     bind,
+    localProof: value => {
+        localProof = value;
+        document.dispatchEvent(new Event('personal-document-change'));
+    },
+    fresh: value => { fresh = value; },
+    failRead: value => { failRead = value; },
     session: key => controller.setSession(key),
     rows: (rows, forAccount = account) => emit(inbox + forAccount, rows),
     oldRows: rows => watches.get(inbox + account)[0].callback({val: () => rows}),
@@ -220,21 +234,45 @@ def change_context(page):
     expect(panel(page).locator('[role=status]')).to_be_empty()
 
 
-def declare_independently(page):
+def declare_with_persisted_proof(page):
     page.evaluate("localStorage.setItem('synthetic-personal-sheet', 'originale')")
-    post(page, {FIRST: row(phase='resolved', bonus=2)})
+    record = row(phase='resolved', bonus=2)
+    post(page, {FIRST: record})
     details = open_panel(page)
-    expect(details.get_by_text('Quota risolta · In attesa di applicazione', exact=True)).to_be_visible()
-    expect(details.get_by_text('Applica manualmente la quota assegnata sulla scheda.', exact=True)).to_be_visible()
-    assert send(page, 'Dichiaro di aver applicato la quota', 0) == {
+    label = 'Dichiaro di aver applicato la quota'
+    expect(details.get_by_text('Applicazione da verificare con il Master.')).to_be_visible()
+    expect(button(details, label)).to_have_count(0)
+    declared = {**record, 'declaredRevision': 1}
+    post(page, {FIRST: declared})
+    expect(details.get_by_text('Dichiarazione ricevuta, applicazione locale da verificare.')).to_be_visible()
+    expect(button(details, label)).to_have_count(0)
+
+    post(page, {FIRST: record})
+    page.evaluate("row => { ritualFixture.localProof(true); ritualFixture.fresh(row); }", record)
+    assert send(page, label, 0) == {
         f'rituals/v1/{FIRST}/participants/celebrant/declaredRevision': 1,
         f'rituals/inboxV1/pg-a/fixture-a/{FIRST}/declaredRevision': 1,
     }
-    post(page, {FIRST: row(phase='resolved', bonus=2, declaredRevision=1)})
-    reply(page, 0)
-    expect(details.get_by_text('Applicazione dichiarata.', exact=True)).to_be_visible()
-    expect(details.get_by_text('Dichiarazione inviata al Master.', exact=True)).to_be_visible()
-    expect(details.get_by_text('riporta l’applicazione riferita dal Player.', exact=False)).to_be_visible()
+    reply(page, 0, False)
+    expect(details.get_by_text('Dichiarazione non ricevuta. Puoi ritentare l’invio.')).to_be_visible()
+    send(page, label, 1)
+    page.evaluate("ritualFixture.failRead(true)")
+    reply(page, 1, False)
+    expect(details.get_by_text('Dichiarazione da verificare. La quota resta salvata sulla scheda.')).to_be_visible()
+    button(details, label).click()
+    expect(details.get_by_text('Dichiarazione da verificare. La quota resta salvata sulla scheda.')).to_be_visible()
+    assert page.evaluate('ritualFixture.sent().length') == 2
+
+    page.evaluate("row => { ritualFixture.failRead(false); ritualFixture.fresh(row); }", record)
+    send(page, label, 2)
+    page.evaluate('row => ritualFixture.fresh(row)', declared)
+    reply(page, 2, False)
+    expect(details.get_by_text('Dichiarazione già ricevuta.')).to_be_visible()
+    button(details, label).click()
+    expect(details.get_by_text('Dichiarazione già ricevuta.')).to_be_visible()
+    assert page.evaluate('ritualFixture.sent().length') == 3
+    post(page, {FIRST: declared})
+    expect(details.get_by_text('Applicazione dichiarata.')).to_be_visible()
     assert page.evaluate("localStorage.getItem('synthetic-personal-sheet')") == 'originale'
 
 
@@ -333,7 +371,7 @@ def run(browser, base, screens):
         ('Nuova proposta, revisione e risposte tardive concorrenti', concurrent_revisions),
         ('Caduta trasporto, riconnessione e revoca del recapito', recover_connection),
         ('Cambio sessione, identità, destinatario e logout', change_context),
-        ('Quota manuale e dichiarazione indipendente dallo stato personale', declare_independently),
+        ('Dichiarazione separata con prova persistita, retry e risposta persa', declare_with_persisted_proof),
     ]
     for label, check in checks:
         with context(browser, base, service_workers='block') as ctx:

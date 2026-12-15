@@ -512,8 +512,15 @@ function unavailable() {
     status.textContent = 'Campagna non disponibile. La scheda personale resta locale.';
 }
 
-if (previewMode) void setupPreview().catch(unavailable);
-else if (cloud || emulator) {
+if (previewMode) {
+    const connect = () => { void setupPreview().catch(unavailable); };
+    if (navigator.onLine) connect();
+    else {
+        status.textContent = labels.offline;
+        offlinePersonal();
+        window.addEventListener('online', connect, { once: true });
+    }
+} else if (cloud || emulator) {
     const connect = () => {
         status.textContent = labels.connecting;
         void setupCloud().catch(unavailable);

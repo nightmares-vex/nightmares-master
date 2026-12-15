@@ -14,6 +14,13 @@ export function previewRitualNotices(archive) {
             refresh();
             return stop;
         },
+        async read(pg, uid, id) {
+            const source = await archive.read();
+            if (source.bindings?.[uid] !== pg || source.owners?.[pg] !== uid || !source.players?.[pg]?.active) {
+                throw Error('RITUAL_STALE');
+            }
+            return previewRitualRead(deliveryPath(pg, ritualAccount(uid, true)) + '/' + id);
+        },
         submit: (pg, uid, id, delivery, field) => previewRitualUpdate(async () => {
             const source = await archive.read();
             const account = ritualAccount(uid, true);
@@ -31,6 +38,17 @@ export function previewRitualNotices(archive) {
 
 export function cloudRitualNotices(sdk, db, auth, databaseURL) {
     let connected = false;
+    async function authorizedURL(uid, path) {
+        const user = auth.currentUser;
+        if (!connected || !navigator.onLine || user?.uid !== uid) throw Error('RITUAL_OFFLINE');
+        const token = await user.getIdToken();
+        if (!connected || !navigator.onLine || auth.currentUser !== user) throw Error('RITUAL_OFFLINE');
+        const url = new URL(databaseURL);
+        url.pathname = path;
+        url.searchParams.set('auth', token);
+        return url;
+    }
+    const request = { credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' };
     return {
         watch(pg, uid, receive) {
             let stop, ticket = 0, watching = true;
@@ -63,16 +81,16 @@ export function cloudRitualNotices(sdk, db, auth, databaseURL) {
                 stop?.();
             };
         },
+        async read(pg, uid, id) {
+            if (!/^[a-f0-9]{32}$/.test(id)) throw Error('RITUAL_STALE');
+            const url = await authorizedURL(uid, '/' + deliveryPath(pg, uid) + '/' + id + '.json');
+            const response = await fetch(url, request);
+            if (!response.ok || !connected || auth.currentUser?.uid !== uid) throw Error('RITUAL_UNAVAILABLE');
+            return response.json();
+        },
         async submit(pg, uid, id, delivery, field) {
-            const user = auth.currentUser;
-            if (!connected || !navigator.onLine || user?.uid !== uid) throw Error('RITUAL_OFFLINE');
-            const token = await user.getIdToken();
-            if (!connected || !navigator.onLine || auth.currentUser !== user) throw Error('RITUAL_OFFLINE');
-            const url = new URL(databaseURL);
-            url.pathname = '/.json';
-            url.searchParams.set('auth', token);
-            const response = await fetch(url, { method: 'PATCH', credentials: 'omit', cache: 'no-store',
-                redirect: 'error', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/json' },
+            const url = await authorizedURL(uid, '/.json');
+            const response = await fetch(url, { ...request, method: 'PATCH', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(playerRitualChanges(id, delivery, uid, pg, field)) });
             if (!response.ok) throw Error('RITUAL_REJECTED');
         },
@@ -94,9 +112,27 @@ export function createRitualNotices(panel, notify = () => {}) {
     });
     status.after(dismiss);
 
-    function invalidateManual() {
-        document.dispatchEvent(new CustomEvent('ritual-notice-state', { detail: { rows, pg } }));
+    async function read(id) {
+        const identity = identityEpoch;
+        const context = contextEpoch;
+        if (!available || !navigator.onLine || !source?.read) throw Error('RITUAL_UNAVAILABLE');
+        const row = await source.read(pg, uid, id);
+        if (!available || !navigator.onLine || identity !== identityEpoch || context !== contextEpoch) {
+            throw Error('RITUAL_STALE');
+        }
+        return row;
     }
+
+    function personal(id, row) {
+        const detail = { id, row, pg };
+        document.dispatchEvent(new CustomEvent('ritual-personal-check', { detail }));
+        return detail;
+    }
+
+    function invalidateManual() {
+        document.dispatchEvent(new CustomEvent('ritual-notice-state', { detail: { rows, pg, read } }));
+    }
+    document.addEventListener('personal-document-change', () => { if (available) render(); });
 
     const proposal = row => Boolean(session) && row?.phase === 'open' && row.sessionId === session;
 
@@ -147,8 +183,13 @@ export function createRitualNotices(panel, notify = () => {}) {
 
     function render() {
         const visible = Object.entries(rows).filter(([id, row]) =>
-            proposal(row) || row?.phase === 'resolved' && (!row.declaredRevision || sameDelivery(row, announced.get(id))));
-        const actionable = visible.filter(([, row]) => row.phase === 'open' ? !row.acceptedRevision : !row.declaredRevision);
+            proposal(row) || row?.phase === 'resolved' && (!row.declaredRevision ||
+              row.sessionId === session || Boolean(personal(id, row).phase) || sameDelivery(row, announced.get(id))));
+        const actionable = visible.filter(([id, row]) => {
+            if (row.phase === 'open') return !row.acceptedRevision;
+            const phase = personal(id, row).phase;
+            return !row.declaredRevision && phase !== 'cast-pending' && phase !== 'backlash-pending';
+        });
         const awaiting = actionable.length;
         status.textContent = feedback?.text ?? '';
         dismiss.hidden = !feedback?.dismissible;
@@ -169,14 +210,22 @@ export function createRitualNotices(panel, notify = () => {}) {
                 if (row.acceptedRevision) card.append(el('p', 'Adesione confermata.'));
                 else card.append(el('p', 'Proposta rituale · Partecipazione richiesta.'),
                     command(id, row, 'acceptedRevision', 'Aderisci al rituale'));
-            } else if (row.declaredRevision) {
-                card.append(el('p', 'Applicazione dichiarata.'),
-                    el('p', 'La dichiarazione al Master riporta l’applicazione riferita dal Player.'));
             } else {
-                card.append(el('p', 'Quota risolta · In attesa di applicazione'), el('p',
-                    row.bonus ? 'Bonus rituale di circostanza +2.' : 'Bonus rituale di circostanza +0.'),
-                    el('p', 'Applica manualmente la quota assegnata sulla scheda.'));
-                card.append(assistance(id, row), command(id, row, 'declaredRevision', 'Dichiaro di aver applicato la quota'));
+                const state = personal(id, row);
+                if (row.declaredRevision) {
+                    card.append(el('p', state.persisted ? 'Applicazione dichiarata.' :
+                        'Dichiarazione ricevuta, applicazione locale da verificare.'));
+                } else if (state.persisted) {
+                    card.append(el('p', 'Quota salvata sulla scheda.'),
+                        command(id, row, 'declaredRevision', 'Dichiaro di aver applicato la quota'));
+                } else if (state.phase === 'cast-pending' || state.phase === 'backlash-pending') {
+                    card.append(el('p', 'Completa la procedura pendente sulla scheda.'));
+                } else {
+                    card.append(el('p', state.phase === 'open-observed' ? 'Quota risolta · In attesa di applicazione' :
+                        'Applicazione da verificare con il Master.'), el('p',
+                        row.bonus ? 'Bonus rituale di circostanza +2.' : 'Bonus rituale di circostanza +0.'));
+                    if (state.phase === 'open-observed') card.append(assistance(id, row));
+                }
             }
             cards.append(card);
             actions.set(id, () => {
@@ -200,7 +249,24 @@ export function createRitualNotices(panel, notify = () => {}) {
             pending.add(key);
             control.disabled = true;
             if (field === 'declaredRevision') announced.set(id, row);
+            let submitted = false;
             try {
+                if (field === 'acceptedRevision') {
+                    const detail = { id, row, pg, read, current: () => current(target) };
+                    document.dispatchEvent(new CustomEvent('ritual-personal-observe', { detail }));
+                    await detail.result;
+                    if (!current(target)) return;
+                } else {
+                    if (!personal(id, row).persisted) return;
+                    const fresh = await read(id);
+                    if (!current(target) || !sameDelivery(fresh, row) || !personal(id, row).persisted) return;
+                    if (fresh.declaredRevision === row.revision) {
+                        feedback = { target, text: 'Dichiarazione già ricevuta.' };
+                        return;
+                    }
+                    if (fresh.declaredRevision !== undefined) throw Error('RITUAL_STALE');
+                }
+                submitted = true;
                 await source.submit(pg, uid, id, row, field);
                 if (current(target)) {
                     const accepting = field === 'acceptedRevision';
@@ -210,7 +276,21 @@ export function createRitualNotices(panel, notify = () => {}) {
                     };
                 }
             } catch {
-                if (current(target) && !rows[id][field]) {
+                if (field === 'declaredRevision' && current(target) && !rows[id][field]) {
+                    feedback = { target, text: 'Dichiarazione da verificare. La quota resta salvata sulla scheda.' };
+                    if (submitted) {
+                        try {
+                            const fresh = await read(id);
+                            if (current(target) && sameDelivery(fresh, row)) {
+                                if (fresh.declaredRevision === row.revision) {
+                                    feedback = { target, text: 'Dichiarazione già ricevuta.' };
+                                } else if (fresh.declaredRevision === undefined) {
+                                    feedback = { target, text: 'Dichiarazione non ricevuta. Puoi ritentare l’invio.' };
+                                }
+                            }
+                        } catch { /* Leave the remote outcome indeterminate. */ }
+                    }
+                } else if (current(target) && !rows[id][field]) {
                     feedback = { target, text: 'Conferma non riuscita. Rileggi la comunicazione e riprova.' };
                 }
             } finally {
@@ -233,7 +313,7 @@ export function createRitualNotices(panel, notify = () => {}) {
         box.append(el('summary', 'Carico e sovraccarico'), label, check, output, register);
         output.setAttribute('role', 'status');
         async function inspect(open) {
-            if (rows[id]?.revision !== row.revision || rows[id]?.declaredRevision) return;
+            if (rows[id]?.revision !== row.revision || rows[id]?.declaredRevision || personal(id,row).phase !== 'open-observed') return;
             if (!noRest.checked) {
                 register.hidden = true;
                 output.textContent = 'Per una quota differita oltre un riposo, concorda l’applicazione al tavolo.';

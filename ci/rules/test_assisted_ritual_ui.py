@@ -19,7 +19,10 @@ def notice(page, spell=SPELL):
 
 
 def sheet(page):
-    return page.evaluate('[JSON.stringify(S), localStorage.getItem(KEY)]')
+    return page.evaluate("""() => {
+        const {personal, ...state} = JSON.parse(localStorage.getItem(KEY));
+        return state;
+    }""")
 
 
 def open_inbox(page):
@@ -43,7 +46,7 @@ def scenario(browser, base, screens):
             for (const method of ['setItem', 'removeItem']) {
                 const original = Storage.prototype[method];
                 Storage.prototype[method] = function (key, ...args) {
-                    if (this === localStorage && String(key).startsWith('twotn-player-200-b06d3:')) personalWrites++;
+                    if (this === localStorage && String(key).startsWith('twotn-player-personal-document:g3:')) personalWrites++;
                     return original.call(this, key, ...args);
                 };
             }
@@ -72,8 +75,14 @@ def scenario(browser, base, screens):
         document['state']['load'] = 3
         backup(lead, document)
         button(lead, 'Conferma importazione').click()
+        expect(lead.locator('.header .name')).to_have_text('PG 1')
         original = sheet(lead)
-        original_writes = lead.evaluate('personalWrites')
+        focused = fixture(helper, 'PG 2')
+        focused['state']['profile']['classes'] = [{'name': 'Mago', 'level': 1}]
+        focused['state']['profile']['magic'] = helper.evaluate("({Mago:{...magicDefaults('Mago',1),focus:1}})")
+        backup(helper, focused)
+        button(helper, 'Conferma importazione').click()
+        expect(helper.locator('.header .name')).to_have_text('PG 2')
         button(master, 'Rituali').click()
         button(panel, 'Configura rituale').click()
         panel.get_by_label('Incantesimo', exact=True).fill(SPELL)
@@ -108,7 +117,9 @@ def scenario(browser, base, screens):
             open_inbox(page)
             button(notice(page), 'Aderisci al rituale').click()
         expect(button(card, 'Attesta e risolvi')).to_be_enabled()
-        assert sheet(lead) == original and lead.evaluate('personalWrites') == original_writes
+        assert sheet(lead) == original
+        assert lead.evaluate("S.personal.receipts.map(row => row.phase)") == ['open-observed', 'open-observed']
+        original_writes = lead.evaluate('personalWrites')
         print('PASS | Configurazione cooperativa, isolamento, modifica e riconferma', flush=True)
 
         button(panel, 'Configura rituale').click()
@@ -137,11 +148,6 @@ def scenario(browser, base, screens):
         open_inbox(lead)
         open_inbox(helper)
         screenshots(helper, screens / 'player-quota-tablet.png')
-        focused = fixture(helper, 'PG 2')
-        focused['state']['profile']['classes'] = [{'name': 'Mago', 'level': 1}]
-        focused['state']['profile']['magic'] = helper.evaluate("({Mago:{...magicDefaults('Mago',1),focus:1}})")
-        backup(helper, focused)
-        button(helper, 'Conferma importazione').click()
         helper_focused = sheet(helper)
         notice(helper).locator('details summary').click()
         notice(helper).get_by_label('Nessun riposo tra risoluzione e applicazione').check()
@@ -181,13 +187,12 @@ def scenario(browser, base, screens):
         helper_before = sheet(helper)
         helper_writes = helper.evaluate('personalWrites')
         open_inbox(helper)
-        button(notice(helper), 'Dichiaro di aver applicato la quota').click()
-        expect(notice(helper).get_by_text('Applicazione dichiarata.')).to_be_visible()
+        expect(button(notice(helper), 'Dichiaro di aver applicato la quota')).to_have_count(0)
         assert sheet(helper) == helper_before and helper.evaluate('personalWrites') == helper_writes
         helper.reload()
         select(helper, 2)
         expect(helper.locator('#campaign-status')).to_contain_text('Anteprima locale')
-        expect(helper.locator('#campaign-rituals')).to_be_hidden()
+        expect(helper.locator('#campaign-rituals')).to_be_visible()
         notice(lead).locator('details summary').click()
         notice(lead).get_by_label('Nessun riposo tra risoluzione e applicazione').check()
         button(notice(lead), 'Verifica sulla scheda').click()
@@ -198,12 +203,12 @@ def scenario(browser, base, screens):
         assert sheet(lead) == original and lead.evaluate('personalWrites') == 0
         form.get_by_label('Confermo di applicare manualmente questa quota').check()
         button(form, 'Registra manualmente').click()
-        assert lead.evaluate('S.load === 3 && S.pendingCast.over === 20')
+        lead.wait_for_function('() => S.load === 3 && S.pendingCast?.over === 20')
         personal_navigation = lead.get_by_role('navigation', name='Scheda personale', exact=True)
         button(personal_navigation, 'Carico Magico').click()
         lead.get_by_label('Risultato naturale del d20').fill('20')
         button(lead, 'Risolvi prova').click()
-        assert lead.evaluate('S.load === 6 && S.pendingCast === null')
+        lead.wait_for_function('() => S.load === 6 && S.pendingCast === null')
         after = sheet(lead)
         writes = lead.evaluate('personalWrites')
         lead.get_by_role('link', name='Campagna', exact=True).click()
@@ -212,7 +217,7 @@ def scenario(browser, base, screens):
         expect(notice(lead).get_by_text('Applicazione dichiarata.')).to_be_visible()
         assert sheet(lead) == after and lead.evaluate('personalWrites') == writes
         button(master, 'Rituali').click()
-        expect(card.get_by_text('Applicazione dichiarata', exact=False)).to_have_count(2)
+        expect(card.get_by_text('Applicazione dichiarata', exact=False)).to_have_count(1)
         screenshots(master, screens / 'master-dichiarazioni-desktop.png')
         print('PASS | Modulo manuale, tiro fisico e dichiarazione indipendente dalla scheda', flush=True)
 
