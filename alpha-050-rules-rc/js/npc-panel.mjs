@@ -1,3 +1,4 @@
+import { backupManifest, manifestPanel } from './backup-manifest.mjs';
 import {
     MAX_NPC_BYTES, NPC_FIELDS, deleteNpc, nonce, npcFromProposal, raceLabels,
     recordById, saveNpc, searchNpcs, sexLabels,
@@ -69,7 +70,7 @@ function field(key, value) {
     return wrapper;
 }
 
-export function mountNpcPanel(root, proposal) {
+export function mountNpcPanel(root, proposal, focusBackup=false) {
     const body = node('div', undefined, 'npc-body');
     const status = node('p', undefined, 'utility-status');
     status.setAttribute('role', 'status');
@@ -78,8 +79,8 @@ export function mountNpcPanel(root, proposal) {
 
     let initial = proposal ? npcFromProposal(proposal) : null;
     proposal = null;
-    let cloud, store, stop, state, editor, restore, confirmAction, download;
-    let query = '', message = '', backupOpen = false, phase = 'blocked', busy = false;
+    let cloud, store, stop, state, editor, restore, confirmAction, download, manifest;
+    let query = '', message = '', backupOpen = focusBackup, phase = 'blocked', busy = false;
     let epoch = 0, request = 0, online = navigator.onLine;
     let writing = false, interrupted = false;
     const pendingNotice = 'Un’operazione è rimasta senza conferma. Verifica il registro prima di ripeterla.';
@@ -98,11 +99,12 @@ export function mountNpcPanel(root, proposal) {
         ++epoch;
         ++request;
         stop?.();
-        stop = store = cloud = state = editor = restore = confirmAction = undefined;
+        stop = store = cloud = state = editor = restore = confirmAction = manifest = undefined;
         if (download) URL.revokeObjectURL(download);
         download = undefined;
         query = message = '';
-        backupOpen = busy = writing = false;
+        backupOpen = focusBackup;
+        busy = writing = false;
         phase = 'blocked';
     }
 
@@ -212,6 +214,13 @@ export function mountNpcPanel(root, proposal) {
         try {
             const snapshot = await store.write(expected, kind, change);
             if (!current(ticket)) return;
+            if (kind === 'restore') {
+                const observed = await store.read();
+                if (!current(ticket)) return;
+                if (observed.revision !== snapshot.revision || observed.mutation.id !== snapshot.mutation.id)
+                    throw Error('Ripristino PNG da verificare. Il registro riletto è cambiato.');
+                manifest = restore?.manifest;
+            }
             accept(snapshot);
             editor = restore = undefined;
             message = { save: 'PNG salvato.', delete: 'PNG eliminato.', restore: 'Registro PNG ripristinato.' }[kind];
@@ -278,6 +287,7 @@ export function mountNpcPanel(root, proposal) {
                     download = undefined;
                 }
             }, 200);
+            manifest = backupManifest('npc', JSON.parse(text));
             message = 'Backup PNG esportato.';
         } catch {
             if (current(ticket)) message = 'Esportazione del Registro PNG non riuscita.';
@@ -302,7 +312,7 @@ export function mountNpcPanel(root, proposal) {
             if (!current(ticket)) return;
             const contents = await parseNpcBackup(text, location.origin);
             if (current(ticket)) {
-                restore = { ...contents, revision };
+                restore = { ...contents, revision, manifest: backupManifest('npc', JSON.parse(text)) };
                 message = 'Backup verificato.';
             }
         } catch (error) {
@@ -341,8 +351,9 @@ export function mountNpcPanel(root, proposal) {
             summary.append(node('p', 'Il ripristino sostituirà l’intero Registro PNG corrente.'),
                 group(action('Conferma ripristino', () => void write('restore', revision, () => entries), busy),
                     action('Annulla ripristino', () => { restore = undefined; message = ''; render(); }, busy)));
+            summary.append(manifestPanel(restore.manifest));
             tools.append(summary);
-        }
+        } else if (manifest) tools.append(manifestPanel(manifest));
         return tools;
     }
 

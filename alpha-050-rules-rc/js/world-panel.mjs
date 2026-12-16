@@ -1,3 +1,5 @@
+import { canonical } from '../../alpha-020-b06d2-rc/js/backup.js';
+import { backupManifest, manifestPanel } from './backup-manifest.mjs';
 import { PRESSURE_PATH, PRICES_PATH, PLACE_PATH, PRIVATE_PATH, currentLabel, normalizeMarket, normalizePressure,
     operationalCircles, pressureCommand } from './world-domain.mjs';
 import { loadWorldBackup, makeWorldBackup, worldStore, WorldRevisionConflict } from './world-store.mjs';
@@ -21,6 +23,7 @@ export function createWorld({realm,canWrite,isSession}) {
     let catalog=[],sharedPlace=null,sharedReady=false,pressureReady=false,marketReady=false;
     let retry;
     let priceState={};
+    const manifests=new Map();
 
     function message(text){
         feedback=text;
@@ -107,7 +110,7 @@ export function createWorld({realm,canWrite,isSession}) {
         p.role='status';
         return p;
     }
-    async function write(type,mutate,expected=type==='pressure'?rev:marketRev,shared){
+    async function write(type,mutate,expected=type==='pressure'?rev:marketRev,shared,verify=false){
         const store=type==='pressure'?pressureStore:marketStore;
         if(!active||!store||!canWrite()||busy)return;
         busy=true;
@@ -115,9 +118,15 @@ export function createWorld({realm,canWrite,isSession}) {
         try{
             const next=await store.write(expected,mutate,shared);
             if(!current())return;
+            if(verify){
+                const observed=await store.read();
+                if(!current())return;
+                if(observed.revision!==next.revision||canonical(observed.data)!==canonical(next.data))
+                    throw Error('Ripristino da verificare. Il registro riletto è diverso dal risultato confermato.');
+            }
             if(type==='pressure'&&next.revision>=rev){pressure=next.data;rev=next.revision;}
             if(type==='market'&&next.revision>=marketRev){market=next.data;marketRev=next.revision;}
-            message('Salvataggio confermato.');
+            message(verify?'Ripristino verificato · revisione '+next.revision+'.':'Salvataggio confermato.');
             return true;
         }catch(error){
             if(current()){
@@ -143,31 +152,51 @@ export function createWorld({realm,canWrite,isSession}) {
         return submitPressure({operation,revision:rev,signature,shared});
     }
     function backup(type){
-        const snapshot=()=>type==='pressure'?pressure:market;
-        const normalizer=type==='pressure'?normalizePressure:normalizeMarket;
+        const isPressure=type==='pressure';
+        const title=isPressure?'Pressione Locale e Cerchi':'Prezzi di campagna';
+        const normalizer=isPressure?normalizePressure:normalizeMarket;
         const box=node('details');
-        box.append(node('summary',type==='pressure'?'Pressione Locale e Cerchi':'Prezzi di campagna'));
+        box.open=true;
+        box.append(node('summary',title),
+            node('p',isPressure?'Località, Cerchi, Carico confinato e storico del registro privato.':
+                'Prezzi e servizi del registro privato.','muted'));
+        const getStore=()=>isPressure?pressureStore:marketStore;
         box.append(control('Esporta backup',async()=>{
-            const store=type==='pressure'?pressureStore:marketStore;
+            const store=getStore();
             try {
-                const data=await makeWorldBackup(snapshot(),type,realm);
-                if(active&&store===(type==='pressure'?pressureStore:marketStore))download(data,'nightmares-050-'+type+'.json');
+                const state=await store.read();
+                const data=await makeWorldBackup(state.data,type,realm);
+                if(!active||store!==getStore()||!box.isConnected)return;
+                manifests.set(type,backupManifest(type,data));
+                download(data,'nightmares-050-'+type+'.json');
+                message('Download del registro richiesto.');
+                render();
+            } catch {
+                if(active&&store===getStore())message('Esportazione non riuscita.');
             }
-            catch{message('Esportazione non riuscita.');}
-        },!active));
+        },!canWrite()));
         const file=input('file','',{accept:'.json'});
         box.append(actionForm([field('Backup JSON',file)],'Ripristina backup',async()=>{
-            const store=type==='pressure'?pressureStore:marketStore;
+            const store=getStore();
+            const expected=isPressure?rev:marketRev;
             try{
-                const data=await loadWorldBackup(file.files[0],type,realm,normalizer);
-                if(!active||store!==(type==='pressure'?pressureStore:marketStore))return;
-                if(isSession())throw Error('Concludi la lobby o sessione prima del ripristino.');
-                if(confirm('Ripristinare il registro selezionato? Esporta prima lo stato attuale.')){
-                    await write(type,()=>data);
+                if(!canWrite()||isSession())throw Error('Concludi la lobby o sessione prima del ripristino.');
+                const selected=file.files[0];
+                const data=await loadWorldBackup(selected,type,realm,normalizer);
+                const manifest=backupManifest(type,JSON.parse(await selected.text()));
+                if(!active||store!==getStore()||!box.isConnected)return;
+                if(!canWrite()||isSession())throw Error('Concludi la lobby o sessione prima del ripristino.');
+                manifests.set(type,manifest);
+                if(!confirm('Sostituire solo il registro '+title+' con il backup verificato? Esporta prima lo stato attuale.')){
+                    message('Ripristino annullato.');
                     render();
+                    return;
                 }
-            }catch(error){if(active&&store===(type==='pressure'?pressureStore:marketStore))message(error.message);}
+                await write(type,()=>data,expected,undefined,true);
+                render();
+            }catch(error){if(active&&store===getStore())message(error.message);}
         },!canWrite()||isSession()),status());
+        if(manifests.has(type))box.append(manifestPanel(manifests.get(type)));
         return box;
     }
     function pressurePage(target){
@@ -293,6 +322,7 @@ export function createWorld({realm,canWrite,isSession}) {
         for(const stop of cleanups)stop();
         cleanups=[];
         pressureStore=marketStore=undefined;
+        manifests.clear();
         busy=false;retry=undefined;feedback='';
         active=Boolean(cloud);
         pressure=normalizePressure();market=normalizeMarket();rev=marketRev=0;selected='';priceState={};

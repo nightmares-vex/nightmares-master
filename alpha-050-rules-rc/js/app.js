@@ -12,6 +12,7 @@ import {createCombatPanel} from './combat-panel.mjs';
 import {previewCombat} from './combat-store.mjs';
 import {createWorld} from './world-panel.mjs';
 import {createDmScreen} from './dm-screen.mjs';
+import {backupManifest,manifestPanel} from './backup-manifest.mjs';
 // Registro dei moduli: le release indicano disponibilità futura, non funzionalità attive.
 const modules = [
  {id:'home',name:'Home',icon:'home',version:'0.1.0',description:'Dashboard operativa della campagna.'},
@@ -139,7 +140,7 @@ $('master-navigation').addEventListener('keydown',event=>{
 });
 updateMenu(false);
 function mount(parent,id){const el=make('div');el.id=id;parent.append(el);}
-function render(id,proposal){if(!authorized)return;const m=byId(id)||byId('home');const page=$('page');if(m.id==='travel'&&page.querySelector('#travel-panel'))return;if(m.id===active&&page.querySelector('#utility-page'))return;releaseUtility();active=m.id;page.replaceChildren();page.inert=false;if(!loaded){page.append(make('p','Caricamento archivio…','muted'));if(flash)page.append(make('p',flash,'work-notice'));updateNav();return;}if(m.id==='home'){page.append($('home-template').content.cloneNode(true));updateHome();}else if(m.id==='session'){sessionPage(page);mount(page,'world-session');}else if(m.id==='players'){playerPage(page);}else if(m.id==='accounts'){accountsPage(page);}else if(m.id==='messages'){messagePage(page);}else if(m.id==='rituals'){mountRituals(page);}else if(['combat','bestiary'].includes(m.id)){const panel=make('div');panel.id='combat-module';panel.dataset.view=m.id;page.append(panel);combatPanel.repaint();}else if(m.id==='calendar'){pageHead(page,'Calendario della Ferita','Data della campagna e ricorrenze dei personaggi.');const calendar=make('div');calendar.id='master-calendar';page.append(calendar);}else if(['pressure','places'].includes(m.id)){mount(page,'world-pressure');}else if(m.id==='prices'){mount(page,'world-market');}else if(m.id==='travel'){openTravel(page);}else if(m.id==='utility'||utilityTools.includes(m.id)){openUtility(page,m,proposal);}else if(m.id==='archive'){archivePage(page);const calendar=make('div');calendar.id='master-calendar-archive';page.append(calendar);mount(page,'world-backup');}else{const back=document.createElement('button');back.className='back';back.dataset.open='home';back.textContent='← Home';const section=document.createElement('section');section.className='panel placeholder';const tag=document.createElement('span');tag.className='planned';tag.textContent='In roadmap · '+m.version;const h=document.createElement('h2');h.textContent=m.name;const p=document.createElement('p');p.textContent=m.description;const note=document.createElement('p');note.className='muted';note.textContent='Modulo predisposto. Le funzioni operative saranno implementate nella release indicata; nessun dato è stato creato.';section.append(tag,h,p,note);page.append(back,section);}if(m.id==='session'||m.id==='players'||m.id==='accounts'||m.id==='messages'){page.inert=(m.id!=='messages'&&pending)||!ready;if((m.id!=='messages'&&pending)||!ready){const note=make('p',pending?'Salvataggio in attesa di conferma…':'Connessione non pronta: modifiche bloccate.','work-notice');page.prepend(note);}}calendarPanel.repaint();world.render();updateNav();window.scrollTo(0,0);}
+function render(id,proposal,focusBackup){if(!authorized)return;const m=byId(id)||byId('home');const page=$('page');if(m.id==='travel'&&page.querySelector('#travel-panel'))return;if(m.id===active&&page.querySelector('#utility-page'))return;releaseUtility();active=m.id;page.replaceChildren();page.inert=false;if(!loaded){page.append(make('p','Caricamento archivio…','muted'));if(flash)page.append(make('p',flash,'work-notice'));updateNav();return;}if(m.id==='home'){page.append($('home-template').content.cloneNode(true));updateHome();}else if(m.id==='session'){sessionPage(page);mount(page,'world-session');}else if(m.id==='players'){playerPage(page);}else if(m.id==='accounts'){accountsPage(page);}else if(m.id==='messages'){messagePage(page);}else if(m.id==='rituals'){mountRituals(page);}else if(['combat','bestiary'].includes(m.id)){const panel=make('div');panel.id='combat-module';panel.dataset.view=m.id;page.append(panel);combatPanel.repaint();}else if(m.id==='calendar'){pageHead(page,'Calendario della Ferita','Data della campagna e ricorrenze dei personaggi.');const calendar=make('div');calendar.id='master-calendar';page.append(calendar);}else if(['pressure','places'].includes(m.id)){mount(page,'world-pressure');}else if(m.id==='prices'){mount(page,'world-market');}else if(m.id==='travel'){openTravel(page);}else if(m.id==='utility'||utilityTools.includes(m.id)){openUtility(page,m,proposal,focusBackup);}else if(m.id==='archive'){archivePage(page);const calendar=make('div');calendar.id='master-calendar-archive';page.append(calendar);mount(page,'world-backup');}else{const back=document.createElement('button');back.className='back';back.dataset.open='home';back.textContent='← Home';const section=document.createElement('section');section.className='panel placeholder';const tag=document.createElement('span');tag.className='planned';tag.textContent='In roadmap · '+m.version;const h=document.createElement('h2');h.textContent=m.name;const p=document.createElement('p');p.textContent=m.description;const note=document.createElement('p');note.className='muted';note.textContent='Modulo predisposto. Le funzioni operative saranno implementate nella release indicata; nessun dato è stato creato.';section.append(tag,h,p,note);page.append(back,section);}if(m.id==='session'||m.id==='players'||m.id==='accounts'||m.id==='messages'){page.inert=(m.id!=='messages'&&pending)||!ready;if((m.id!=='messages'&&pending)||!ready){const note=make('p',pending?'Salvataggio in attesa di conferma…':'Connessione non pronta: modifiche bloccate.','work-notice');page.prepend(note);}}calendarPanel.repaint();world.render();updateNav();window.scrollTo(0,0);}
 function openTravel(page){
  const panel=make('section');
  panel.id='travel-panel';
@@ -150,7 +151,7 @@ function openTravel(page){
   if(panel.isConnected)panel.append(make('p','Viaggi e percorsi non disponibile. Riapri il modulo dopo aver verificato il caricamento della plancia.','work-notice'));
  });
 }
-function openUtility(page,module,proposal){
+function openUtility(page,module,proposal,focusBackup){
  const section=make('section');
  section.id='utility-page';
  if(module.id==='utility'){
@@ -177,7 +178,7 @@ function openUtility(page,module,proposal){
  const mountTool=module.id==='npc'?import('./npc-panel.mjs').then(({mountNpcPanel})=>{
   if(!section.isConnected)return;
   const access=npcAccess();
-  npcPanel=mountNpcPanel(section,access?proposal:undefined);
+  npcPanel=mountNpcPanel(section,access?proposal:undefined,focusBackup);
   npcPanel.connect(access,navigator.onLine);
  }):import('./utility-panel.mjs').then(({mountUtilityTool})=>{
   if(!section.isConnected)return;
@@ -193,19 +194,19 @@ function openUtility(page,module,proposal){
   }
  });
 }
-function openModule(id,proposal,discard=false){
+function openModule(id,proposal,discard=false,focusBackup=false){
  if(id==='dm'||!authorized||!byId(id))return;
  if(active==='npc'&&id!==active&&!discard&&npcPanel&&!npcPanel.promptLeave(()=>openModule(id,proposal,true)))return;
  clearSearch();
  dmScreen.close();
- render(id,proposal);
+ render(id,proposal,focusBackup);
  updateMenu(false);
  $('page').focus({preventScroll:true});
  ritualPanel?.sync();
 }
 function clearSearch(){$('search').value='';$('search-results').replaceChildren();$('search-results').hidden=true;}
 function search(){const query=$('search').value.trim().toLocaleLowerCase('it');const results=$('search-results');results.replaceChildren();results.hidden=!query;if(!query)return;const found=modules.filter(m=>(m.name+' '+m.description).toLocaleLowerCase('it').includes(query));for(const m of found){const b=document.createElement('button');b.type='button';b.dataset.open=m.id;const name=document.createElement('span');name.textContent=m.name;const v=document.createElement('span');v.className='muted';v.textContent=m.version;b.append(name,v);results.append(b);}if(!found.length){const p=document.createElement('p');p.className='muted';p.textContent='Nessun modulo corrispondente.';results.append(p);}}
-function session(ok){releaseUtility();epoch++;mailboxView.filter='all';mailboxView.expanded.clear();mailDraft={to:'',text:''};archiveDraft=null;archiveStatus='';flash='';loaded=false;ready=false;pending=false;review=null;campaign={...initialState(),revision:0};authorized=ok;$('workspace').hidden=!ok;updateMenu(false);$('login').hidden=ok;$('logout').hidden=!ok||preview;if(!ok){dmScreen.reset();$('page').replaceChildren();clearSearch();$('email').value='';$('password').value='';return;}initNav();render('home');}
+function session(ok){releaseUtility();epoch++;mailboxView.filter='all';mailboxView.expanded.clear();mailDraft={to:'',text:''};archiveDraft=archiveManifest=null;archiveStatus='';flash='';loaded=false;ready=false;pending=false;review=null;campaign={...initialState(),revision:0};authorized=ok;$('workspace').hidden=!ok;updateMenu(false);$('login').hidden=ok;$('logout').hidden=!ok||preview;if(!ok){dmScreen.reset();$('page').replaceChildren();clearSearch();$('email').value='';$('password').value='';return;}initNav();render('home');}
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-open]');
  if(b?.dataset.open==='dm'){
@@ -217,7 +218,7 @@ $('search').addEventListener('input',search);$('search').addEventListener('focus
 document.addEventListener('keydown',e=>{if(authorized&&e.key==='/'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)&&!$('dm-dialog').open){e.preventDefault();$('search').focus();}});
 
 // Offline prototype adapter. All state is volatile; no network or storage.
-let archiveDraft=null,archiveStatus='',mailDraft={to:'',text:''};
+let archiveDraft=null,archiveManifest=null,archiveStatus='',mailDraft={to:'',text:''};
 let campaign={...initialState(),revision:0}, review=null, flash='', ready=false, pending=false, loaded=false, epoch=0;
 const now=()=>service?.now()??Date.now();
 function connection(ok){ready=ok;if(!ok&&!preview)dmScreen.close();status(ok?(preview?'Archivio locale · TEST':'Archivio reale · sessioni e comunicazioni'):(preview?'Non disponibile':'Non pronto'),ok?(preview?'preview':'online'):'offline');if(authorized)render(active);combatPanel.sync();synchronizeUtility();ritualPanel?.sync();}
@@ -329,30 +330,38 @@ function messagePage(page){pageHead(page,'Comunicazioni riservate','Messaggi ind
 
 
 
-const archiveErrors={LEGACY_PROGRESS_MISSING:'Backup precedente alla sincronizzazione EXP: non può sostituire questo archivio.',LEGACY_MESSAGES_MISSING:'Backup precedente alle comunicazioni: impossibile sostituire un archivio con messaggi.',LEGACY_LIFECYCLE_MISSING:'Backup precedente al ciclo di vita: non può sostituire un archivio con PG archiviati.',LEGACY_BINDINGS_MISSING:'Backup 06B privo delle associazioni: non può sostituire un archivio con account associati.',INVALID_CAMPAIGN_UID:'Il backup contiene UID non ammessi nella campagna.',INVALID_JSON:'File JSON non valido.',BACKUP_TOO_LARGE:'File troppo grande (limite 4 MiB).',ENVIRONMENT_MISMATCH:'Backup appartenente a un altro ambiente.',DIGEST_MISMATCH:'Impronta SHA-256 non corrispondente.',INVALID_DIGEST:'Impronta non valida.',BACKUP_VERSION:'Formato, versione o ambito non supportati.',REVISION_CONFLICT:'Archivio modificato dopo la verifica. Riparti dal file originale.',RESTORE_SESSION_OPEN:'Chiudi o annulla la sessione corrente prima del ripristino.',RESTORE_SOURCE_SESSION_OPEN:'Backup con sessione aperta: ripristino cloud non ancora supportato.',NOT_READY:'Connessione o sessione non pronta.',REVISION_OVERFLOW:'Limite revisioni raggiunto.'};
+const archiveErrors={RESTORE_READBACK:'Esito del ripristino da verificare. Lo stato riletto è diverso dal risultato confermato.',LEGACY_PROGRESS_MISSING:'Backup precedente alla sincronizzazione EXP: non può sostituire questo archivio.',LEGACY_MESSAGES_MISSING:'Backup precedente alle comunicazioni: impossibile sostituire un archivio con messaggi.',LEGACY_LIFECYCLE_MISSING:'Backup precedente al ciclo di vita: non può sostituire un archivio con PG archiviati.',LEGACY_BINDINGS_MISSING:'Backup 06B privo delle associazioni: non può sostituire un archivio con account associati.',INVALID_CAMPAIGN_UID:'Il backup contiene UID non ammessi nella campagna.',INVALID_JSON:'File JSON non valido.',BACKUP_TOO_LARGE:'File troppo grande (limite 4 MiB).',ENVIRONMENT_MISMATCH:'Backup appartenente a un altro ambiente.',DIGEST_MISMATCH:'Impronta SHA-256 non corrispondente.',INVALID_DIGEST:'Impronta non valida.',BACKUP_VERSION:'Formato, versione o ambito non supportati.',REVISION_CONFLICT:'Archivio modificato dopo la verifica. Riparti dal file originale.',RESTORE_SESSION_OPEN:'Chiudi o annulla la sessione corrente prima del ripristino.',RESTORE_SOURCE_SESSION_OPEN:'Backup con sessione aperta: ripristino cloud non ancora supportato.',NOT_READY:'Connessione o sessione non pronta.',REVISION_OVERFLOW:'Limite revisioni raggiunto.'};
 function downloadArchive(backup,safety=false){
  const filename=`nightmares-master-${backup.environment}-${safety?'pre-restore-':''}r${backup.archive.revision}-${backup.exportedAt.replace(/[:.]/g,'-')}.json`;
  const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)+'\n'],{type:'application/json'}));const a=make('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);return filename;
 }
 async function archiveTask(fn){
- if(!authorized||!loaded||!ready||pending||!service)return;
+ if(!authorized||!loaded||!ready||!navigator.onLine||pending||!service)return;
  const g=epoch,adapter=service;pending=true;archiveStatus='Operazione in corso…';render(active);
- const live=()=>g===epoch&&authorized;
+ const live=()=>g===epoch&&authorized&&service===adapter;
  try{await fn(adapter,live);}
  catch(e){if(live()){archiveDraft=null;archiveStatus=archiveErrors[e.message]??'Operazione non confermata o dati non validi ('+String(e.message).slice(0,100)+'). Verifica lo stato prima di riprovare.';}}
  finally{if(live()){pending=false;render(active);}}
 }
 function describeArchive(raw){const a=archiveSummary(raw);return `Revisione ${a.revision} · ${a.players} PG (${a.activePlayers} attivi) · ${Object.keys(raw.bindings??{}).length} associazioni · ${deliveryCount(raw)} consegne · ${a.sessions} sessioni archiviate (${a.closed} concluse) · ${a.current?'Sessione '+(a.current==='lobby'?'in lobby':'attiva'):'Nessuna sessione aperta'}`;}
 function archivePage(page){
- pageHead(page,'Archivio','Backup indipendente da Firebase e ripristino integrale del registro Master.');
+ pageHead(page,'Archivio','Backup e ripristino per ambiti separati');
+ const calendarLink=make('a','Calendario della Ferita');calendarLink.href='#master-calendar-archive';
+ const worldLink=make('a','Pressione, Cerchi e prezzi');worldLink.href='#world-backup';
+ page.append(block('Scegli i dati da proteggere',
+  make('p','Archivio di campagna, calendario, registri privati e Schede Player hanno copie e ripristini distinti.'),
+  group(calendarLink,worldLink,action('Backup del Registro PNG',()=>openModule('npc',undefined,false,true))),
+  make('p','L’archivio di campagna copre il registro applicativo in RTDB. Un dump RTDB integrale è una procedura amministrativa distinta.'),
+  make('p','Gli account Firebase Auth si gestiscono separatamente. Le schede personali v2/v3 si esportano da Impostazioni del Player Companion.','muted')));
  const env=preview?'preview':'campaign', label=preview?'TEST LOCALE':'CAMPAGNA REALE';
- const blocked=pending||!ready||!loaded;
- page.append(block('Esportazione · '+label,make('p',describeArchive(campaign)),make('p','Contiene anagrafica, associazioni UID–PG, sessioni, presenze, livelli, EXP, messaggi, prese visione, inviti e progressione EXP. Non contiene credenziali, token, dati locali del Player Companion o caselle dimostrative. Conserva il file in una posizione privata.','muted'),action('Esporta backup JSON',()=>archiveTask(async(adapter,live)=>{const backup=await makeBackup(await adapter.snapshot(),env);if(live()){const file=downloadArchive(backup);archiveStatus='Download richiesto: '+file+'. Verifica che il file sia stato salvato.';}}),'primary',blocked)));
+ const blocked=pending||!ready||!loaded||!navigator.onLine;
+ page.append(block('Esportazione · '+label,make('p',describeArchive(campaign)),make('p','Contiene anagrafica, associazioni UID–PG, sessioni, presenze, livelli, EXP, messaggi, prese visione, inviti e progressione EXP. Non contiene credenziali, token, dati locali del Player Companion o caselle dimostrative. Conserva il file in una posizione privata.','muted'),action('Esporta backup JSON',()=>archiveTask(async(adapter,live)=>{const backup=await makeBackup(await adapter.snapshot(),env);if(live()){archiveManifest=backupManifest('campaign',backup);const file=downloadArchive(backup);archiveStatus='Download richiesto: '+file+'. Verifica che il file sia stato salvato.';}}),'primary',blocked)));
  const file=make('input');file.type='file';file.accept='.json,application/json';file.disabled=blocked;
+ file.setAttribute('aria-label','Backup archivio di campagna');
  file.addEventListener('change',()=>{const selected=file.files?.[0];if(!selected)return;archiveDraft=null;archiveTask(async(adapter,live)=>{if(selected.size>MAX_BACKUP_BYTES)throw Error('BACKUP_TOO_LARGE');const backup=await parseBackup(await selected.text(),env);const before=await adapter.snapshot();if(before.current)throw Error('RESTORE_SESSION_OPEN');if(backup.backupVersion<4&&before.progress)throw Error('LEGACY_PROGRESS_MISSING');if(backup.backupVersion<3&&deliveryCount(before))throw Error('LEGACY_MESSAGES_MISSING');if(backup.backupVersion===1&&Object.keys(before.bindings??{}).length)throw Error('LEGACY_BINDINGS_MISSING');if(backup.backupVersion===1&&Object.values(before.players).some(p=>Object.hasOwn(p,'archiveReason')))throw Error('LEGACY_LIFECYCLE_MISSING');if(!preview&&backup.archive.current)throw Error('RESTORE_SOURCE_SESSION_OPEN');if(live()){archiveDraft={backup,before,safetyFile:null,saved:false,phrase:''};archiveStatus='Backup verificato. Nessuna modifica eseguita.';}});});
  const restorePanel=block('Ripristino · '+label,make('p','Seleziona un backup dello stesso ambiente. Il ripristino sostituisce tutto il registro: non unisce gli storici.','muted'),file);
  if(!preview)restorePanel.append(make('p','In questa build sono ripristinabili solo archivi senza lobby o sessione attiva; il ripristino è bloccato durante lobby e sessione.','muted'));
- if(archiveDraft){const draft=archiveDraft;restorePanel.append(make('p','STATO CORRENTE: '+describeArchive(draft.before)),make('p','BACKUP: '+describeArchive(draft.backup.archive)),make('p','Esportato: '+draft.backup.exportedAt),make('p','SHA-256 verificata: '+draft.backup.sha256,'muted'));
+ if(archiveDraft){const draft=archiveDraft;restorePanel.append(make('p','STATO CORRENTE: '+describeArchive(draft.before)),make('p','BACKUP: '+describeArchive(draft.backup.archive)),manifestPanel(backupManifest('campaign',draft.backup)));
  if(canonical(draft.before.bindings??{})!==canonical(draft.backup.archive.bindings??{})){restorePanel.append(make('p','ATTENZIONE: il ripristino cambia le autorizzazioni dei giocatori. Verifica gli UID prima di confermare.','work-notice'));for(const [label,s] of [['Prima',draft.before],['Dopo',draft.backup.archive]])for(const [u,pg] of Object.entries(s.bindings??{}))restorePanel.append(make('p',label+': '+u+' → '+s.players[pg].name,'muted'));}
  const lifecycle=s=>Object.fromEntries(Object.entries(s.players).filter(([,p])=>!p.active).map(([id,p])=>[id,p.archiveReason??'legacy']));
  if(canonical(lifecycle(draft.before))!==canonical(lifecycle(draft.backup.archive))){restorePanel.append(make('p','ATTENZIONE: il ripristino cambia lo stato dei personaggi archiviati. Può riportare in vita un PG o rimuoverlo dallo storico.','work-notice'));for(const [label,s] of [['Prima',draft.before],['Dopo',draft.backup.archive]])for(const [id,p] of Object.entries(s.players).filter(([,p])=>!p.active))restorePanel.append(make('p',label+': '+p.name+' — '+(p.archiveReason==='deceased'?'Deceduto':p.archiveReason==='retired'?'Ritirato':'Archiviato'),'muted'));}
@@ -360,10 +369,17 @@ function archivePage(page){
  restorePanel.append(action('Scarica copia di sicurezza dello stato corrente',()=>archiveTask(async(adapter,live)=>{const before=await adapter.snapshot();if(canonical(before)!==canonical(draft.before))throw Error('REVISION_CONFLICT');const safety=await makeBackup(before,env);if(live()){draft.safetyFile=downloadArchive(safety,true);draft.saved=false;draft.phrase='';archiveStatus='Download richiesto: '+draft.safetyFile+'. Verifica il file prima di confermare.';}}),'',blocked));
  if(draft.safetyFile){const check=make('input');check.type='checkbox';check.checked=draft.saved;check.disabled=blocked;const lab=make('label',undefined,'attendance-row');lab.append(check,make('span','Ho verificato di aver salvato la copia di sicurezza.'));
  const [wrap,phrase]=field('Digita RIPRISTINA per confermare','text',draft.phrase,{autocomplete:'off',disabled:blocked});
- const go=action('Sostituisci archivio',()=>{if(!draft.saved||draft.phrase!=='RIPRISTINA'||archiveDraft!==draft)return;if(!confirm('Sostituire integralmente l’archivio (incluse associazioni, messaggi e prese visione) '+label+'?'))return;archiveTask(async(adapter,live)=>{const next=await adapter.restore(draft.before,draft.backup);if(live()){archiveDraft=null;receive(next);archiveStatus='Ripristino confermato · revisione '+next.revision+'. Verifica personaggi e storico.';}});},'primary',blocked||!draft.saved||draft.phrase!=='RIPRISTINA');
+ const go=action('Sostituisci archivio',()=>{if(!draft.saved||draft.phrase!=='RIPRISTINA'||archiveDraft!==draft)return;if(!confirm('Sostituire integralmente l’archivio (incluse associazioni, messaggi e prese visione) '+label+'?'))return;archiveTask(async(adapter,live)=>{const next=await adapter.restore(draft.before,draft.backup);
+ if(!live())return;
+ const observed=await adapter.snapshot();
+ if(!live())return;
+ if(canonical(observed)!==canonical(next))throw Error('RESTORE_READBACK');
+ archiveDraft=null;archiveManifest=backupManifest('campaign',draft.backup);
+ receive(observed);archiveStatus='Ripristino verificato · revisione '+observed.revision+' · Archivio di campagna.';});},'primary',blocked||!draft.saved||draft.phrase!=='RIPRISTINA');
  function enable(){go.disabled=blocked||!draft.saved||draft.phrase!=='RIPRISTINA';}check.onchange=()=>{draft.saved=check.checked;enable();};phrase.oninput=()=>{draft.phrase=phrase.value;enable();};restorePanel.append(lab,wrap,go);}
  restorePanel.append(action('Annulla ripristino',()=>{archiveDraft=null;archiveStatus='Ripristino annullato. Nessuna modifica eseguita.';render(active);},'',blocked));}
  if(archiveDraft&&canonical(archiveDraft.before.inboxes??{})!==canonical(archiveDraft.backup.archive.inboxes??{}))restorePanel.append(make('p','ATTENZIONE: il ripristino sostituisce anche le comunicazioni e le prese visione. Può rendere di nuovo visibili messaggi precedenti; controlla i destinatari e le associazioni.','muted'));
+ if(!archiveDraft&&archiveManifest)restorePanel.append(manifestPanel(archiveManifest));
  page.append(restorePanel);const notice=make('p',archiveStatus,'work-notice');notice.setAttribute('role','status');page.append(notice);
 }
 

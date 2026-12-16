@@ -34,7 +34,14 @@ function documentState(raw, normalize, path) {
 }
 
 export function worldStore(path, normalize, cloud) {
+    async function read() {
+        if (!cloud.ready()) throw Error('Connessione non pronta.');
+        const raw = await cloud.read(path);
+        if (!cloud.ready()) throw Error('Connessione non pronta.');
+        return documentState(raw,normalize,path);
+    }
     return {
+        read,
         watch(receive,error) {
             let generation=0;
             const stop=cloud.watch(`${path}/revision`,async()=>{

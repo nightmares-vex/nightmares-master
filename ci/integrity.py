@@ -307,8 +307,24 @@ def review_new_files(dossiers, identities):
     git("merge-base", "--is-ancestor", block1, block2)
     git("merge-base", "--is-ancestor", block2, "HEAD")
     verify_regular_modifications(block1, block2_paths, set(), mission="M012.3-R2-C1 Block 2", tip=block2)
+    r2d = "57a380df03c58f513decb09087a37c53067d6859"
+    git("merge-base", "--is-ancestor", block2, r2d)
+    git("merge-base", "--is-ancestor", r2d, "HEAD")
     verify_regular_modifications(block2, {"ci/integrity.py", "ci/m0123/test_operational.py"},
-                                 untracked, mission="M012.3-R2-D")
+                                 set(), mission="M012.3-R2-D", tip=r2d)
+    m0124_new = {"alpha-050-rules-rc/js/backup-manifest.mjs", "tools/Invoke-PoReleasePlan.ps1"}
+    m0124_modified = {
+        "ci/integrity.py", "ci/m0123/test_player_upgrade.py", "ci/rules/test_npc_ui.py",
+        "alpha-050-rules-rc/sw.js",
+        "alpha-050-rules-rc/js/app.js", "alpha-050-rules-rc/js/calendar-panel.js",
+        "alpha-050-rules-rc/js/npc-panel.mjs", "alpha-050-rules-rc/js/world-panel.mjs",
+        "alpha-050-rules-rc/js/world-store.mjs",
+    }
+    verify_technical_delta(r2d, m0124_new | m0124_modified, untracked, mission="M012.4")
+    for status, permitted in (("A", m0124_new), ("M", m0124_modified)):
+        actual = set(git("diff", "--name-only", "--no-renames", f"--diff-filter={status}", "-z", r2d)
+                     .decode().split("\0")[:-1])
+        require(actual <= permitted, f"Unexpected M012.4 file operation: {status}")
     qualified_later_paths = {
         "alpha-020-b06d2-rc/js/cloud-store.js",
         "alpha-050-rules-rc/js/candidate-cloud.js",
@@ -320,7 +336,7 @@ def review_new_files(dossiers, identities):
     }
     design_delta = set(git("diff", "--name-only", design_baseline).decode().splitlines()) | untracked
     require(design_delta <= (master_scope | historical_integrity | player_ux | operational_paths
-                             | qualified_later_paths | block2_paths | attested_paths),
+                             | qualified_later_paths | block2_paths | m0124_modified | m0124_new | attested_paths),
             "File outside the qualified application, M012.3-R1 or attested evidence scope modified")
     private_assets = {"rules-data.mjs", "defects-data.mjs", "prices-data.mjs", "FONTI-REGOLE.md"}
     for path in (ROOT / 'alpha-050-rules-rc').rglob('*'):

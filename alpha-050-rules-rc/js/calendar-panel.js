@@ -1,3 +1,4 @@
+import { backupManifest, manifestPanel } from './backup-manifest.mjs';
 import { PERIODS, MAX_YEAR, START_DATE, advance, ageOn, crossedBirthdays,
     formatDate, nextBirthday, parts, toDate } from '../../player-050-rules-rc/calendar.mjs';
 import { backupLimit, makeCalendarBackup, readCalendarBackup } from './calendar-store.js';
@@ -62,10 +63,11 @@ const messages = {
     CALENDAR_DATE: 'Data o avanzamento fuori dall’intervallo consentito.',
     CALENDAR_NOT_READY: 'Calendario non disponibile in scrittura.',
     CALENDAR_BACKUP: 'Backup del calendario non valido o appartenente a un altro ambiente.',
+    CALENDAR_RESTORE_READBACK: 'Risultato del ripristino da verificare. Rileggi il calendario.',
 };
 
 export function createCalendarPanel({ canWrite, players, realm }) {
-    let store, state, stop, busy, notice, epoch = 0;
+    let store, state, stop, busy, notice, manifest, epoch = 0;
 
     function repaint() {
         const date = document.getElementById('master-calendar-date');
@@ -85,7 +87,7 @@ export function createCalendarPanel({ canWrite, players, realm }) {
         stop?.();
         stop = undefined;
         store = next;
-        state = undefined;
+        state = manifest = undefined;
         notice = '';
         busy = false;
         const current = epoch;
@@ -269,6 +271,7 @@ export function createCalendarPanel({ canWrite, players, realm }) {
             button('Esporta backup calendario', () => task(async (_adapter, expected, live) => {
                 const backup = await makeCalendarBackup(expected, realm);
                 if (!live()) return;
+                manifest = backupManifest('calendar', backup);
                 const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
                 const link = element('a');
                 link.href = url;
@@ -278,20 +281,33 @@ export function createCalendarPanel({ canWrite, players, realm }) {
                 link.remove();
                 setTimeout(() => URL.revokeObjectURL(url), 30000);
             }, 'Download del calendario richiesto.'), disabled, 'primary'),
-            labelled('Ripristina da backup calendario', file), status()));
+            labelled('Ripristina da backup calendario', file), ...(manifest ? [manifestPanel(manifest)] : []), status()));
         file.onchange = () => {
             const selected = file.files[0];
             if (!selected) return;
             void task(async (adapter, expected, live) => {
                 if (selected.size > backupLimit) throw Error('CALENDAR_BACKUP');
-                const restored = await readCalendarBackup(await selected.text(), realm);
-                if (!live()) return;
+                const text = await selected.text();
+                const restored = await readCalendarBackup(text, realm);
+                if (!live() || !target.isConnected) return false;
                 if (Object.keys(restored.births).some(id => !Object.hasOwn(players(), id))) throw Error('CALENDAR_BACKUP');
-                if (!confirm('Sostituire il calendario con questo backup? Verifica di aver esportato una copia dello stato corrente.')) return false;
+                manifest = backupManifest('calendar', JSON.parse(text));
+                if (!confirm('Sostituire solo il calendario con questo backup verificato? Verifica di aver esportato una copia dello stato corrente.')) {
+                    notice = 'Ripristino del calendario annullato.';
+                    return false;
+                }
+                if (!live() || !canWrite()) throw Error('CALENDAR_NOT_READY');
                 const updated = await adapter.write(expected,
                     () => ({ ...restored, clock: restored.clock && { date: restored.clock.date } }));
-                if (live() && (state?.revision ?? -1) <= updated.revision) state = updated;
-            }, 'Ripristino del calendario terminato.');
+                if (!live()) return false;
+                if (updated.clock?.date !== restored.clock?.date ||
+                    Object.keys(updated.births).length !== Object.keys(restored.births).length ||
+                    Object.entries(restored.births).some(([id, date]) => updated.births[id] !== date))
+                    throw Error('CALENDAR_RESTORE_READBACK');
+                if ((state?.revision ?? -1) <= updated.revision) state = updated;
+                notice = 'Ripristino calendario verificato · revisione ' + updated.revision + '.';
+                return false;
+            });
         };
     }
 
