@@ -51,6 +51,9 @@ def workflow():
             seen.add(repo)
             if repo == "actions/checkout":
                 require(step["with"]["persist-credentials"] == "false", "Checkout credentials must not persist")
+                if name in {"integrity", "javascript", "playwright"}:
+                    require(step["with"].get("fetch-depth") == "0",
+                            f"Full Git history is required for baseline and rollback checks in {name}")
             if repo == "actions/upload-artifact":
                 require(1 <= int(step["with"]["retention-days"]) <= 7, "Artifact retention exceeds policy")
     require(seen == set(pins), "Action manifest differs from workflow")
