@@ -54,7 +54,33 @@ def workflow():
             if repo == "actions/upload-artifact":
                 require(1 <= int(step["with"]["retention-days"]) <= 7, "Artifact retention exceeds policy")
     require(seen == set(pins), "Action manifest differs from workflow")
+    phase_a_workflow(jobs['integrity']['steps'])
     return sorted(mandatory)
+
+
+def phase_a_workflow(steps):
+    guard = "${{ github.event_name == 'push' && github.ref == 'refs/heads/develop/final-qualification-a' && github.repository == 'nightmares-vex/nightmares-master' && github.event.repository.private == false }}"
+    phase_a = [step for step in steps if "Phase A" in step.get("name", "")]
+    require(len(phase_a) == 3 and all(step.get("if") == guard for step in phase_a),
+            "Phase A workflow must stay on the designated fork and development ref")
+    supplemental, staging, upload = phase_a
+    require(supplemental.get("run", "").splitlines() == [
+        "set -o pipefail",
+        'python -B ci/test_evidence_integrity.py 2>&1 | tee "$RUNNER_TEMP/nightmares-integrity/phase-a-supplemental.log"',
+    ], "Phase A historical supplementals differ")
+    require(staging.get("run", "").splitlines() == [
+        "set -o pipefail",
+        'python -B ci/test_phase_a_package.py --with-staging --out "$RUNNER_TEMP/nightmares-phase-a" 2>&1 | tee "$RUNNER_TEMP/nightmares-integrity/phase-a-packages.log"',
+    ], "Phase A staging qualification command differs")
+    artifact = upload["with"]
+    prefix = "${{ runner.temp }}/nightmares-phase-a/"
+    require(artifact["name"] == "phase-a-staging-candidate" and artifact["retention-days"] == "1"
+            and artifact["if-no-files-found"] == "error"
+            and set(artifact["path"].splitlines()) == {prefix + file for file in (
+                "staging-first/NIGHTMARES-0.9.0-RC-STAGING.zip", "staging-first/artifact.tar",
+                "staging-first/PAYLOAD-MANIFEST.json", "staging-first/PAYLOAD-SHA256SUMS.txt",
+                "staging-first/firebase-hosting-config.json", "phase-a-result.json")},
+            "Phase A upload scope differs")
 
 
 def packaging_workflow():
@@ -382,11 +408,24 @@ def review_new_files(dossiers, identities):
         *(f"{role}/{name}" for role in ("alpha-050-rules-rc", "player-050-rules-rc")
           for name in ("index.html", "manifest.webmanifest", "sw.js")),
     }
-    verify_technical_delta(m0124, m0125_new | m0125_modified, untracked, mission="M012.5")
+    m0125 = "05df56373edddfafcfab6180059f71ff9fff182f"
+    require(git("rev-parse", f"{m0125}^{{tree}}").decode().strip()
+            == "bc739c4497f748d40706fa4d55ee93c60313a53b", "M012.5 accepted tree differs")
+    git("merge-base", "--is-ancestor", m0124, m0125)
+    git("merge-base", "--is-ancestor", m0125, "HEAD")
+    verify_technical_delta(m0124, m0125_new | m0125_modified, set(), mission="M012.5", tip=m0125)
     for status, permitted in (("A", m0125_new), ("M", m0125_modified)):
-        actual = set(git("diff", "--name-only", "--no-renames", f"--diff-filter={status}", "-z", m0124)
+        actual = set(git("diff", "--name-only", "--no-renames", f"--diff-filter={status}", "-z", m0124, m0125)
                      .decode().split("\0")[:-1])
         require(actual <= permitted, f"Unexpected M012.5 file operation: {status}")
+    phase_a_new = {"ci/phase_a_profile.py", "ci/test_phase_a_package.py"}
+    phase_a_modified = {"ci/package_rc.py", "ci/pages-payload.json", "ci/integrity.py",
+                        ".github/workflows/nightmares-ci.yml"}
+    verify_technical_delta(m0125, phase_a_new | phase_a_modified, untracked, mission="Final Qualification Phase A")
+    for status, permitted in (("A", phase_a_new), ("M", phase_a_modified)):
+        actual = set(git("diff", "--name-only", "--no-renames", f"--diff-filter={status}", "-z", m0125)
+                     .decode().split("\0")[:-1])
+        require(actual <= permitted, f"Unexpected Phase A file operation: {status}")
     qualified_later_paths = {
         "alpha-020-b06d2-rc/js/cloud-store.js",
         "alpha-050-rules-rc/js/candidate-cloud.js",
@@ -399,7 +438,7 @@ def review_new_files(dossiers, identities):
     design_delta = set(git("diff", "--name-only", design_baseline).decode().splitlines()) | untracked
     require(design_delta <= (master_scope | historical_integrity | player_ux | operational_paths
                              | qualified_later_paths | block2_paths | m0124_modified | m0124_new
-                             | m0125_modified | m0125_new | attested_paths),
+                             | m0125_modified | m0125_new | phase_a_new | phase_a_modified | attested_paths),
             "File outside the qualified application, M012.3-R1 or attested evidence scope modified")
     private_assets = {"rules-data.mjs", "defects-data.mjs", "prices-data.mjs", "FONTI-REGOLE.md"}
     for path in (ROOT / 'alpha-050-rules-rc').rglob('*'):

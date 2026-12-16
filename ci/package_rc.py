@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "rules"))
 from package_travel_release import HtmlAssets, IMPORTS, check, git, identity
 from project_deployment import script_hash
 from evidence_integrity import scan_text
+import phase_a_profile
 
 
 POLICY = "ci/pages-payload.json"
@@ -177,7 +178,7 @@ def project_worker(role, files, closure, label):
     return text.encode()
 
 
-def inventory(commit, tree, rollback):
+def inventory(commit, tree, rollback, profile):
     check(PIN.fullmatch(commit) and PIN.fullmatch(tree) and identity(commit) == {"commit": commit, "tree": tree},
           "Explicit Git commit or tree differs")
     actor = identity("HEAD")
@@ -188,7 +189,16 @@ def inventory(commit, tree, rollback):
     check(identity(base["commit"]) == base, "Accepted baseline pin differs")
     git("merge-base", "--is-ancestor", base["commit"], actor["commit"])
     check({"commit": commit, "tree": tree} == (base if rollback else actor), "Checkout source pin differs")
-    check(policy["schema"] == 1 and policy["profile"] == "firebase-emulator-loopback", "Only the local profile is authorized")
+    check(policy["schema"] == 1 and policy["profile"] == "firebase-emulator-loopback", "Local emulator policy differs")
+    live = profile == phase_a_profile.STAGING
+    staging = live or profile == phase_a_profile.PROFILE
+    check(staging or profile == policy["profile"], "Unsupported profile")
+    check(not (staging and rollback), "Only the local emulator profile has a rollback build")
+    if live:
+        check(policy["hosting_staging"] == phase_a_profile.STAGE_POLICY, "Staging profile policy differs")
+    elif staging:
+        check(policy["staging_fixture"] == phase_a_profile.EXPECTED_POLICY, "Phase A fixture policy differs")
+    projected_paths = (phase_a_profile.STAGE_FILES if live else phase_a_profile.FILES) if staging else PROJECTION_PATHS
     paths = policy["files"]
     check(paths == sorted(set(paths)) and len({path.casefold() for path in paths}) == len(paths), "Unsorted or ambiguous allowlist")
     check(set(policy["profile_files"]) == PROJECTION_PATHS, "Local profile projections differ")
@@ -199,7 +209,7 @@ def inventory(commit, tree, rollback):
     for entry in tree_rows:
         meta, name = entry.split("\t", 1)
         tree_files[name] = meta.split()
-    check(PROJECTION_PATHS | LICENSES | set(entries) | {".nojekyll"} <= set(paths), "Required runtime files missing")
+    check(projected_paths | LICENSES | set(entries) | {".nojekyll"} <= set(paths), "Required runtime files missing")
     check(all(path == ".nojekyll" or (re.fullmatch(r"[a-zA-Z0-9._/-]+", path)
               and all(part not in {"", ".", ".."} for part in path.split("/"))
               and path.startswith(tuple(prefix + "/" for prefix in (MASTER, PLAYER, LEGACY))))
@@ -211,15 +221,21 @@ def inventory(commit, tree, rollback):
     check(fixture["demo_project"] == "demo-nightmares-b06d2" and all(
         re.fullmatch(r"NightmaresCISynthetic[A-Za-z0-9]+", value) and len(value) == 28 for value in ids.values()),
         "Approved synthetic identity profile differs")
+    if live:
+        ids = {**ids, "master": phase_a_profile.read_attested_master()}
     files = {}
     for path in paths:
         raw = b"" if path == CONFIG else git("cat-file", "blob", track[path][2])
-        files[path] = project(path, raw, ids) if path in PROJECTION_PATHS and not path.endswith("/sw.js") else raw
+        if path not in projected_paths or path.endswith("/sw.js"):
+            files[path] = raw
+        else:
+            files[path] = phase_a_profile.project(path, raw, ids, live) if staging else project(path, raw, ids)
     edges = {path: references(path, files[path]) for path in paths}
     for path, used in edges.items():
         check(used <= files.keys(), f"Runtime references outside the allowlist: {path} -> {sorted(used - files.keys())}")
     role_closure = {}
-    label = "080" if rollback else "090"
+    label = {phase_a_profile.STAGING: "090-phase-a-staging", phase_a_profile.PROFILE: "090-phase-a-staging-fixture"}.get(
+        profile, "080" if rollback else "090")
     for role, entry in zip((MASTER, PLAYER), entries):
         sw = f"{role}/sw.js"
         closure = static_closure((entry, sw), edges)
@@ -231,8 +247,11 @@ def inventory(commit, tree, rollback):
     for path, data in files.items():
         if not path.endswith(".png"):
             scan_text(data, path, protected_identities)
-            check(not FORBIDDEN_PROFILE.search(data.decode("utf-8-sig")), f"Operational profile in {path}")
-    return files, track, policy, sha(policy_bytes), role_closure, len(tree_files) - len(files)
+            if live:
+                phase_a_profile.check_staging_isolation(path, data)
+            else:
+                check(not FORBIDDEN_PROFILE.search(data.decode("utf-8-sig")), f"Operational profile in {path}")
+    return files, track, policy, sha(policy_bytes), role_closure, len(tree_files) - len(files), projected_paths
 
 
 def archives(files):
@@ -258,35 +277,67 @@ def archives(files):
     return zip_buffer.getvalue(), tar_buffer.getvalue()
 
 
-def build(commit, tree, out, rollback):
-    files, track, policy, policy_hash, closure, excluded = inventory(commit, tree, rollback)
-    zip_bytes, tar_bytes = archives(files)
+def build(commit, tree, out, rollback, profile="firebase-emulator-loopback"):
+    files, track, policy, policy_hash, closure, excluded, projected_paths = inventory(commit, tree, rollback, profile)
+    live = profile == phase_a_profile.STAGING
+    staging = live or profile == phase_a_profile.PROFILE
+    prefix = phase_a_profile.PREFIX if staging else ""
+    packed = {prefix + path: data for path, data in files.items()}
+    zip_bytes, tar_bytes = archives(packed)
     out = out.resolve()
     check(not out.exists(), "Use a fresh output directory")
-    cart = "NIGHTMARES-0.8.0-RC-LOCAL-ROLLBACK.zip" if rollback else "NIGHTMARES-0.9.0-RC-LOCAL.zip"
+    if rollback:
+        cart = "NIGHTMARES-0.8.0-RC-LOCAL-ROLLBACK.zip"
+    elif live:
+        cart = "NIGHTMARES-0.9.0-RC-STAGING.zip"
+    elif staging:
+        cart = "NIGHTMARES-0.9.0-RC-STAGING-FIXTURE.zip"
+    else:
+        cart = "NIGHTMARES-0.9.0-RC-LOCAL.zip"
     artifacts = {cart: zip_bytes, "artifact.tar": tar_bytes}
+    hosting_config = json_bytes({"hosting": {
+        "site": phase_a_profile.HOSTING_TARGET,
+        "public": "payload",
+        "ignore": [],
+        "redirects": [],
+        "rewrites": [],
+    }}) if live else None
     manifest = {
-        "schema": 1, "release": "0.8.0 RC" if rollback else "0.9.0 RC", "profile": policy["profile"],
+        "schema": 1, "release": "0.8.0 RC" if rollback else "0.9.0 RC", "profile": profile,
         "commit": commit, "tree": tree, "allowlist_sha256": policy_hash,
         "public_root": "excluded", "release_eligible": False, "excluded_git_paths": excluded,
-        "entrypoints": policy["entrypoints"], "runtime_closure": closure,
-        "laboratory_path_requirements": policy["laboratory_path_requirements"],
+        "entrypoints": [prefix + path for path in policy["entrypoints"]],
+        "runtime_closure": {role: [prefix + path for path in dependencies] for role, dependencies in closure.items()},
+        "laboratory_path_requirements": [] if staging else policy["laboratory_path_requirements"],
         "archives": {name: {"bytes": len(data), "sha256": sha(data)} for name, data in artifacts.items()},
-        "files": [{"path": path, "source_blob": track[path][2], "bytes": len(data), "sha256": sha(data),
-                   "projection": "local-emulator" if path in PROJECTION_PATHS else "git-blob"}
+        "files": [{"path": prefix + path, "source_blob": track[path][2], "bytes": len(data), "sha256": sha(data),
+                   "projection": (profile if staging else "local-emulator") if path in projected_paths else "git-blob"}
                   for path, data in files.items()],
     }
+    if staging:
+        manifest["hosting_target_reference"] = phase_a_profile.HOSTING_TARGET
+        manifest["firebase_auth_enabled"] = live
+        if live:
+            manifest["staging_origin"] = phase_a_profile.STAGE_ORIGIN
+            manifest["staging_master_fingerprint"] = phase_a_profile.STAGE_POLICY["master_uid_sha256"]
+            manifest["hosting_runtime_configuration"] = "/__/firebase/init.json"
+            manifest["hosting_config"] = {"path": "firebase-hosting-config.json", "sha256": sha(hosting_config)}
+        else:
+            manifest["fixture_origin"] = phase_a_profile.ORIGIN
     manifest_data = json_bytes(manifest)
     out.mkdir()
-    for path, data in files.items():
+    for path, data in packed.items():
         target = out / "payload" / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
         check(target.read_bytes() == data, "Materialized bytes differ")
     manifest_name = "PAYLOAD-MANIFEST.json"
-    hashes = (f"{sha(data)}  {name}\n" for name, data in sorted(dict(artifacts, **{manifest_name: manifest_data}).items()))
+    delivery = dict(artifacts, **{manifest_name: manifest_data})
+    if live:
+        delivery["firebase-hosting-config.json"] = hosting_config
+    hashes = (f"{sha(data)}  {name}\n" for name, data in sorted(delivery.items()))
     (out / "PAYLOAD-SHA256SUMS.txt").write_bytes("".join(hashes).encode("ascii"))
-    for name, data in dict(artifacts, **{manifest_name: manifest_data}).items():
+    for name, data in delivery.items():
         (out / name).write_bytes(data)
     print(json.dumps({"profile": manifest["profile"], "files": len(files), "commit": commit,
                       "tree": tree, "zip_sha256": sha(zip_bytes), "tar_sha256": sha(tar_bytes)}))
@@ -298,5 +349,7 @@ if __name__ == "__main__":
     parser.add_argument("--tree", required=True)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--rollback", action="store_true", help="Build the accepted M012.4 tree for local rollback")
+    parser.add_argument("--profile", choices=("firebase-emulator-loopback", phase_a_profile.PROFILE, phase_a_profile.STAGING),
+                        default="firebase-emulator-loopback")
     args = parser.parse_args()
-    build(args.commit, args.tree, args.out, args.rollback)
+    build(args.commit, args.tree, args.out, args.rollback, args.profile)

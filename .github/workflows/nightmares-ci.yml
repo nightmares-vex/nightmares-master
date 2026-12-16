@@ -33,13 +33,37 @@ jobs:
         run: python -m pip install --disable-pip-version-check -r ci/requirements.txt
       - name: Run Repository Integrity
         id: check
-        run: python -B ci/run.py integrity --out ci-results
+        run: python -B ci/run.py integrity --out "$RUNNER_TEMP/nightmares-integrity"
+      - name: Phase A historical supplemental checks
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop/final-qualification-a' && github.repository == 'nightmares-vex/nightmares-master' && github.event.repository.private == false }}
+        run: |
+          set -o pipefail
+          python -B ci/test_evidence_integrity.py 2>&1 | tee "$RUNNER_TEMP/nightmares-integrity/phase-a-supplemental.log"
+      - name: Phase A independent staging package qualification
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop/final-qualification-a' && github.repository == 'nightmares-vex/nightmares-master' && github.event.repository.private == false }}
+        run: |
+          set -o pipefail
+          python -B ci/test_phase_a_package.py --with-staging --out "$RUNNER_TEMP/nightmares-phase-a" 2>&1 | tee "$RUNNER_TEMP/nightmares-integrity/phase-a-packages.log"
+      - name: Keep Phase A staging candidate
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop/final-qualification-a' && github.repository == 'nightmares-vex/nightmares-master' && github.event.repository.private == false }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: phase-a-staging-candidate
+          path: |
+            ${{ runner.temp }}/nightmares-phase-a/staging-first/NIGHTMARES-0.9.0-RC-STAGING.zip
+            ${{ runner.temp }}/nightmares-phase-a/staging-first/artifact.tar
+            ${{ runner.temp }}/nightmares-phase-a/staging-first/PAYLOAD-MANIFEST.json
+            ${{ runner.temp }}/nightmares-phase-a/staging-first/PAYLOAD-SHA256SUMS.txt
+            ${{ runner.temp }}/nightmares-phase-a/staging-first/firebase-hosting-config.json
+            ${{ runner.temp }}/nightmares-phase-a/phase-a-result.json
+          retention-days: 1
+          if-no-files-found: error
       - name: Keep evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: integrity-evidence
-          path: ci-results/
+          path: ${{ runner.temp }}/nightmares-integrity/
           retention-days: 7
           if-no-files-found: warn
 

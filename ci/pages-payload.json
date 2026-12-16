@@ -99,5 +99,46 @@
     "/__nightmares-local/sdk/firebase-app.js",
     "/__nightmares-local/sdk/firebase-auth.js",
     "/__nightmares-local/sdk/firebase-database.js"
-  ]
+  ],
+  "staging_fixture": {
+    "profile": "staging-fixture",
+    "origin": "https://phase-a-staging.invalid",
+    "projectId": "phase-a-staging-fixture",
+    "hosting_target_reference": "nightmares-06d3-m0051-stage",
+    "path_prefix": "nightmares-master/",
+    "profile_files": [
+      "alpha-020-b06d2-rc/js/bindings.js",
+      "alpha-020-b06d2-rc/js/cloud-store.js",
+      "alpha-020-b06d2-rc/js/environment.js",
+      "alpha-020-b06d2-rc/js/firebase-config.js",
+      "alpha-050-rules-rc/index.html",
+      "alpha-050-rules-rc/sw.js",
+      "player-050-rules-rc/deployment.mjs",
+      "player-050-rules-rc/index.html",
+      "player-050-rules-rc/sw.js"
+    ]
+  },
+  "hosting_staging": {
+    "profile": "firebase-hosting-staging",
+    "origin": "https://nightmares-06d3-m0051-stage.web.app",
+    "projectId": "nightmares-06d3-m0051-stage",
+    "hosting_target_reference": "nightmares-06d3-m0051-stage",
+    "path_prefix": "nightmares-master/",
+    "profile_files": [
+      "alpha-020-b06d2-rc/js/bindings.js",
+      "alpha-020-b06d2-rc/js/cloud-store.js",
+      "alpha-020-b06d2-rc/js/environment.js",
+      "alpha-020-b06d2-rc/js/firebase-config.js",
+      "alpha-050-rules-rc/index.html",
+      "alpha-050-rules-rc/js/candidate-cloud.js",
+      "alpha-050-rules-rc/sw.js",
+      "player-050-rules-rc/campaign.mjs",
+      "player-050-rules-rc/deployment.mjs",
+      "player-050-rules-rc/index.html",
+      "player-050-rules-rc/sw.js"
+    ],
+    "authDomain": "nightmares-06d3-m0051-stage.firebaseapp.com",
+    "databaseURL": "https://nightmares-06d3-m0051-stage-default-rtdb.europe-west1.firebasedatabase.app",
+    "master_uid_sha256": "51bf1e5c2146e8c77bb0eaab6454b6589d49b321145ae5ecdd5878ba8d0698e6"
+  }
 }
