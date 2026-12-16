@@ -1,0 +1,54 @@
+name: Nightmares Pages qualification package
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Qualified commit to package
+        required: true
+        type: string
+      tree:
+        description: Qualified tree to package
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightmares-pages-package-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    if: ${{ github.repository == 'nightmares-vex/nightmares-master' && github.event.repository.private == false }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout the dispatch commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - name: Build the local emulator qualification package
+        env:
+          PINNED_COMMIT: ${{ inputs.commit }}
+          PINNED_TREE: ${{ inputs.tree }}
+        run: |
+          test "$PINNED_COMMIT" = "$GITHUB_SHA"
+          python -B ci/package_rc.py --commit "$PINNED_COMMIT" --tree "$PINNED_TREE" --out "$RUNNER_TEMP/nightmares-pages"
+      - name: Keep the package for review
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: nightmares-pages-local-qualification
+          path: |
+            ${{ runner.temp }}/nightmares-pages/artifact.tar
+            ${{ runner.temp }}/nightmares-pages/NIGHTMARES-0.9.0-RC-LOCAL.zip
+            ${{ runner.temp }}/nightmares-pages/PAYLOAD-MANIFEST.json
+            ${{ runner.temp }}/nightmares-pages/PAYLOAD-SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 1

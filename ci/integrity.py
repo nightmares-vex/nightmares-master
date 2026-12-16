@@ -57,6 +57,46 @@ def workflow():
     return sorted(mandatory)
 
 
+def packaging_workflow():
+    raw = (ROOT / ".github/workflows/nightmares-pages-package.yml").read_text(encoding="utf-8")
+    document = yaml.load(raw, Loader=UniqueKeys)
+    require(set(document["on"]) == {"workflow_dispatch"}, "Packaging must be manually dispatched")
+    inputs = document["on"]["workflow_dispatch"]["inputs"]
+    require(set(inputs) == {"commit", "tree"} and all(
+        item["type"] == "string" and item["required"] == "true" for item in inputs.values()),
+        "Packaging Git pins must be explicit inputs")
+    require(document["permissions"] == {"contents": "read"}
+            and document["concurrency"]["cancel-in-progress"] == "true", "Unexpected packaging permissions")
+    require(not re.search(r"\bsecrets\s*\.|pull_request_target|deploy-pages|firebase\s+deploy", raw),
+            "Forbidden packaging workflow capability")
+    require(set(document["jobs"]) == {"package"}, "Unexpected packaging workflow job")
+    job = document["jobs"]["package"]
+    guard = "${{ github.repository == 'nightmares-vex/nightmares-master' && github.event.repository.private == false }}"
+    require(job.get("if") == guard and job.get("runs-on") == "ubuntu-22.04"
+            and 1 <= int(job["timeout-minutes"]) <= 5, "Packaging public-fork runner policy differs")
+    require(set(job) == {"if", "runs-on", "timeout-minutes", "steps"}, "Unexpected packaging job capabilities")
+    checkout, python, build, upload = job["steps"]
+    pins = json.loads((CI / "actions-lock.json").read_bytes())
+    for step, action in ((checkout, "actions/checkout"), (python, "actions/setup-python"), (upload, "actions/upload-artifact")):
+        require(step["uses"] == f"{action}@{pins[action]}", "Unverified packaging action pin")
+    require(checkout["with"] == {"persist-credentials": "false", "fetch-depth": "0"}
+            and python["with"] == {"python-version": SUITES["runtimes"]["python"]}, "Packaging checkout or runtime differs")
+    require(set(build) == {"name", "env", "run"} and build["env"] == {
+        "PINNED_COMMIT": "${{ inputs.commit }}", "PINNED_TREE": "${{ inputs.tree }}"},
+        "Packaging input must use the environment")
+    require(build["run"].splitlines() == [
+        'test "$PINNED_COMMIT" = "$GITHUB_SHA"',
+        'python -B ci/package_rc.py --commit "$PINNED_COMMIT" --tree "$PINNED_TREE" --out "$RUNNER_TEMP/nightmares-pages"',
+    ], "Packaging build command differs")
+    delivery = upload["with"]
+    prefix = "${{ runner.temp }}/nightmares-pages/"
+    require(delivery["name"] == "nightmares-pages-local-qualification"
+            and delivery["retention-days"] == "1" and delivery["if-no-files-found"] == "error"
+            and set(delivery["path"].splitlines()) == {prefix + name for name in (
+                "artifact.tar", "NIGHTMARES-0.9.0-RC-LOCAL.zip", "PAYLOAD-MANIFEST.json", "PAYLOAD-SHA256SUMS.txt")},
+            "Qualification artifact upload scope differs")
+
+
 def strict_whitespace(base, crlf_paths):
     rules = "blank-at-eol,blank-at-eof,space-before-tab"
     changed = set(filter(None, git("diff", "--name-only", "-z", base).decode().split("\0")))
@@ -320,11 +360,28 @@ def review_new_files(dossiers, identities):
         "alpha-050-rules-rc/js/npc-panel.mjs", "alpha-050-rules-rc/js/world-panel.mjs",
         "alpha-050-rules-rc/js/world-store.mjs",
     }
-    verify_technical_delta(r2d, m0124_new | m0124_modified, untracked, mission="M012.4")
+    m0124 = "e31067533e6e7868df19c1ddc7c2ee4e4eda4884"
+    require(git("rev-parse", f"{m0124}^{{tree}}").decode().strip()
+            == "d4e657ab13be49ed768dcd6e238f112ca4a21b48", "M012.4 accepted tree differs")
+    git("merge-base", "--is-ancestor", r2d, m0124)
+    git("merge-base", "--is-ancestor", m0124, "HEAD")
+    verify_technical_delta(r2d, m0124_new | m0124_modified, set(), mission="M012.4", tip=m0124)
     for status, permitted in (("A", m0124_new), ("M", m0124_modified)):
-        actual = set(git("diff", "--name-only", "--no-renames", f"--diff-filter={status}", "-z", r2d)
+        actual = set(git("diff", "--name-only", "--no-renames", f"--diff-filter={status}", "-z", r2d, m0124)
                      .decode().split("\0")[:-1])
         require(actual <= permitted, f"Unexpected M012.4 file operation: {status}")
+    m0125_new = {"ci/pages-payload.json", "ci/package_rc.py",
+                 ".github/workflows/nightmares-pages-package.yml", "tools/Get-PoReleaseArtifact.ps1"}
+    m0125_modified = {
+        "ci/integrity.py", "ci/m0123/test_player_upgrade.py", "ci/rules/test_npc_ui.py",
+        *(f"{role}/{name}" for role in ("alpha-050-rules-rc", "player-050-rules-rc")
+          for name in ("index.html", "manifest.webmanifest", "sw.js")),
+    }
+    verify_technical_delta(m0124, m0125_new | m0125_modified, untracked, mission="M012.5")
+    for status, permitted in (("A", m0125_new), ("M", m0125_modified)):
+        actual = set(git("diff", "--name-only", "--no-renames", f"--diff-filter={status}", "-z", m0124)
+                     .decode().split("\0")[:-1])
+        require(actual <= permitted, f"Unexpected M012.5 file operation: {status}")
     qualified_later_paths = {
         "alpha-020-b06d2-rc/js/cloud-store.js",
         "alpha-050-rules-rc/js/candidate-cloud.js",
@@ -336,7 +393,8 @@ def review_new_files(dossiers, identities):
     }
     design_delta = set(git("diff", "--name-only", design_baseline).decode().splitlines()) | untracked
     require(design_delta <= (master_scope | historical_integrity | player_ux | operational_paths
-                             | qualified_later_paths | block2_paths | m0124_modified | m0124_new | attested_paths),
+                             | qualified_later_paths | block2_paths | m0124_modified | m0124_new
+                             | m0125_modified | m0125_new | attested_paths),
             "File outside the qualified application, M012.3-R1 or attested evidence scope modified")
     private_assets = {"rules-data.mjs", "defects-data.mjs", "prices-data.mjs", "FONTI-REGOLE.md"}
     for path in (ROOT / 'alpha-050-rules-rc').rglob('*'):
@@ -387,6 +445,7 @@ def verify():
     tests = (LAB / "test-rules.mjs").read_text(encoding="utf-8-sig")
     require(f"projectId='{FIXTURES['demo_project']}'" in tests and "127.0.0.1:9000" in tests, "Firebase test isolation missing")
     mandatory = workflow()
+    packaging_workflow()
     identities = tuple(source_identity_mapping())
     dossiers = [verify_dossier(pin, identities) for pin in DOSSIERS]
     reviewed = review_new_files(dossiers, identities)
