@@ -247,6 +247,7 @@ def archives(files):
             member = tarfile.TarInfo(path)
             member.size, member.mode = len(data), 0o644
             tar.addfile(member, BytesIO(data))
+    tar_buffer.seek(0)
     with ZipFile(zip_buffer) as zipped, tarfile.open(fileobj=tar_buffer) as tar:
         check(zipped.namelist() == list(files) == tar.getnames() and zipped.testzip() is None, "Archive entry set differs")
         for member in tar:
