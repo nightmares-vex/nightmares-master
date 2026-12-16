@@ -79,10 +79,11 @@ def verify_technical_delta(baseline, permitted, untracked, mission="M012.2-R3", 
         require(not entry or entry.startswith("100644 "), "Unexpected Integrity source file mode")
 
 
-def verify_block2_delta(baseline, permitted, untracked):
-    verify_technical_delta(baseline, permitted, untracked, mission="M012.3-R2-C1 Block 2")
-    require(not git("diff", "--name-only", "--no-renames", "--diff-filter=A", "-z", baseline),
-            "Block 2 requires existing regular files")
+def verify_regular_modifications(baseline, permitted, untracked, mission, tip=None):
+    verify_technical_delta(baseline, permitted, untracked, mission=mission, tip=tip)
+    revisions = (baseline, tip) if tip else (baseline,)
+    require(not git("diff", "--name-only", "--no-renames", "--diff-filter=A", "-z", *revisions),
+            f"{mission} requires existing regular files")
 
 
 def verify_protected_baseline(base):
@@ -302,7 +303,12 @@ def review_new_files(dossiers, identities):
         "ci/rules/test_assisted_ritual_ui.py",
         "ci/m0123/test_personal_v3.py",
     }
-    verify_block2_delta(block1, block2_paths, untracked)
+    block2 = "762af10496f83c12b12794befeaf4f790d85973d"
+    git("merge-base", "--is-ancestor", block1, block2)
+    git("merge-base", "--is-ancestor", block2, "HEAD")
+    verify_regular_modifications(block1, block2_paths, set(), mission="M012.3-R2-C1 Block 2", tip=block2)
+    verify_regular_modifications(block2, {"ci/integrity.py", "ci/m0123/test_operational.py"},
+                                 untracked, mission="M012.3-R2-D")
     qualified_later_paths = {
         "alpha-020-b06d2-rc/js/cloud-store.js",
         "alpha-050-rules-rc/js/candidate-cloud.js",

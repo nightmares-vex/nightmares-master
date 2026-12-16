@@ -1,5 +1,6 @@
 """M012.3-R1 browser acceptance on real Master and Player entry points."""
 import argparse
+import json
 from pathlib import Path
 import sys
 
@@ -36,6 +37,17 @@ def prepare(master, name):
     panel.get_by_label('Celebrante', exact=True).select_option(label='PG 1')
     button(panel, 'Invia proposta').click()
     return panel.locator('article').filter(has_text=name)
+
+
+def delivery_state(page, spell):
+    return page.evaluate("""spell => {
+        const [id, row] = Object.entries(ritualNotice.rows).find(([, candidate]) => candidate.spell === spell);
+        return {
+            id, revision: row.revision, sessionId: row.sessionId, seat: row.seat,
+            share: row.share, declared: row.declaredRevision ?? null,
+            document: localStorage.getItem(KEY),
+        };
+    }""", spell)
 
 
 def scenario(browser, base, screens):
@@ -190,11 +202,46 @@ def scenario(browser, base, screens):
         expect(second.locator('#ritual-notification-dialog')).to_be_hidden()
         first.screenshot(path=screens / 'rituale-esito.png')
         button(outcome, 'VISUALIZZA ESITO').click()
-        before = first.evaluate('JSON.stringify(S)')
-        expect(card.get_by_text('Applica manualmente la quota assegnata sulla scheda.')).to_be_visible()
-        button(card, 'Dichiaro di aver applicato la quota').click()
+        expect(card.get_by_text('Quota risolta · In attesa di applicazione')).to_be_visible()
+        declaration = button(card, 'Dichiaro di aver applicato la quota')
+        expect(declaration).to_have_count(0)
+        pending = delivery_state(first, 'Rito sintetico R1')
+        identity = {field: pending[field] for field in ('id', 'revision', 'sessionId', 'seat')}
+        before = json.loads(pending['document'])
+        assert pending['declared'] is None
+        assert [receipt for receipt in before['personal']['receipts']
+                if all(receipt[field] == value for field, value in identity.items())] == [
+                    {**identity, 'phase': 'open-observed'}]
+
+        card.locator('details summary').click()
+        card.get_by_label('Nessun riposo tra risoluzione e applicazione').check()
+        button(card, 'Verifica sulla scheda').click()
+        button(card, 'Registra quota rituale').click()
+        form = first.locator('#specialForm')
+        expect(form.locator('[name=cost]')).to_have_value(str(pending['share']))
+        expect(declaration).to_have_count(0)
+        assert delivery_state(first, 'Rito sintetico R1') == pending
+        form.get_by_label('Confermo di applicare manualmente questa quota').check()
+        button(form, 'Applica quota rituale').click()
+        expect(card.get_by_text('Quota salvata sulla scheda.')).to_be_visible()
+
+        applied = delivery_state(first, 'Rito sintetico R1')
+        after = json.loads(applied['document'])
+        assert {field: applied[field] for field in identity} == identity
+        assert applied['declared'] is None
+        assert after['load'] == before['load'] + pending['share']
+        assert after['clock'] == before['clock']
+        assert len(after['history']) == len(before['history']) + 1
+        assert [receipt for receipt in after['personal']['receipts']
+                if all(receipt[field] == value for field, value in identity.items())] == [
+                    {**identity, 'phase': 'applied'}]
+
+        before_declaration = first.evaluate('JSON.stringify(S)')
+        declaration.click()
         expect(card.get_by_text('Applicazione dichiarata.')).to_be_visible()
-        assert first.evaluate('JSON.stringify(S)') == before
+        declared = delivery_state(first, 'Rito sintetico R1')
+        assert declared == {**applied, 'declared': pending['revision']}
+        assert first.evaluate('JSON.stringify(S)') == before_declaration
         expect(first.locator('dialog[open]')).to_have_count(0)
 
         button(master, 'Sessione').click()
