@@ -41,12 +41,18 @@ jobs:
         run: |
           test "$PINNED_COMMIT" = "$GITHUB_SHA"
           python -B ci/package_rc.py --commit "$PINNED_COMMIT" --tree "$PINNED_TREE" --out "$RUNNER_TEMP/nightmares-pages"
-      - name: Keep the package for review
+      - name: Keep the single Pages tar for review
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: nightmares-pages-local-qualification
+          path: ${{ runner.temp }}/nightmares-pages/artifact.tar
+          if-no-files-found: error
+          retention-days: 1
+      - name: Keep qualification evidence
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: nightmares-release-evidence-local
           path: |
-            ${{ runner.temp }}/nightmares-pages/artifact.tar
             ${{ runner.temp }}/nightmares-pages/NIGHTMARES-0.9.0-RC-LOCAL.zip
             ${{ runner.temp }}/nightmares-pages/PAYLOAD-MANIFEST.json
             ${{ runner.temp }}/nightmares-pages/PAYLOAD-SHA256SUMS.txt

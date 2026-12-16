@@ -75,9 +75,10 @@ def packaging_workflow():
     require(job.get("if") == guard and job.get("runs-on") == "ubuntu-22.04"
             and 1 <= int(job["timeout-minutes"]) <= 5, "Packaging public-fork runner policy differs")
     require(set(job) == {"if", "runs-on", "timeout-minutes", "steps"}, "Unexpected packaging job capabilities")
-    checkout, python, build, upload = job["steps"]
+    checkout, python, build, upload, evidence = job["steps"]
     pins = json.loads((CI / "actions-lock.json").read_bytes())
-    for step, action in ((checkout, "actions/checkout"), (python, "actions/setup-python"), (upload, "actions/upload-artifact")):
+    for step, action in ((checkout, "actions/checkout"), (python, "actions/setup-python"), (upload, "actions/upload-artifact"),
+                         (evidence, "actions/upload-artifact")):
         require(step["uses"] == f"{action}@{pins[action]}", "Unverified packaging action pin")
     require(checkout["with"] == {"persist-credentials": "false", "fetch-depth": "0"}
             and python["with"] == {"python-version": SUITES["runtimes"]["python"]}, "Packaging checkout or runtime differs")
@@ -88,13 +89,17 @@ def packaging_workflow():
         'test "$PINNED_COMMIT" = "$GITHUB_SHA"',
         'python -B ci/package_rc.py --commit "$PINNED_COMMIT" --tree "$PINNED_TREE" --out "$RUNNER_TEMP/nightmares-pages"',
     ], "Packaging build command differs")
-    delivery = upload["with"]
     prefix = "${{ runner.temp }}/nightmares-pages/"
-    require(delivery["name"] == "nightmares-pages-local-qualification"
-            and delivery["retention-days"] == "1" and delivery["if-no-files-found"] == "error"
-            and set(delivery["path"].splitlines()) == {prefix + name for name in (
-                "artifact.tar", "NIGHTMARES-0.9.0-RC-LOCAL.zip", "PAYLOAD-MANIFEST.json", "PAYLOAD-SHA256SUMS.txt")},
-            "Qualification artifact upload scope differs")
+    for step, name, files in (
+        (upload, "nightmares-pages-local-qualification", {"artifact.tar"}),
+        (evidence, "nightmares-release-evidence-local",
+         {"NIGHTMARES-0.9.0-RC-LOCAL.zip", "PAYLOAD-MANIFEST.json", "PAYLOAD-SHA256SUMS.txt"}),
+    ):
+        delivery = step["with"]
+        require(delivery["name"] == name and delivery["retention-days"] == "1"
+                and delivery["if-no-files-found"] == "error"
+                and set(delivery["path"].splitlines()) == {prefix + item for item in files},
+                "Qualification artifact upload scope differs")
 
 
 def strict_whitespace(base, crlf_paths):
