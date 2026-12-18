@@ -16,7 +16,7 @@ PATH = 'masterContent/v1/npcs'
 SUBJECT = 'Cifrario sintetico S47'
 OLD_COMMIT = 'dac1e4557177d2745139678d013f966cb9f924c2'
 OLD_CACHE = 'p0-2-utility-m010-1'
-NEW_CACHE = 'p0-2-090-m012-5-master'
+NEW_CACHE = 'p0-2-090-m012-5-master-fix01'
 PROD_COMMIT = 'ea8169d3ef58b84523ed7ba6991ae071dc14fce8'
 PROD_CACHE = 'p0-2-travel-060-rc'
 ADAPTER = """
@@ -158,7 +158,44 @@ def open_record(panel, name):
     expect(panel.get_by_role('heading', name='Scheda PNG')).to_be_visible()
 
 
+def check_loading_feedback(browser, base):
+    empty = {'revision': 3, 'mutation': {'kind': 'delete', 'id': 'e' * 32}}
+    populated = {
+        'revision': 4, 'mutation': {'kind': 'save', 'id': 'f' * 32},
+        'data': {'entries': {'n011': {'id': 'n011-' + 'f' * 32, 'name': SUBJECT}}},
+    }
+    for document in (None, empty, populated):
+        backend = Backend()
+        backend.document = document
+        with context(browser, base, service_workers='block') as ctx:
+            page = campaign(ctx, base, backend)
+            emit(page, 'pause')
+            panel = open_register(page)
+            page.wait_for_function('() => npcFixtureHeld()')
+            loading = panel.get_by_text('Caricamento del Registro PNG…', exact=True)
+            expect(loading).to_be_visible()
+            assert backend.reads == 1 and backend.writes == 0
+            emit(page, 'release')
+            expect(button(panel, 'Nuovo PNG')).to_be_enabled()
+            if document == populated:
+                expect(button(register_list(panel), SUBJECT)).to_be_visible()
+            else:
+                expect(panel.get_by_text('Il Registro PNG è vuoto.', exact=True)).to_be_visible()
+            expect(loading).to_have_count(0)
+            assert backend.reads == 1 and backend.writes == 0
+    backend = Backend()
+    backend.document = {'revision': -1}
+    with context(browser, base, service_workers='block') as ctx:
+        page = campaign(ctx, base, backend)
+        panel = open_register(page)
+        expect(panel.get_by_text('Lettura del Registro PNG non riuscita.', exact=True)).to_be_visible()
+        expect(button(panel, 'Riprova la lettura')).to_be_enabled()
+        expect(panel.get_by_text('Caricamento del Registro PNG…', exact=True)).to_have_count(0)
+        assert backend.reads == 1 and backend.writes == 0
+
+
 def check_crud(browser, base, screens):
+    check_loading_feedback(browser, base)
     backend = Backend()
     with context(browser, base, viewport={'width': 1280, 'height': 1000}, service_workers='block') as ctx:
         page = campaign(ctx, base, backend, grant=False)

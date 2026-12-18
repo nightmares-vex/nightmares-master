@@ -109,6 +109,7 @@ export function mountNpcPanel(root, proposal, focusBackup=false) {
     }
 
     function accept(snapshot) {
+        if (phase === 'loading') message = '';
         if (!state || snapshot.revision >= state.revision) state = snapshot;
         phase = 'ready';
     }
