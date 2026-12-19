@@ -9,8 +9,8 @@ import subprocess
 from unittest.mock import patch
 from zipfile import ZipFile
 
-import operational_profile as operational
 import package_rc as packager
+import operational_profile as operational
 import phase_a_profile as phase
 from common import FIXTURES, ROOT
 from project_deployment import script_hash
