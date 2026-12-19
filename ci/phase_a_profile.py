@@ -116,6 +116,14 @@ def project(path, raw, identities, live=False):
         (ORIGIN, PROJECT, AUTH_DOMAIN, DATABASE_URL)
     )
     config = {"projectId": project_id, "authDomain": auth, "databaseURL": database}
+    return project_hosting(path, raw, identities, origin, config, live)
+
+
+def project_hosting(path, raw, identities, origin, config, live, *,
+                    name=None, storage_prefix="twotn-player-m0051-staging:",
+                    personal_environment=None):
+    """Project a Hosting profile while keeping the historical wrapper byte-stable."""
+    project_id, database = config["projectId"], config["databaseURL"]
     if path == CONFIG:
         return configuration_module(origin, config, identities["master"], live).encode()
 
@@ -140,7 +148,8 @@ def project(path, raw, identities, live=False):
         text = once(text, r"(?m)^export const CLOUD_ORIGIN=.*$", f"export const CLOUD_ORIGIN='{origin}';")
         text = once(text, r"(?m)^ if\(loc\.protocol==='http:'.*\n", "")
     elif path == DEPLOYMENT:
-        values = {"name": "staging" if live else PROFILE, "origin": origin, **config}
+        values = {"name": name if name is not None else ("staging" if live else PROFILE),
+                  "origin": origin, **config}
         text = once(text, r"(?s)export const DEPLOYMENT = Object\.freeze\(\{.*?\}\);",
                     "export const DEPLOYMENT = Object.freeze(" + json.dumps(values) + ");")
         text = once(text, r"(?s)    const loopback =.*?\n    return 'blocked';", "    return 'blocked';")
@@ -189,8 +198,11 @@ export function loadCompanionSdk(mode) {{
             old_hash = script_hash(text)
             if text.count(old_hash) != 1:
                 raise ValueError("Player inline CSP hash differs")
-            text = once(text, r"(?m)^  const STORAGE_PREFIX=.*$", "  const STORAGE_PREFIX='twotn-player-m0051-staging:';")
+            text = once(text, r"(?m)^  const STORAGE_PREFIX=.*$", f"  const STORAGE_PREFIX='{storage_prefix}';")
             text = once(text, r"(?m)^  const deploymentOrigin=.*$", f"  const deploymentOrigin='{origin}';")
+            if personal_environment is not None:
+                text = once(text, r"(?m)^  const staging=STORAGE_PREFIX===.*;\n", "")
+                text = once(text, r"\(staging\?'staging':'production'\)", repr(personal_environment))
             text = text.replace(old_hash, script_hash(text))
     return text.encode()
 

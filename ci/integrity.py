@@ -58,6 +58,7 @@ def workflow():
                 require(1 <= int(step["with"]["retention-days"]) <= 7, "Artifact retention exceeds policy")
     require(seen == set(pins), "Action manifest differs from workflow")
     phase_a_workflow(jobs['integrity']['steps'])
+    operational_workflow(jobs['javascript']['steps'])
     return sorted(mandatory)
 
 
@@ -84,6 +85,17 @@ def phase_a_workflow(steps):
                 "staging-first/PAYLOAD-MANIFEST.json", "staging-first/PAYLOAD-SHA256SUMS.txt",
                 "staging-first/firebase-hosting-config.json", "phase-a-result.json")},
             "Phase A upload scope differs")
+
+
+def operational_workflow(steps):
+    expected = {
+        "name": "Qualify definitive synthetic fixture",
+        "run": 'python -B ci/test_operational_package.py --out "$RUNNER_TEMP/nightmares-definitive-fixture"',
+    }
+    matches = [step for step in steps if step.get("name") == expected["name"]]
+    require(matches == [expected], "Definitive synthetic qualification command differs")
+    regression = next(step for step in steps if step.get("name") == "Run JavaScript Regression")
+    require(steps.index(matches[0]) < steps.index(regression), "Fixture qualification requires a clean checkout")
 
 
 def packaging_workflow():
@@ -160,12 +172,13 @@ def verify_regular_modifications(baseline, permitted, untracked, mission, tip=No
             f"{mission} requires existing regular files")
 
 
-def verify_candidate_delta(baseline, tree, permitted, untracked):
+def verify_candidate_delta(baseline, tree, permitted, untracked, tip=None):
     require(git("rev-parse", f"{baseline}^{{tree}}").decode().strip() == tree,
             "FIX-01 accepted tree differs")
     git("merge-base", "--is-ancestor", baseline, "HEAD")
-    verify_regular_modifications(baseline, permitted, untracked, mission="1.9.0 Candidate")
-    actual = set(git("diff", "--name-only", "--no-renames", "-z", baseline).decode().split("\0")[:-1])
+    verify_regular_modifications(baseline, permitted, untracked, mission="1.9.0 Candidate", tip=tip)
+    revisions = (baseline, tip) if tip else (baseline,)
+    actual = set(git("diff", "--name-only", "--no-renames", "-z", *revisions).decode().split("\0")[:-1])
     require(actual == permitted, "1.9.0 Candidate requires the exact approved delta")
 
 
@@ -459,7 +472,20 @@ def review_new_files(dossiers, identities):
         ".github/workflows/nightmares-ci.yml", ".github/workflows/nightmares-pages-package.yml",
         "tools/Get-PoReleaseArtifact.ps1",
     }
-    verify_candidate_delta(fix01, fix01_tree, candidate_modified, untracked)
+    candidate = "e6817ca503c31a9f6606f2f4a3b97a8b7c2c8868"
+    require(git("rev-parse", f"{candidate}^{{tree}}").decode().strip()
+            == "aec38f4caf6a1c0f18751c76f1c893d03807d655", "1.9.0 accepted tree differs")
+    git("merge-base", "--is-ancestor", candidate, "HEAD")
+    verify_candidate_delta(fix01, fix01_tree, candidate_modified, set(), tip=candidate)
+    operational_modified = {"ci/phase_a_profile.py", "ci/pages-payload.json", "ci/package_rc.py",
+                            "ci/integrity.py", ".github/workflows/nightmares-ci.yml"}
+    operational_new = {"ci/operational_profile.py", "ci/test_operational_package.py"}
+    verify_technical_delta(candidate, operational_modified | operational_new, untracked,
+                           mission="1.9.5 definitive synthetic fixture")
+    for status, permitted in (("M", operational_modified), ("A", operational_new)):
+        actual = set(git("diff", "--name-only", "--no-renames", f"--diff-filter={status}", "-z", candidate)
+                     .decode().split("\0")[:-1])
+        require(actual == permitted, f"Unexpected 1.9.5 fixture file operation: {status}")
     qualified_later_paths = {
         "alpha-020-b06d2-rc/js/cloud-store.js",
         "alpha-050-rules-rc/js/candidate-cloud.js",
@@ -472,7 +498,8 @@ def review_new_files(dossiers, identities):
     design_delta = set(git("diff", "--name-only", design_baseline).decode().splitlines()) | untracked
     require(design_delta <= (master_scope | historical_integrity | player_ux | operational_paths
                              | qualified_later_paths | block2_paths | m0124_modified | m0124_new
-                             | m0125_modified | m0125_new | phase_a_new | phase_a_modified | fix01_modified | candidate_modified | attested_paths),
+                             | m0125_modified | m0125_new | phase_a_new | phase_a_modified | fix01_modified | candidate_modified
+                             | operational_modified | operational_new | attested_paths),
             "File outside the qualified application, M012.3-R1 or attested evidence scope modified")
     private_assets = {"rules-data.mjs", "defects-data.mjs", "prices-data.mjs", "FONTI-REGOLE.md"}
     for path in (ROOT / 'alpha-050-rules-rc').rglob('*'):

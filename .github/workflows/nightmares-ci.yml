@@ -88,6 +88,8 @@ jobs:
         with:
           node-version: '24.22.3'
           package-manager-cache: false
+      - name: Qualify definitive synthetic fixture
+        run: python -B ci/test_operational_package.py --out "$RUNNER_TEMP/nightmares-definitive-fixture"
       - name: Run JavaScript Regression
         id: check
         run: python -B ci/run.py javascript --out ci-results

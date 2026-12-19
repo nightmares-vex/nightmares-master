@@ -17,6 +17,7 @@ from package_travel_release import HtmlAssets, IMPORTS, check, git, identity
 from project_deployment import script_hash
 from evidence_integrity import scan_text
 import phase_a_profile
+import operational_profile
 
 
 POLICY = "ci/pages-payload.json"
@@ -178,7 +179,7 @@ def project_worker(role, files, closure, label):
     return text.encode()
 
 
-def inventory(commit, tree, rollback, profile):
+def inventory(commit, tree, rollback, profile, profile_input=None, profile_input_sha256=None):
     check(PIN.fullmatch(commit) and PIN.fullmatch(tree) and identity(commit) == {"commit": commit, "tree": tree},
           "Explicit Git commit or tree differs")
     actor = identity("HEAD")
@@ -192,13 +193,20 @@ def inventory(commit, tree, rollback, profile):
     check(policy["schema"] == 1 and policy["profile"] == "firebase-emulator-loopback", "Local emulator policy differs")
     live = profile == phase_a_profile.STAGING
     staging = live or profile == phase_a_profile.PROFILE
-    check(staging or profile == policy["profile"], "Unsupported profile")
-    check(not (staging and rollback), "Only the local emulator profile has a rollback build")
+    operational = profile in operational_profile.PROFILES
+    check(staging or operational or profile == policy["profile"], "Unsupported profile")
+    check(not ((staging or operational) and rollback), "Only the local emulator profile has a rollback build")
+    definition = operational_profile.load_input(profile, profile_input, profile_input_sha256, Path(__file__).resolve().parents[1])
     if live:
         check(policy["hosting_staging"] == phase_a_profile.STAGE_POLICY, "Staging profile policy differs")
     elif staging:
         check(policy["staging_fixture"] == phase_a_profile.EXPECTED_POLICY, "Phase A fixture policy differs")
-    projected_paths = (phase_a_profile.STAGE_FILES if live else phase_a_profile.FILES) if staging else PROJECTION_PATHS
+    if live or operational:
+        projected_paths = phase_a_profile.STAGE_FILES
+    elif staging:
+        projected_paths = phase_a_profile.FILES
+    else:
+        projected_paths = PROJECTION_PATHS
     paths = policy["files"]
     check(paths == sorted(set(paths)) and len({path.casefold() for path in paths}) == len(paths), "Unsorted or ambiguous allowlist")
     check(set(policy["profile_files"]) == PROJECTION_PATHS, "Local profile projections differ")
@@ -221,6 +229,19 @@ def inventory(commit, tree, rollback, profile):
     check(fixture["demo_project"] == "demo-nightmares-b06d2" and all(
         re.fullmatch(r"NightmaresCISynthetic[A-Za-z0-9]+", value) and len(value) == 28 for value in ids.values()),
         "Approved synthetic identity profile differs")
+    if operational:
+        operational_profile.validate_policy(policy.get("hosting_definitive_fixture"), ids)
+        check(policy.get("hosting_definitive_external") == operational_profile.EXTERNAL_POLICY,
+              "Definitive external input policy differs")
+        qualified = operational_profile.QUALIFIED_COMMIT
+        check(identity(qualified)["tree"] == operational_profile.QUALIFIED_TREE, "Qualified payload tree differs")
+        previous_policy = json.loads(blob(qualified, POLICY))
+        check({key: value for key, value in policy.items()
+               if key not in {"hosting_definitive_fixture", "hosting_definitive_external"}} == previous_policy,
+              "Qualified policy or allowlist differs")
+        check(len(paths) == 72 and len(projected_paths) == 11, "Definitive fixture path count differs")
+        check(git("ls-tree", "-rz", qualified, "--", *paths) == git("ls-tree", "-rz", commit, "--", *paths),
+              "Qualified runtime source blobs or modes differ")
     if live:
         ids = {**ids, "master": phase_a_profile.read_attested_master()}
     files = {}
@@ -228,14 +249,20 @@ def inventory(commit, tree, rollback, profile):
         raw = b"" if path == CONFIG else git("cat-file", "blob", track[path][2])
         if path not in projected_paths or path.endswith("/sw.js"):
             files[path] = raw
+        elif operational:
+            files[path] = operational_profile.project(path, raw, ids, definition)
         else:
             files[path] = phase_a_profile.project(path, raw, ids, live) if staging else project(path, raw, ids)
     edges = {path: references(path, files[path]) for path in paths}
     for path, used in edges.items():
         check(used <= files.keys(), f"Runtime references outside the allowlist: {path} -> {sorted(used - files.keys())}")
     role_closure = {}
-    label = {phase_a_profile.STAGING: "190-phase-a-staging", phase_a_profile.PROFILE: "190-phase-a-staging-fixture"}.get(
-        profile, "080" if rollback else "190")
+    label = {
+        phase_a_profile.STAGING: "190-phase-a-staging",
+        phase_a_profile.PROFILE: "190-phase-a-staging-fixture",
+        operational_profile.PROFILE: "195-definitive-fixture",
+        operational_profile.DEFINITIVE: "195-definitive",
+    }.get(profile, "080" if rollback else "190")
     for role, entry in zip((MASTER, PLAYER), entries):
         sw = f"{role}/sw.js"
         closure = static_closure((entry, sw), edges)
@@ -246,12 +273,17 @@ def inventory(commit, tree, rollback, profile):
     protected_identities = tuple(source_identity_mapping())
     for path, data in files.items():
         if not path.endswith(".png"):
-            scan_text(data, path, protected_identities)
-            if live:
-                phase_a_profile.check_staging_isolation(path, data)
+            if operational:
+                scan_text(operational_profile.scan_input_binding(path, data, definition), path,
+                          (*protected_identities, definition.master_uid))
+                operational_profile.check_isolation(path, data, definition)
             else:
-                check(not FORBIDDEN_PROFILE.search(data.decode("utf-8-sig")), f"Operational profile in {path}")
-    return files, track, policy, sha(policy_bytes), role_closure, len(tree_files) - len(files), projected_paths
+                scan_text(data, path, protected_identities)
+                if live:
+                    phase_a_profile.check_staging_isolation(path, data)
+                else:
+                    check(not FORBIDDEN_PROFILE.search(data.decode("utf-8-sig")), f"Operational profile in {path}")
+    return files, track, policy, sha(policy_bytes), role_closure, len(tree_files) - len(files), projected_paths, definition
 
 
 def archives(files):
@@ -277,43 +309,67 @@ def archives(files):
     return zip_buffer.getvalue(), tar_buffer.getvalue()
 
 
-def build(commit, tree, out, rollback, profile="firebase-emulator-loopback"):
-    files, track, policy, policy_hash, closure, excluded, projected_paths = inventory(commit, tree, rollback, profile)
+def build(commit, tree, out, rollback, profile="firebase-emulator-loopback", profile_input=None, profile_input_sha256=None):
+    files, track, policy, policy_hash, closure, excluded, projected_paths, definition = inventory(
+        commit, tree, rollback, profile, profile_input, profile_input_sha256)
     live = profile == phase_a_profile.STAGING
     staging = live or profile == phase_a_profile.PROFILE
-    prefix = phase_a_profile.PREFIX if staging else ""
+    operational = definition is not None
+    prefix = phase_a_profile.PREFIX if staging or operational else ""
     packed = {prefix + path: data for path, data in files.items()}
     zip_bytes, tar_bytes = archives(packed)
+    if operational:
+        check(out.is_absolute() and not out.drive.startswith("\\\\"), "Definitive output must use an absolute local path")
     out = out.resolve()
     check(not out.exists(), "Use a fresh output directory")
+    if operational:
+        check(not out.is_relative_to(Path(__file__).resolve().parents[1])
+              and not any((parent / ".git").exists() for parent in out.parents),
+              "Definitive output must be outside any checkout")
     if rollback:
         cart = "NIGHTMARES-0.8.0-RC-LOCAL-ROLLBACK.zip"
     elif live:
         cart = "NIGHTMARES-1.9.0-CANDIDATE-STAGING.zip"
+    elif operational:
+        cart = ("NIGHTMARES-1.9.5-DEFINITIVE-FIXTURE.zip" if definition.fixture_only
+                else "NIGHTMARES-1.9.5-DEFINITIVE.zip")
     elif staging:
         cart = "NIGHTMARES-1.9.0-CANDIDATE-STAGING-FIXTURE.zip"
     else:
         cart = "NIGHTMARES-1.9.0-CANDIDATE-LOCAL.zip"
     artifacts = {cart: zip_bytes, "artifact.tar": tar_bytes}
     hosting_config = json_bytes({"hosting": {
-        "site": phase_a_profile.HOSTING_TARGET,
+        "site": definition.site if operational else phase_a_profile.HOSTING_TARGET,
         "public": "payload",
         "ignore": [],
         "redirects": [],
         "rewrites": [],
-    }}) if live else None
+    }}) if live or operational else None
     manifest = {
         "schema": 1, "release": "0.8.0 RC" if rollback else "1.9.0 Candidate", "profile": profile,
         "commit": commit, "tree": tree, "allowlist_sha256": policy_hash,
         "public_root": "excluded", "release_eligible": False, "excluded_git_paths": excluded,
         "entrypoints": [prefix + path for path in policy["entrypoints"]],
         "runtime_closure": {role: [prefix + path for path in dependencies] for role, dependencies in closure.items()},
-        "laboratory_path_requirements": [] if staging else policy["laboratory_path_requirements"],
+        "laboratory_path_requirements": [] if staging or operational else policy["laboratory_path_requirements"],
         "archives": {name: {"bytes": len(data), "sha256": sha(data)} for name, data in artifacts.items()},
         "files": [{"path": prefix + path, "source_blob": track[path][2], "bytes": len(data), "sha256": sha(data),
-                   "projection": (profile if staging else "local-emulator") if path in projected_paths else "git-blob"}
+                   "projection": (profile if staging or operational else "local-emulator") if path in projected_paths else "git-blob"}
                   for path, data in files.items()],
     }
+    if operational:
+        manifest.update({
+            "hosting_target_reference": definition.site,
+            "firebase_auth_enabled": not definition.fixture_only,
+            "fixture_only": definition.fixture_only,
+            "fixture_origin" if definition.fixture_only else "definitive_origin": definition.origin,
+            "definitive_namespace": operational_profile.NAMESPACE,
+            "profile_input_sha256": definition.input_sha256,
+            "config_sha256": operational_profile.config_fingerprint(definition.config),
+            "master_fingerprint": definition.master_fingerprint,
+            "hosting_runtime_configuration": "/__/firebase/init.json",
+            "hosting_config": {"path": "firebase-hosting-config.json", "sha256": sha(hosting_config)},
+        })
     if staging:
         manifest["hosting_target_reference"] = phase_a_profile.HOSTING_TARGET
         manifest["firebase_auth_enabled"] = live
@@ -333,7 +389,7 @@ def build(commit, tree, out, rollback, profile="firebase-emulator-loopback"):
         check(target.read_bytes() == data, "Materialized bytes differ")
     manifest_name = "PAYLOAD-MANIFEST.json"
     delivery = dict(artifacts, **{manifest_name: manifest_data})
-    if live:
+    if live or operational:
         delivery["firebase-hosting-config.json"] = hosting_config
     hashes = (f"{sha(data)}  {name}\n" for name, data in sorted(delivery.items()))
     (out / "PAYLOAD-SHA256SUMS.txt").write_bytes("".join(hashes).encode("ascii"))
@@ -349,7 +405,9 @@ if __name__ == "__main__":
     parser.add_argument("--tree", required=True)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--rollback", action="store_true", help="Build the accepted M012.4 tree for local rollback")
-    parser.add_argument("--profile", choices=("firebase-emulator-loopback", phase_a_profile.PROFILE, phase_a_profile.STAGING),
-                        default="firebase-emulator-loopback")
+    parser.add_argument("--profile", choices=("firebase-emulator-loopback", phase_a_profile.PROFILE,
+                        phase_a_profile.STAGING, *operational_profile.PROFILES), default="firebase-emulator-loopback")
+    parser.add_argument("--profile-input", type=Path, help="Approved external definitive input, outside the checkout")
+    parser.add_argument("--profile-input-sha256", help="Independently approved SHA-256 of exact input bytes")
     args = parser.parse_args()
-    build(args.commit, args.tree, args.out, args.rollback, args.profile)
+    build(args.commit, args.tree, args.out, args.rollback, args.profile, args.profile_input, args.profile_input_sha256)

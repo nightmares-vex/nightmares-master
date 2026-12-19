@@ -140,5 +140,69 @@
     "authDomain": "nightmares-06d3-m0051-stage.firebaseapp.com",
     "databaseURL": "https://nightmares-06d3-m0051-stage-default-rtdb.europe-west1.firebasedatabase.app",
     "master_uid_sha256": "51bf1e5c2146e8c77bb0eaab6454b6589d49b321145ae5ecdd5878ba8d0698e6"
+  },
+  "hosting_definitive_fixture": {
+    "profile": "firebase-hosting-definitive-fixture",
+    "origin": "https://nightmares-definitive-hosting.invalid",
+    "projectId": "nightmares-definitive-fixture",
+    "authDomain": "nightmares-definitive-auth.invalid",
+    "databaseURL": "https://nightmares-definitive-db.invalid",
+    "hosting_target_reference": "nightmares-definitive-fixture",
+    "path_prefix": "nightmares-master/",
+    "profile_files": [
+      "alpha-020-b06d2-rc/js/bindings.js",
+      "alpha-020-b06d2-rc/js/cloud-store.js",
+      "alpha-020-b06d2-rc/js/environment.js",
+      "alpha-020-b06d2-rc/js/firebase-config.js",
+      "alpha-050-rules-rc/index.html",
+      "alpha-050-rules-rc/js/candidate-cloud.js",
+      "alpha-050-rules-rc/sw.js",
+      "player-050-rules-rc/campaign.mjs",
+      "player-050-rules-rc/deployment.mjs",
+      "player-050-rules-rc/index.html",
+      "player-050-rules-rc/sw.js"
+    ],
+    "config_sha256": "e02249fbb44bc0f3cb298f33888a6c47965a74e4949d46cb81f166cba332e7a8",
+    "master_uid_sha256": "526cd224f5431a08d733620ea6ed434b5ba006f9edee3f413277466d697901e6",
+    "namespace": "definitive",
+    "storage_prefix": "twotn-player-definitive:",
+    "fixture_only": true
+  },
+  "hosting_definitive_external": {
+    "profiles": [
+      "firebase-hosting-definitive-fixture",
+      "firebase-hosting-definitive"
+    ],
+    "input_schema": 1,
+    "input_fields": [
+      "authDomain",
+      "databaseURL",
+      "masterUid",
+      "masterUidSha256",
+      "origin",
+      "profile",
+      "projectId",
+      "schema",
+      "site"
+    ],
+    "independent_input_sha256": true,
+    "path_prefix": "nightmares-master/",
+    "profile_files": [
+      "alpha-020-b06d2-rc/js/bindings.js",
+      "alpha-020-b06d2-rc/js/cloud-store.js",
+      "alpha-020-b06d2-rc/js/environment.js",
+      "alpha-020-b06d2-rc/js/firebase-config.js",
+      "alpha-050-rules-rc/index.html",
+      "alpha-050-rules-rc/js/candidate-cloud.js",
+      "alpha-050-rules-rc/sw.js",
+      "player-050-rules-rc/campaign.mjs",
+      "player-050-rules-rc/deployment.mjs",
+      "player-050-rules-rc/index.html",
+      "player-050-rules-rc/sw.js"
+    ],
+    "namespace": "definitive",
+    "storage_prefix": "twotn-player-definitive:",
+    "master_binding_path": "nightmares-master/alpha-020-b06d2-rc/js/firebase-config.js",
+    "master_binding_field": "masterUid"
   }
 }
