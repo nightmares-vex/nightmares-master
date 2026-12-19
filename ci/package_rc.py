@@ -234,8 +234,8 @@ def inventory(commit, tree, rollback, profile):
     for path, used in edges.items():
         check(used <= files.keys(), f"Runtime references outside the allowlist: {path} -> {sorted(used - files.keys())}")
     role_closure = {}
-    label = {phase_a_profile.STAGING: "090-phase-a-staging", phase_a_profile.PROFILE: "090-phase-a-staging-fixture"}.get(
-        profile, "080" if rollback else "090")
+    label = {phase_a_profile.STAGING: "190-phase-a-staging", phase_a_profile.PROFILE: "190-phase-a-staging-fixture"}.get(
+        profile, "080" if rollback else "190")
     for role, entry in zip((MASTER, PLAYER), entries):
         sw = f"{role}/sw.js"
         closure = static_closure((entry, sw), edges)
@@ -289,11 +289,11 @@ def build(commit, tree, out, rollback, profile="firebase-emulator-loopback"):
     if rollback:
         cart = "NIGHTMARES-0.8.0-RC-LOCAL-ROLLBACK.zip"
     elif live:
-        cart = "NIGHTMARES-0.9.0-RC-STAGING.zip"
+        cart = "NIGHTMARES-1.9.0-CANDIDATE-STAGING.zip"
     elif staging:
-        cart = "NIGHTMARES-0.9.0-RC-STAGING-FIXTURE.zip"
+        cart = "NIGHTMARES-1.9.0-CANDIDATE-STAGING-FIXTURE.zip"
     else:
-        cart = "NIGHTMARES-0.9.0-RC-LOCAL.zip"
+        cart = "NIGHTMARES-1.9.0-CANDIDATE-LOCAL.zip"
     artifacts = {cart: zip_bytes, "artifact.tar": tar_bytes}
     hosting_config = json_bytes({"hosting": {
         "site": phase_a_profile.HOSTING_TARGET,
@@ -303,7 +303,7 @@ def build(commit, tree, out, rollback, profile="firebase-emulator-loopback"):
         "rewrites": [],
     }}) if live else None
     manifest = {
-        "schema": 1, "release": "0.8.0 RC" if rollback else "0.9.0 RC", "profile": profile,
+        "schema": 1, "release": "0.8.0 RC" if rollback else "1.9.0 Candidate", "profile": profile,
         "commit": commit, "tree": tree, "allowlist_sha256": policy_hash,
         "public_root": "excluded", "release_eligible": False, "excluded_git_paths": excluded,
         "entrypoints": [prefix + path for path in policy["entrypoints"]],

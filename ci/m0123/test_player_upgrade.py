@@ -15,7 +15,7 @@ from test_travel_pwa_release import (
 
 BASELINE = 'fa8032eb5bbcff8957234b0e969b594c13f7d034'
 OLD = 'p0-1-080-ritual'
-NEW = 'p0-1-090-m012-5-player'
+NEW = 'p0-1-190-candidate-player'
 MASTER_CACHE = 'p0-2-080-ritual-2-m012-2-r1-master'
 
 
@@ -60,7 +60,7 @@ def run(chrome):
             wait_controller(player, PLAYER)
             cache_state(player, 'player', PLAYER, NEW, OLD)
             expect(player.get_by_role('heading', name='Scheda precedente')).to_be_visible()
-            assert player.evaluate('VERSION') == '2.0.0 RC \u00b7 Nightmares 0.9.0 RC'
+            assert player.evaluate('VERSION') == '2.0.0 RC \u00b7 Nightmares 1.9.0 Candidate'
             assert player.evaluate('legacyKey') == legacy_key
             assert player.evaluate('localStorage.getItem(legacyKey)') == local
             assert player.evaluate('localStorage.getItem(KEY)') is None
@@ -90,7 +90,7 @@ def run(chrome):
 
             with player.expect_navigation():
                 selected['revision'] = BASELINE
-                player_update(player, '2.0.0 RC \u00b7 Nightmares 0.9.0 RC')
+                player_update(player, '2.0.0 RC \u00b7 Nightmares 1.9.0 Candidate')
             wait_controller(player, PLAYER)
             cache_state(player, 'player', PLAYER, OLD, NEW)
             assert player.evaluate('VERSION') == version

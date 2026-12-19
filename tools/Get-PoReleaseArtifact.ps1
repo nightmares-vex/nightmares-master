@@ -75,6 +75,6 @@ for ($part = $root; $null -ne $part; $part = $part.Parent) {
     mode = 'simulation-inputs'
     profile = 'firebase-emulator-loopback'
     inputAclSha256 = (AccessDigest $root.FullName)
-    artifact = (Reference $Candidate 'NIGHTMARES-0.9.0-RC-LOCAL.zip' '0.9.0 RC')
+    artifact = (Reference $Candidate 'NIGHTMARES-1.9.0-CANDIDATE-LOCAL.zip' '1.9.0 Candidate')
     rollback = (Reference $Rollback 'NIGHTMARES-0.8.0-RC-LOCAL-ROLLBACK.zip' '0.8.0 RC')
 } | ConvertTo-Json -Depth 6

@@ -1,6 +1,6 @@
 const scope=self.registration.scope;
 const prefix='twotn-master-rules:'+scope+':';
-const version=prefix+'p0-2-090-m012-5-master-fix01';
+const version=prefix+'p0-2-190-candidate-master';
 const index=new URL('index.html',scope).href;
 const assets=new Set([
     'index.html','ux.css','rules.css','manifest.webmanifest','icon-192.png','icon-512.png',

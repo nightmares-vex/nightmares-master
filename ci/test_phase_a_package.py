@@ -19,7 +19,7 @@ from common import ROOT, git
 from package_rc import MASTER, PLAYER, blob
 from phase_a_profile import HOSTING_TARGET, ORIGIN, PREFIX, PROFILE, STAGE_ORIGIN, STAGING
 
-ZIP_NAME = "NIGHTMARES-0.9.0-RC-STAGING-FIXTURE.zip"
+ZIP_NAME = "NIGHTMARES-1.9.0-CANDIDATE-STAGING-FIXTURE.zip"
 PRODUCTS = (ZIP_NAME, "artifact.tar", "PAYLOAD-MANIFEST.json", "PAYLOAD-SHA256SUMS.txt")
 EXCLUDED = ("", PREFIX, PREFIX + "index.html", PREFIX + "README.md",
             PREFIX + "docs/M012.1/M012.1-PRODUCTION-PACKAGING-ARCHITECTURE.md",
@@ -121,7 +121,7 @@ def test_staging(out, commit, tree):
     first, second = out/"staging-first", out/"staging-second"
     for target in (first, second):
         subprocess.run([*command, "--out", str(target)], cwd=ROOT, timeout=70, check=True)
-    name = "NIGHTMARES-0.9.0-RC-STAGING.zip"
+    name = "NIGHTMARES-1.9.0-CANDIDATE-STAGING.zip"
     config_name = "firebase-hosting-config.json"
     products = (name, config_name, *PRODUCTS[1:])
     for entry in products:
