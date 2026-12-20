@@ -44,6 +44,78 @@ SW_ASSETS = {
 }
 LICENSES = {f"{MASTER}/{name}" for name in ("BESTIARIO-LICENZA.md", "OPEN-GAME-LICENSE.md")}
 PIN = re.compile(r"[a-f0-9]{40}\Z")
+TABLET_COMMIT = "4376d01296214ce493436d57f42c0347bab98413"
+TABLET_TREE = "0e64f8fb8114daa37c77aeeda6df3106605f0a03"
+STABLE_RUNTIME_BLOBS = {
+    f"{MASTER}/index.html": "4fa41ce87655ad2da19f2e77d00e014f9d18ef57",
+    f"{MASTER}/js/app.js": "b7a489035a28f91a4bfc2db06892ba9455694577",
+    f"{MASTER}/js/utility-panel.mjs": "76767542e33f32a9061b22f263028b8052cccc53",
+    f"{MASTER}/js/npc-domain.mjs": "02ab27a4d4288b8836f34eb8145da74269b256a2",
+    f"{MASTER}/js/dragon-data.mjs": "87dc9d66b502165e7ed40f250b80a23bfb7cafea",
+    f"{MASTER}/js/dragon-generator.mjs": "13380e62899fd5274f465ee7a2dae39bd9ad7938",
+    f"{MASTER}/sw.js": "15876beace36481ebf2d8f5ad203cb534708448c",
+    f"{PLAYER}/index.html": "313af24f50a774e7a50d9dcbdb37f4047b1fc12a",
+    f"{PLAYER}/sw.js": "767b957a37bcbbe65e205807fea3e01018428b64",
+}
+
+
+STABLE_NEW_PATHS = {f"{MASTER}/js/dragon-data.mjs", f"{MASTER}/js/dragon-generator.mjs"}
+STAGING_WIP_MODULES = [
+    {"id": "spells", "name": "Incantesimi (WIP)", "icon": "spark", "version": "0.5.0",
+     "description": "Consultazione degli incantesimi in roadmap."},
+    {"id": "treasure", "name": "Tesori (WIP)", "icon": "chest", "version": "0.7.0",
+     "description": "Generazione dei tesori e gestione delle ricompense in roadmap."},
+]
+
+
+def stable_policy(tablet_policy):
+    check(not (set(tablet_policy["files"]) & STABLE_NEW_PATHS), "New runtime paths already in historical policy")
+    return {**tablet_policy, "files": sorted(set(tablet_policy["files"]) | STABLE_NEW_PATHS)}
+
+
+def project_staging_wip(data, live):
+    def extend(match):
+        definition = json.loads(match[1])
+        check(definition.get("name") == ("staging" if live else phase_a_profile.PROFILE)
+              and "wipModules" not in definition, "Unexpected staging projection")
+        definition["wipModules"] = STAGING_WIP_MODULES
+        return "export const DEPLOYMENT = Object.freeze(" + json.dumps(definition, ensure_ascii=False) + ");"
+    return substitute(data.decode("utf-8-sig"), r"(?s)export const DEPLOYMENT = Object\.freeze\((\{.*?\})\);",
+                      extend).encode("utf-8")
+
+
+def is_stable_source(commit):
+    common = git("merge-base", TABLET_COMMIT, commit).decode().strip()
+    check(common in {commit, TABLET_COMMIT}, "Source is outside the accepted release history")
+    return commit != TABLET_COMMIT and common == TABLET_COMMIT
+
+
+def release_metadata(commit, profile, rollback=False):
+    if rollback:
+        check(profile == "firebase-emulator-loopback", "Only the local emulator profile has a rollback build")
+        return "0.8.0 RC", "NIGHTMARES-0.8.0-RC-LOCAL-ROLLBACK.zip", "080"
+    if is_stable_source(commit):
+        variants = {
+            "firebase-emulator-loopback": ("LOCAL", "200-local-emulator"),
+            phase_a_profile.STAGING: ("STAGING", "200-staging"),
+            phase_a_profile.PROFILE: ("STAGING-FIXTURE", "200-staging-fixture"),
+            operational_profile.PROFILE: ("DEFINITIVE-FIXTURE", "200-definitive-fixture"),
+            operational_profile.DEFINITIVE: ("DEFINITIVE", "200-definitive"),
+        }
+        check(profile in variants, "Unsupported Stable profile")
+        variant, label = variants[profile]
+        return "2.0.0 Stable", f"NIGHTMARES-2.0.0-STABLE-{variant}.zip", label
+
+    historical = {
+        "firebase-emulator-loopback": ("NIGHTMARES-1.9.0-CANDIDATE-LOCAL.zip", "190"),
+        phase_a_profile.STAGING: ("NIGHTMARES-1.9.0-CANDIDATE-STAGING.zip", "190-phase-a-staging"),
+        phase_a_profile.PROFILE: ("NIGHTMARES-1.9.0-CANDIDATE-STAGING-FIXTURE.zip", "190-phase-a-staging-fixture"),
+        operational_profile.PROFILE: ("NIGHTMARES-1.9.5-DEFINITIVE-FIXTURE.zip", "195-definitive-fixture"),
+        operational_profile.DEFINITIVE: ("NIGHTMARES-1.9.5-DEFINITIVE.zip", "195-definitive"),
+    }
+    check(profile in historical, "Unsupported historical profile")
+    archive, label = historical[profile]
+    return "1.9.0 Candidate", archive, label
 
 
 def substitute(text, pattern, replacement):
@@ -196,6 +268,13 @@ def inventory(commit, tree, rollback, profile, profile_input=None, profile_input
     operational = profile in operational_profile.PROFILES
     check(staging or operational or profile == policy["profile"], "Unsupported profile")
     check(not ((staging or operational) and rollback), "Only the local emulator profile has a rollback build")
+    stable = not rollback and is_stable_source(commit)
+    if rollback and is_stable_source(actor["commit"]):
+        check(identity(TABLET_COMMIT)["tree"] == TABLET_TREE, "1.9.5 accepted tree differs")
+        historical_policy_bytes = blob(TABLET_COMMIT, POLICY)
+        historical_policy = json.loads(historical_policy_bytes)
+        check(policy == stable_policy(historical_policy), "Stable policy differs before historical rollback")
+        policy_bytes, policy = historical_policy_bytes, historical_policy
     definition = operational_profile.load_input(profile, profile_input, profile_input_sha256, Path(__file__).resolve().parents[1])
     if live:
         check(policy["hosting_staging"] == phase_a_profile.STAGE_POLICY, "Staging profile policy differs")
@@ -233,15 +312,34 @@ def inventory(commit, tree, rollback, profile, profile_input=None, profile_input
         operational_profile.validate_policy(policy.get("hosting_definitive_fixture"), ids)
         check(policy.get("hosting_definitive_external") == operational_profile.EXTERNAL_POLICY,
               "Definitive external input policy differs")
+    if operational or stable:
         qualified = operational_profile.QUALIFIED_COMMIT
         check(identity(qualified)["tree"] == operational_profile.QUALIFIED_TREE, "Qualified payload tree differs")
         previous_policy = json.loads(blob(qualified, POLICY))
-        check({key: value for key, value in policy.items()
+        check(identity(TABLET_COMMIT)["tree"] == TABLET_TREE, "1.9.5 accepted tree differs")
+        tablet_policy = json.loads(blob(TABLET_COMMIT, POLICY))
+        check({key: value for key, value in tablet_policy.items()
                if key not in {"hosting_definitive_fixture", "hosting_definitive_external"}} == previous_policy,
+              "Qualified historical policy or allowlist differs")
+        check(policy == (stable_policy(tablet_policy) if stable else tablet_policy),
               "Qualified policy or allowlist differs")
-        check(len(paths) == 72 and len(projected_paths) == 11, "Definitive fixture path count differs")
-        check(git("ls-tree", "-rz", qualified, "--", *paths) == git("ls-tree", "-rz", commit, "--", *paths),
-              "Qualified runtime source blobs or modes differ")
+        projection_count = 11 if live or operational else 9
+        check(len(paths) == (74 if stable else 72) and len(projected_paths) == projection_count,
+              "Qualified profile path count differs")
+        git("merge-base", "--is-ancestor", qualified, TABLET_COMMIT)
+        git("merge-base", "--is-ancestor", TABLET_COMMIT, commit)
+        historical_paths = tablet_policy["files"]
+        qualified_runtime = git("ls-tree", "-rz", qualified, "--", *historical_paths)
+        tablet_runtime = git("ls-tree", "-rz", TABLET_COMMIT, "--", *historical_paths)
+        check(qualified_runtime == tablet_runtime, "1.9.5 qualified runtime source blobs or modes differ")
+        tablet_track = {}
+        for entry in tablet_runtime.decode().split("\0")[:-1]:
+            meta, name = entry.split("\t", 1)
+            tablet_track[name] = meta.split()
+        check(set(tablet_track) == set(historical_paths), "1.9.5 runtime allowlist differs")
+        changed = {path: track[path][2] for path in paths if track[path] != tablet_track.get(path)}
+        expected = STABLE_RUNTIME_BLOBS if stable else {}
+        check(changed == expected, "Qualified runtime source blobs or modes differ from the approved release delta")
     if live:
         ids = {**ids, "master": phase_a_profile.read_attested_master()}
     files = {}
@@ -253,16 +351,13 @@ def inventory(commit, tree, rollback, profile, profile_input=None, profile_input
             files[path] = operational_profile.project(path, raw, ids, definition)
         else:
             files[path] = phase_a_profile.project(path, raw, ids, live) if staging else project(path, raw, ids)
+        if stable and staging and path == DEPLOYMENT:
+            files[path] = project_staging_wip(files[path], live)
     edges = {path: references(path, files[path]) for path in paths}
     for path, used in edges.items():
         check(used <= files.keys(), f"Runtime references outside the allowlist: {path} -> {sorted(used - files.keys())}")
     role_closure = {}
-    label = {
-        phase_a_profile.STAGING: "190-phase-a-staging",
-        phase_a_profile.PROFILE: "190-phase-a-staging-fixture",
-        operational_profile.PROFILE: "195-definitive-fixture",
-        operational_profile.DEFINITIVE: "195-definitive",
-    }.get(profile, "080" if rollback else "190")
+    _, _, label = release_metadata(commit, profile, rollback)
     for role, entry in zip((MASTER, PLAYER), entries):
         sw = f"{role}/sw.js"
         closure = static_closure((entry, sw), edges)
@@ -326,17 +421,7 @@ def build(commit, tree, out, rollback, profile="firebase-emulator-loopback", pro
         check(not out.is_relative_to(Path(__file__).resolve().parents[1])
               and not any((parent / ".git").exists() for parent in out.parents),
               "Definitive output must be outside any checkout")
-    if rollback:
-        cart = "NIGHTMARES-0.8.0-RC-LOCAL-ROLLBACK.zip"
-    elif live:
-        cart = "NIGHTMARES-1.9.0-CANDIDATE-STAGING.zip"
-    elif operational:
-        cart = ("NIGHTMARES-1.9.5-DEFINITIVE-FIXTURE.zip" if definition.fixture_only
-                else "NIGHTMARES-1.9.5-DEFINITIVE.zip")
-    elif staging:
-        cart = "NIGHTMARES-1.9.0-CANDIDATE-STAGING-FIXTURE.zip"
-    else:
-        cart = "NIGHTMARES-1.9.0-CANDIDATE-LOCAL.zip"
+    release, cart, _ = release_metadata(commit, profile, rollback)
     artifacts = {cart: zip_bytes, "artifact.tar": tar_bytes}
     hosting_config = json_bytes({"hosting": {
         "site": definition.site if operational else phase_a_profile.HOSTING_TARGET,
@@ -346,7 +431,7 @@ def build(commit, tree, out, rollback, profile="firebase-emulator-loopback", pro
         "rewrites": [],
     }}) if live or operational else None
     manifest = {
-        "schema": 1, "release": "0.8.0 RC" if rollback else "1.9.0 Candidate", "profile": profile,
+        "schema": 1, "release": release, "profile": profile,
         "commit": commit, "tree": tree, "allowlist_sha256": policy_hash,
         "public_root": "excluded", "release_eligible": False, "excluded_git_paths": excluded,
         "entrypoints": [prefix + path for path in policy["entrypoints"]],

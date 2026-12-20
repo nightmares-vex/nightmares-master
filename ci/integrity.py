@@ -134,7 +134,7 @@ def packaging_workflow():
     for step, name, files in (
         (upload, "nightmares-pages-local-qualification", {"artifact.tar"}),
         (evidence, "nightmares-release-evidence-local",
-         {"NIGHTMARES-1.9.0-CANDIDATE-LOCAL.zip", "PAYLOAD-MANIFEST.json", "PAYLOAD-SHA256SUMS.txt"}),
+         {"NIGHTMARES-2.0.0-STABLE-LOCAL.zip", "PAYLOAD-MANIFEST.json", "PAYLOAD-SHA256SUMS.txt"}),
     ):
         delivery = step["with"]
         require(delivery["name"] == name and delivery["retention-days"] == "1"
@@ -480,12 +480,46 @@ def review_new_files(dossiers, identities):
     operational_modified = {"ci/phase_a_profile.py", "ci/pages-payload.json", "ci/package_rc.py",
                             "ci/integrity.py", ".github/workflows/nightmares-ci.yml"}
     operational_new = {"ci/operational_profile.py", "ci/test_operational_package.py"}
-    verify_technical_delta(candidate, operational_modified | operational_new, untracked,
-                           mission="1.9.5 definitive synthetic fixture")
+    tablet = "4376d01296214ce493436d57f42c0347bab98413"
+    require(git("rev-parse", f"{tablet}^{{tree}}").decode().strip()
+            == "0e64f8fb8114daa37c77aeeda6df3106605f0a03", "1.9.5 accepted tree differs")
+    git("merge-base", "--is-ancestor", candidate, tablet)
+    git("merge-base", "--is-ancestor", tablet, "HEAD")
+    verify_technical_delta(candidate, operational_modified | operational_new, set(),
+                           mission="1.9.5 definitive synthetic fixture", tip=tablet)
     for status, permitted in (("M", operational_modified), ("A", operational_new)):
-        actual = set(git("diff", "--name-only", "--no-renames", f"--diff-filter={status}", "-z", candidate)
+        actual = set(git("diff", "--name-only", "--no-renames", f"--diff-filter={status}", "-z", candidate, tablet)
                      .decode().split("\0")[:-1])
         require(actual == permitted, f"Unexpected 1.9.5 fixture file operation: {status}")
+    stable_modified = {
+        "alpha-050-rules-rc/js/app.js", "alpha-050-rules-rc/index.html", "alpha-050-rules-rc/sw.js",
+        "ci/rules/test_browser.py", "ci/rules/test_npc_ui.py",
+        "player-050-rules-rc/index.html", "player-050-rules-rc/sw.js",
+        "ci/m0123/test_player_ui.py", "ci/m0123/test_player_upgrade.py",
+        "ci/integrity.py", "ci/package_rc.py", "ci/test_operational_package.py",
+    }
+    reconciliation_modified = {
+        "alpha-050-rules-rc/index.html", "player-050-rules-rc/index.html",
+        "ci/package_rc.py", "ci/operational_profile.py", "ci/test_operational_package.py",
+        "ci/test_phase_a_package.py", "ci/m0123/test_player_upgrade.py", "ci/integrity.py",
+        ".github/workflows/nightmares-pages-package.yml", "tools/Get-PoReleaseArtifact.ps1",
+    }
+    stable_modified |= reconciliation_modified
+    dragon_modified = {
+        "alpha-050-rules-rc/js/app.js", "alpha-050-rules-rc/js/utility-panel.mjs",
+        "alpha-050-rules-rc/js/npc-domain.mjs", "alpha-050-rules-rc/sw.js", "ci/pages-payload.json",
+        "ci/package_rc.py", "ci/test_operational_package.py", "ci/test_phase_a_package.py",
+        "ci/integrity.py", "ci/rules/test-utility.mjs", "ci/rules/test-npcs.mjs",
+        "ci/rules/test_utility_ui.py", "ci/rules/test_npc_ui.py", "ci/suites.json",
+        "ci/m0123/test_player_upgrade.py",
+    }
+    stable_modified |= dragon_modified
+    stable_new = {"alpha-050-rules-rc/js/dragon-data.mjs", "alpha-050-rules-rc/js/dragon-generator.mjs"}
+    verify_technical_delta(tablet, stable_modified | stable_new, untracked, mission="2.0.0 Stable R02 + R02.1 + R03")
+    for status, permitted in (("M", stable_modified), ("A", stable_new)):
+        actual = set(git("diff", "--name-only", "--no-renames", f"--diff-filter={status}", "-z", tablet)
+                     .decode().split("\0")[:-1])
+        require(actual == permitted, f"2.0.0 Stable R03 requires the exact approved {status} delta")
     qualified_later_paths = {
         "alpha-020-b06d2-rc/js/cloud-store.js",
         "alpha-050-rules-rc/js/candidate-cloud.js",
@@ -499,7 +533,7 @@ def review_new_files(dossiers, identities):
     require(design_delta <= (master_scope | historical_integrity | player_ux | operational_paths
                              | qualified_later_paths | block2_paths | m0124_modified | m0124_new
                              | m0125_modified | m0125_new | phase_a_new | phase_a_modified | fix01_modified | candidate_modified
-                             | operational_modified | operational_new | attested_paths),
+                             | operational_modified | operational_new | stable_modified | stable_new | attested_paths),
             "File outside the qualified application, M012.3-R1 or attested evidence scope modified")
     private_assets = {"rules-data.mjs", "defects-data.mjs", "prices-data.mjs", "FONTI-REGOLE.md"}
     for path in (ROOT / 'alpha-050-rules-rc').rglob('*'):

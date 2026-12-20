@@ -1,4 +1,6 @@
 import { canonical } from '../../alpha-020-b06d2-rc/js/backup.js';
+import { dragonBreeds, dragonAges, dragonAlignments } from './dragon-data.mjs';
+import { dragonFields, dragonNotes } from './dragon-generator.mjs';
 
 export const NPC_PATH = 'masterContent/v1/npcs';
 export const NPC_CAPACITY = 400;
@@ -134,6 +136,17 @@ export function searchNpcs(entries, query) {
 }
 
 export function npcFromProposal(proposal) {
+    if (proposal?.kind === 'dragon') {
+        const dragon = proposal.dragon;
+        if (!hasOnly(dragon, Object.keys(dragonFields)) ||
+            Object.keys(dragonFields).some(key => typeof dragon[key] !== 'string' || !dragon[key].trim()) ||
+            !Object.hasOwn(dragonBreeds, dragon.breed) || !Object.hasOwn(dragonAges, dragon.age) ||
+            !dragonAlignments.includes(dragon.alignment)) throw Error('Proposta draconica non valida.');
+        return normalizeNpc({
+            name: dragon.name, race: 'Drago ' + dragonBreeds[dragon.breed].label.toLocaleLowerCase('it'),
+            age: dragonAges[dragon.age], notes: dragonNotes(dragon),
+        });
+    }
     if (!Object.hasOwn(raceLabels, proposal.race) || !Object.hasOwn(sexLabels, proposal.sex) ||
         !Object.hasOwn(ageLabels, proposal.age)) throw Error('Proposta di nome non valida.');
     return normalizeNpc({

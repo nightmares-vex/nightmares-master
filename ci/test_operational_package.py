@@ -16,8 +16,35 @@ from common import FIXTURES, ROOT
 from project_deployment import script_hash
 
 
-ZIP_NAMES = {operational.PROFILE: "NIGHTMARES-1.9.5-DEFINITIVE-FIXTURE.zip",
-             operational.DEFINITIVE: "NIGHTMARES-1.9.5-DEFINITIVE.zip"}
+TABLET_ZIP_NAMES = {operational.PROFILE: "NIGHTMARES-1.9.5-DEFINITIVE-FIXTURE.zip",
+                    operational.DEFINITIVE: "NIGHTMARES-1.9.5-DEFINITIVE.zip"}
+STABLE_ZIP_NAMES = {operational.PROFILE: "NIGHTMARES-2.0.0-STABLE-DEFINITIVE-FIXTURE.zip",
+                    operational.DEFINITIVE: "NIGHTMARES-2.0.0-STABLE-DEFINITIVE.zip"}
+TABLET_CACHE_BASES = {packager.MASTER: "p0-2-190-candidate-master",
+                      packager.PLAYER: "p0-1-190-candidate-player"}
+STABLE_CACHE_BASES = {packager.MASTER: "p0-2-200-stable-master",
+                      packager.PLAYER: "p0-1-200-stable-player"}
+# Attested R03-B2.1 artificial inputs and delivery digests on TABLET_COMMIT/TABLET_TREE.
+TABLET_INPUT_SHA256 = {
+    operational.PROFILE: "51e78b61798a0fcb8d752245667e6c8796d8956ce52154ef41b485480c5465a7",
+    operational.DEFINITIVE: "6bc714f74028d3ef91bf82b99092744ad98d986cc1c56413d2b34351a191d7f2",
+}
+TABLET_ARTIFACTS = {
+    operational.PROFILE: {
+        TABLET_ZIP_NAMES[operational.PROFILE]: "32d9390824ba95fad8608eda72196b0a4d07515e7c75d86fa160b29cd866dc7e",
+        "artifact.tar": "d9ac7372c97863ff61bbd3105fe441957dfb31da4237ffbc63de4855eb4219da",
+        "PAYLOAD-MANIFEST.json": "439782e7bc75ad679d2f5cc91749928b867037d14d2e0da0a62188430a3307b3",
+        "PAYLOAD-SHA256SUMS.txt": "819e8f08b6b96fd28c33bf5de8b8950cfae1cbb937caf589b3a90004b4262af4",
+        "firebase-hosting-config.json": "db75fe4ca532317808c4d01d1f0ec78689e3f2436ae368daa67bfbfe941baf32",
+    },
+    operational.DEFINITIVE: {
+        TABLET_ZIP_NAMES[operational.DEFINITIVE]: "488849036fab3520451ff63cb67833c2f798adb1bf8c2dd25d61fdb28bd44f42",
+        "artifact.tar": "fc9cab836f03b5a1bc7fb9a6a8c0b5c6a2aa7f3d769fb7b51277555ae87d5fa0",
+        "PAYLOAD-MANIFEST.json": "4e09f49382cc64639b1654f392598ec44b58274dd26cb765213534afa6f08431",
+        "PAYLOAD-SHA256SUMS.txt": "c45c43ba299bc00ec6865d080e83ab1d354fe581c4f5fb353ea3f524d55d70d9",
+        "firebase-hosting-config.json": "80a3116912c938a0d29bfbd4fb9c98813d2107fafbf3154f4b0f502d2d309fca",
+    },
+}
 PRODUCTS = ("artifact.tar", "PAYLOAD-MANIFEST.json", "PAYLOAD-SHA256SUMS.txt", "firebase-hosting-config.json")
 REFERENCE_ZIPS = {
     "firebase-emulator-loopback": "7a3c286bc9fb77560449121755a3eac1418887dce76c13286d08de7b1a30a57b",
@@ -62,6 +89,31 @@ def prepare_inputs(out):
         operational.PROFILE: (fixture, write_input(out / "synthetic-fixture-input.json", fixture)),
         operational.DEFINITIVE: (live_shape, write_input(out / "artificial-definitive-input.json", live_shape)),
     }
+
+
+def verify_release_metadata(commit):
+    historical = {
+        "firebase-emulator-loopback": ("NIGHTMARES-1.9.0-CANDIDATE-LOCAL.zip", "190"),
+        phase.STAGING: ("NIGHTMARES-1.9.0-CANDIDATE-STAGING.zip", "190-phase-a-staging"),
+        phase.PROFILE: ("NIGHTMARES-1.9.0-CANDIDATE-STAGING-FIXTURE.zip", "190-phase-a-staging-fixture"),
+        operational.PROFILE: (TABLET_ZIP_NAMES[operational.PROFILE], "195-definitive-fixture"),
+        operational.DEFINITIVE: (TABLET_ZIP_NAMES[operational.DEFINITIVE], "195-definitive"),
+    }
+    stable = {
+        "firebase-emulator-loopback": ("NIGHTMARES-2.0.0-STABLE-LOCAL.zip", "200-local-emulator"),
+        phase.STAGING: ("NIGHTMARES-2.0.0-STABLE-STAGING.zip", "200-staging"),
+        phase.PROFILE: ("NIGHTMARES-2.0.0-STABLE-STAGING-FIXTURE.zip", "200-staging-fixture"),
+        operational.PROFILE: (STABLE_ZIP_NAMES[operational.PROFILE], "200-definitive-fixture"),
+        operational.DEFINITIVE: (STABLE_ZIP_NAMES[operational.DEFINITIVE], "200-definitive"),
+    }
+    for profile, (name, label) in historical.items():
+        assert packager.release_metadata(packager.TABLET_COMMIT, profile) == ("1.9.0 Candidate", name, label)
+    for profile, (name, label) in stable.items():
+        assert packager.release_metadata(commit, profile) == ("2.0.0 Stable", name, label)
+    assert packager.release_metadata(commit, "firebase-emulator-loopback", True) == (
+        "0.8.0 RC", "NIGHTMARES-0.8.0-RC-LOCAL-ROLLBACK.zip", "080")
+    reject(lambda: packager.release_metadata(commit, operational.DEFINITIVE, True))
+    reject(lambda: packager.release_metadata(commit, "unknown-profile"))
 
 
 def verify_input_rejections(commit, tree, out, prepared):
@@ -122,6 +174,8 @@ def verify_binding_scan(definition):
     reject(lambda: packager.scan_text(operational.scan_input_binding(phase.CONFIG, extra, definition), phase.CONFIG, protected))
     reject(lambda: packager.scan_text(operational.scan_input_binding(phase.BINDINGS, extra, definition), phase.BINDINGS, protected))
     reject(lambda: operational.check_isolation(phase.CONFIG, phase.STAGE_ORIGIN.encode(), definition))
+    for label in (b"200-staging", b"200-staging-fixture", b"200-local-emulator"):
+        reject(lambda: operational.check_isolation(phase.CONFIG, label, definition))
     reject(lambda: operational.check_isolation(phase.CONFIG, b"https://foreign-fixture.web.app", definition))
 
 
@@ -168,9 +222,56 @@ def verify_policy_rejections(commit, tree, out, fixture_args):
         with patch.object(packager, "git", side_effect=mode_override):
             reject(lambda: packager.inventory(commit, tree, False, operational.PROFILE, *fixture_args))
 
+    for path in (".nojekyll", f"{packager.MASTER}/js/app.js"):
+        def blob_override(*args):
+            result = original_git(*args)
+            if args == ("ls-tree", "-rz", commit):
+                pattern = rb"100644 blob [0-9a-f]{40}\t" + re.escape(path.encode()) + rb"\x00"
+                result, count = re.subn(pattern, lambda _: b"100644 blob " + b"0" * 40 + b"\t"
+                                        + path.encode() + b"\x00", result)
+                assert count == 1
+            return result
+        with patch.object(packager, "git", side_effect=blob_override):
+            reject(lambda: packager.inventory(commit, tree, False, operational.PROFILE, *fixture_args))
+
+
+def cache_base(worker, role):
+    text = worker.decode("utf-8-sig")
+    declaration, prefix = ("version", "prefix") if role == packager.MASTER else ("CACHE", "PREFIX")
+    scope = "scope" if role == packager.MASTER else "self.registration.scope"
+    application = "master" if role == packager.MASTER else "player"
+    expected_prefix = f"const {prefix}='twotn-{application}-rules:'+{scope}+':';"
+    assert text.count(expected_prefix) == 1
+    versions = re.findall(rf"(?m)^const {declaration}={prefix}\+'([^']+)';$", text)
+    assert len(versions) == 1
+    return versions[0]
+
+
+def verify_projected_cache(worker, role, base, label):
+    assert cache_base(worker, role) == f"{base}-local-{label}", role
+
+
+def verify_wip_projection(data, staging):
+    definitions = re.findall(rb"export const DEPLOYMENT = Object\.freeze\((\{.*?\})\);", data, re.S)
+    assert len(definitions) == 1
+    definition = json.loads(definitions[0])
+    if staging:
+        modules = definition["wipModules"]
+        assert [(module["id"], module["name"]) for module in modules] == [
+            ("spells", "Incantesimi (WIP)"), ("treasure", "Tesori (WIP)")]
+        assert modules == packager.STAGING_WIP_MODULES
+        assert definition["name"] in {"staging", "staging-fixture"}
+    else:
+        assert "wipModules" not in definition
+
 
 def verify_payload(directory, commit, tree, definition):
+    tablet = commit == packager.TABLET_COMMIT
+    names = TABLET_ZIP_NAMES if tablet else STABLE_ZIP_NAMES
+    bases = TABLET_CACHE_BASES if tablet else STABLE_CACHE_BASES
     manifest = json.loads((directory / "PAYLOAD-MANIFEST.json").read_bytes())
+    assert manifest["release"] == ("1.9.0 Candidate" if tablet else "2.0.0 Stable")
+    assert set(manifest["archives"]) == {names[definition.profile], "artifact.tar"}
     assert (manifest["commit"], manifest["tree"], manifest["profile"]) == (commit, tree, definition.profile)
     assert manifest["release_eligible"] is False and manifest["fixture_only"] is definition.fixture_only
     assert manifest["firebase_auth_enabled"] is (not definition.fixture_only) and manifest["public_root"] == "excluded"
@@ -187,10 +288,13 @@ def verify_payload(directory, commit, tree, definition):
     assert manifest["hosting_config"]["sha256"] == digest(config)
     rows = manifest["files"]
     projections = {phase.PREFIX + path for path in phase.STAGE_FILES}
-    assert len(rows) == 72 and len({row["path"] for row in rows}) == 72
+    path_count = 72 if tablet else 74
+    assert len(rows) == path_count and len({row["path"] for row in rows}) == path_count
     assert {row["path"] for row in rows if row["projection"] == definition.profile} == projections
-    assert sum(row["projection"] == "git-blob" for row in rows) == 61
-    with ZipFile(directory / ZIP_NAMES[definition.profile]) as archive:
+    assert sum(row["projection"] == "git-blob" for row in rows) == (61 if tablet else 63)
+    historical_paths = set(json.loads(packager.blob(packager.TABLET_COMMIT, packager.POLICY))["files"])
+    changed_direct, new_direct = set(), set()
+    with ZipFile(directory / names[definition.profile]) as archive:
         assert archive.namelist() == [row["path"] for row in rows]
         for row in rows:
             path = row["path"]
@@ -198,13 +302,30 @@ def verify_payload(directory, commit, tree, definition):
             assert path.startswith(phase.PREFIX) and digest(value) == row["sha256"]
             assert value == (directory / "payload" / path).read_bytes()
             if row["projection"] == "git-blob":
-                assert value == packager.blob(operational.QUALIFIED_COMMIT, path.removeprefix(phase.PREFIX))
+                source = path.removeprefix(phase.PREFIX)
+                assert value == packager.blob(commit, source)
+                if source not in historical_paths:
+                    new_direct.add(source)
+                elif value != packager.blob(packager.TABLET_COMMIT, source):
+                    changed_direct.add(source)
+        assert changed_direct == (set() if tablet else {
+            f"{packager.MASTER}/js/app.js", f"{packager.MASTER}/js/utility-panel.mjs",
+            f"{packager.MASTER}/js/npc-domain.mjs"})
+        assert new_direct == (set() if tablet else packager.STABLE_NEW_PATHS)
+        if not tablet:
+            deployment = archive.read(phase.PREFIX + phase.DEPLOYMENT)
+            app = archive.read(phase.PREFIX + f"{packager.MASTER}/js/app.js")
+            verify_wip_projection(deployment, False)
+            assert b"id:'spells'" not in app and b"id:'treasure'" not in app
+            assert b"Incantesimi (WIP)" not in app and b"Tesori (WIP)" not in app
         for role in (packager.MASTER, packager.PLAYER):
             folder = phase.PREFIX + role + "/"
             metadata = json.loads(archive.read(folder + "manifest.webmanifest"))
             assert (metadata["id"], metadata["scope"], metadata["start_url"]) == ("./", "./", "./index.html")
-            label = b"195-definitive-fixture" if definition.fixture_only else b"195-definitive"
-            assert label in archive.read(folder + "sw.js")
+            label = ("195" if tablet else "200") + ("-definitive-fixture" if definition.fixture_only else "-definitive")
+            verify_projected_cache(archive.read(folder + "sw.js"), role, bases[role], label)
+            for filename in ("manifest.webmanifest", "icon-192.png", "icon-512.png"):
+                assert archive.read(folder + filename) == packager.blob(packager.TABLET_COMMIT, f"{role}/{filename}")
             assert definition.database_url.encode() in archive.read(folder + "index.html")
         player = archive.read(phase.PREFIX + phase.PLAYER_HTML).decode()
         assert "const STORAGE_PREFIX='twotn-player-definitive:';" in player
@@ -214,6 +335,10 @@ def verify_payload(directory, commit, tree, definition):
         master = archive.read(phase.PREFIX + phase.MASTER_CLOUD)
         assert b"currentUser?.uid === masterUid && navigator.onLine" in master
         assert b"if(!ready()||suspended)" in master
+        version = "2.0.0 RC \u00b7 Nightmares 1.9.0 Candidate" if tablet else "2.0.0 Stable"
+        assert f"const VERSION='{version}'" in player
+        assert ("1.9.0 Candidate" if tablet else "2.0.0 Stable") in archive.read(
+            phase.PREFIX + phase.MASTER_HTML).decode()
         for path in (phase.CLOUD_STORE, phase.DEPLOYMENT):
             adapter = archive.read(phase.PREFIX + path)
             assert (b"FIREBASE_DEFINITIVE_FIXTURE_TRANSPORT_DISABLED" in adapter) is definition.fixture_only
@@ -315,46 +440,107 @@ stop();
     subprocess.run(["node", "--input-type=module"], input=script, text=True, cwd=ROOT, timeout=30, check=True)
 
 
-def verify_reference_zip(commit, tree, profile):
-    files, *_ = packager.inventory(commit, tree, False, profile)
+def verify_reference_zip(profile):
+    # Reconstruct the accepted release in this test only. The public packager
+    # continues to require a clean checkout and the explicit current HEAD pins.
+    original_identity = packager.identity
+    with patch.object(packager, "identity", side_effect=lambda ref: original_identity(
+            packager.TABLET_COMMIT if ref == "HEAD" else ref)):
+        files, *_ = packager.inventory(packager.TABLET_COMMIT, packager.TABLET_TREE, False, profile)
     prefix = "" if profile == "firebase-emulator-loopback" else phase.PREFIX
     zipped, _ = packager.archives({prefix + path: data for path, data in files.items()})
     assert digest(zipped) == REFERENCE_ZIPS[profile], profile
+    return files
 
 
-def verify_staging_reference(commit, tree, reference):
+def verify_historical_definitive(out, definition, params):
+    profile = definition.profile
+    assert definition.input_sha256 == TABLET_INPUT_SHA256[profile]
+    historical = out / f"tablet-{profile}"
+    original_identity = packager.identity
+    with patch.object(packager, "identity", side_effect=lambda ref: original_identity(
+            packager.TABLET_COMMIT if ref == "HEAD" else ref)):
+        packager.build(packager.TABLET_COMMIT, packager.TABLET_TREE, historical, False, profile, *params)
+    for name, expected in TABLET_ARTIFACTS[profile].items():
+        assert digest((historical / name).read_bytes()) == expected, name
+    verify_payload(historical, packager.TABLET_COMMIT, packager.TABLET_TREE, definition)
+
+
+def verify_historical_rollback():
+    # The Stable allowlist has two additions; the accepted rollback keeps its original policy and bytes.
+    base = json.loads(packager.blob(packager.TABLET_COMMIT, packager.POLICY))["approval_base"]
+    original_identity = packager.identity
+    with patch.object(packager, "identity", side_effect=lambda ref: original_identity(
+            packager.TABLET_COMMIT if ref == "HEAD" else ref)):
+        historical = packager.inventory(base["commit"], base["tree"], True, "firebase-emulator-loopback")
+    current = packager.inventory(base["commit"], base["tree"], True, "firebase-emulator-loopback")
+    assert current == historical and len(current[0]) == 72
+    assert packager.archives(current[0]) == packager.archives(historical[0])
+
+
+def verify_updated_synthetic_zip(commit, tree, profile):
+    historical = verify_reference_zip(profile)
+    first, *_ = packager.inventory(commit, tree, False, profile)
+    second, *_ = packager.inventory(commit, tree, False, profile)
+    assert set(first) == set(second) == set(historical) | packager.STABLE_NEW_PATHS and len(first) == 74
+    changed = {path for path in first if first[path] != historical.get(path)}
+    expected = set(packager.STABLE_RUNTIME_BLOBS)
+    if profile == phase.PROFILE:
+        expected.add(phase.DEPLOYMENT)
+        verify_wip_projection(first[phase.DEPLOYMENT], True)
+    else:
+        # The loopback projection uses a JS object literal rather than JSON.
+        assert b'"wipModules"' not in first[phase.DEPLOYMENT] and b"'wipModules'" not in first[phase.DEPLOYMENT]
+    assert changed == expected
+    labels = ("190", "200-local-emulator") if profile == "firebase-emulator-loopback" else (
+        "190-phase-a-staging-fixture", "200-staging-fixture")
+    for role in (packager.MASTER, packager.PLAYER):
+        path = f"{role}/sw.js"
+        verify_projected_cache(historical[path], role, TABLET_CACHE_BASES[role], labels[0])
+        verify_projected_cache(first[path], role, STABLE_CACHE_BASES[role], labels[1])
+    prefix = "" if profile == "firebase-emulator-loopback" else phase.PREFIX
+    assert packager.archives({prefix + path: data for path, data in first.items()}) == packager.archives(
+        {prefix + path: data for path, data in second.items()})
+
+
+def verify_staging_reference(reference):
     assert digest(reference.read_bytes()) == REFERENCE_ZIPS[phase.STAGING]
     with ZipFile(reference) as archive:
         config = archive.read(phase.PREFIX + phase.CONFIG)
     assignments = re.findall(rb"masterUid\s*=\s*['\"]([A-Za-z0-9]{28})['\"]", config)
     assert len(assignments) == 1 and digest(assignments[0]) == phase.STAGE_POLICY["master_uid_sha256"]
     with patch.object(phase, "read_attested_master", return_value=assignments[0].decode("ascii")):
-        verify_reference_zip(commit, tree, phase.STAGING)
+        historical = verify_reference_zip(phase.STAGING)
+    for role in (packager.MASTER, packager.PLAYER):
+        verify_projected_cache(historical[f"{role}/sw.js"], role, TABLET_CACHE_BASES[role], "190-phase-a-staging")
 
 
 def run(out, staging_reference=None):
     commit, tree = packager.git("rev-parse", "HEAD", "HEAD^{tree}").decode().splitlines()
     out.mkdir(parents=True, exist_ok=False)
     prepared = prepare_inputs(out)
+    verify_release_metadata(commit)
     with patch.object(phase, "read_attested_master", side_effect=AssertionError("Unexpected Hosting access")):
         verify_input_rejections(commit, tree, out, prepared)
         verify_policy_rejections(commit, tree, out, prepared[operational.PROFILE][1])
         for profile, (_, params) in prepared.items():
             definition = operational.load_input(profile, *params, ROOT)
             verify_binding_scan(definition)
+            verify_historical_definitive(out, definition, params)
             first, second = out / f"{profile}-first", out / f"{profile}-second"
             for directory in (first, second):
                 packager.build(commit, tree, directory, False, profile, *params)
-            for name in (*PRODUCTS, ZIP_NAMES[profile]):
+            for name in (*PRODUCTS, STABLE_ZIP_NAMES[profile]):
                 assert (first / name).read_bytes() == (second / name).read_bytes(), name
             verify_payload(first, commit, tree, definition)
             verify_runtime(first, definition)
-        verify_reference_zip(commit, tree, "firebase-emulator-loopback")
-        verify_reference_zip(commit, tree, phase.PROFILE)
+        verify_updated_synthetic_zip(commit, tree, "firebase-emulator-loopback")
+        verify_updated_synthetic_zip(commit, tree, phase.PROFILE)
+        verify_historical_rollback()
     if staging_reference is not None:
-        verify_staging_reference(commit, tree, staging_reference)
+        verify_staging_reference(staging_reference)
     print("PASS | both definitive profile paths with artificial inputs, pinned runtime and deterministic offline packaging")
-    print("PASS | historical loopback and staging-fixture ZIP bytes")
+    print("PASS | historical artificial definitive artifacts, loopback and staging-fixture ZIP bytes and exact deterministic Stable delta")
     print("PASS | historical staging ZIP bytes" if staging_reference is not None else
           "N/T | historical staging ZIP requires the local pinned reference")
 

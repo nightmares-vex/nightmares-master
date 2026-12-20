@@ -9,6 +9,35 @@ import { makeNpcBackup, parseNpcBackup } from '../../alpha-050-rules-rc/js/npc-b
 import { NpcConflict, createNpcStore } from '../../alpha-050-rules-rc/js/npc-store.mjs';
 import { ages, races, sexes, generateNames } from '../../alpha-050-rules-rc/js/name-generator.mjs';
 import { nameData } from '../../alpha-050-rules-rc/js/name-data.mjs';
+import { generateDragon, dragonNotes } from '../../alpha-050-rules-rc/js/dragon-generator.mjs';
+
+test('DRAGON · narrative proposal maps to the existing PNG contract without a write', () => {
+    const dragon = { ...generateDragon({ breed: 'red', age: 'adult' }, () => 0), name: 'Figura sintetica draconica' };
+    const mapped = npcFromProposal({ kind: 'dragon', dragon });
+    assert.deepEqual(mapped, { name: dragon.name, race: 'Drago rosso', age: 'Adulto', notes: dragonNotes(dragon) });
+    assert.deepEqual(Object.keys(mapped).sort(), ['age', 'name', 'notes', 'race']);
+    assert.ok(mapped.notes.includes('Indole (allineamento):'));
+    assert.equal(saveNpc({}, mapped, { creation: 'a'.repeat(32) }).n000.notes, mapped.notes);
+});
+
+test('DRAGON · 700-character notes boundary is exact, with no silent truncation', () => {
+    const dragon = generateDragon({ breed: 'blue', age: 'young' }, () => 0);
+    const length = dragonNotes({ ...dragon, appearance: '' }).length;
+    const exact = { ...dragon, appearance: 'x'.repeat(700 - length) };
+    assert.equal(npcFromProposal({ kind: 'dragon', dragon: exact }).notes.length, 700);
+    assert.throws(() => npcFromProposal({ kind: 'dragon', dragon: { ...exact, appearance: exact.appearance + 'x' } }));
+    assert.throws(() => npcFromProposal({ kind: 'dragon', dragon: { ...dragon, name: 'x'.repeat(121) } }));
+});
+
+test('DRAGON · invalid or incompatible proposal is refused and names remain compatible', () => {
+    const dragon = generateDragon({}, () => 0);
+    for (const invalid of [{ ...dragon, breed: 'unknown' }, { ...dragon, age: 'unknown' },
+        { ...dragon, alignment: 'unknown' }, { ...dragon, motivation: '' }, { ...dragon, hp: 100 }]) {
+        assert.throws(() => npcFromProposal({ kind: 'dragon', dragon: invalid }));
+    }
+    const proposal = generateNames({ race: 'human', sex: 'male', age: 'adult', includeSurname: false }, () => 0)[0];
+    assert.deepEqual(npcFromProposal(proposal), { name: proposal.displayName, race: 'Umano', sex: 'Maschile', age: 'Adulto' });
+});
 
 const first = '1'.repeat(32), second = '2'.repeat(32);
 const realm = 'https://fixture.example.invalid';

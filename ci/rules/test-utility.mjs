@@ -3,8 +3,96 @@ import test from 'node:test';
 import { nameData } from '../../alpha-050-rules-rc/js/name-data.mjs';
 import { ages, races, sexes, generateNames } from '../../alpha-050-rules-rc/js/name-generator.mjs';
 import { calculateTrauma } from '../../alpha-050-rules-rc/js/trauma-calculator.mjs';
+import { dragonBreeds, dragonAges, dragonAlignments } from '../../alpha-050-rules-rc/js/dragon-data.mjs';
+import { dragonFields, dragonNames, generateDragon, regenerateDragonField, dragonNotes } from '../../alpha-050-rules-rc/js/dragon-generator.mjs';
 
 const filters = { race: 'human', sex: 'male', age: 'adult', includeSurname: false };
+
+test('DRAGON · exact permitted corpus and finite breed-specific phonetic combinations', () => {
+    const breeds = Object.keys(dragonBreeds);
+    const corpus = breeds.flatMap(breed => dragonBreeds[breed].names);
+    assert.equal(breeds.length, 10);
+    assert.equal(corpus.length, 97);
+    assert.equal(new Set(corpus).size, 87);
+    assert.equal(Object.keys(dragonAges).length, 12);
+    assert.equal(dragonAlignments.length, 9);
+    for (const breed of breeds) {
+        const { names, combinations } = dragonBreeds[breed];
+        assert.equal(combinations.length, 3);
+        for (const [prefix, suffix] of combinations) {
+            assert.ok(names.some(name => name.startsWith(prefix)));
+            assert.ok(names.some(name => name.endsWith(suffix)));
+        }
+        assert.deepEqual(dragonNames(breed), [...names, ...combinations.map(parts => parts.join(''))]);
+    }
+    const catalogue = breeds.flatMap(dragonNames);
+    assert.equal(catalogue.length, 127);
+    assert.equal(new Set(catalogue).size, 117);
+});
+
+test('DRAGON · every pair of fixed breed and age generates all eight narrative fields', () => {
+    for (const breed of Object.keys(dragonBreeds)) {
+        for (const age of Object.keys(dragonAges)) {
+            const dragon = generateDragon({ breed, age }, () => 0.999);
+            assert.equal(dragon.breed, breed);
+            assert.equal(dragon.age, age);
+            assert.deepEqual(Object.keys(dragon).sort(), Object.keys(dragonFields).sort());
+            assert.ok(Object.values(dragon).every(value => typeof value === 'string' && value.trim()));
+            assert.ok(dragonNames(breed).includes(dragon.name));
+            assert.ok(dragonNotes(dragon).length <= 700);
+        }
+    }
+});
+
+test('DRAGON · optional filters and all nine alignments for every breed', () => {
+    const seenBreed = new Set(), seenAge = new Set();
+    for (let index = 0; index < 120; index++) {
+        const dragon = generateDragon({}, () => (index + 0.5) / 120);
+        seenBreed.add(dragon.breed);
+        seenAge.add(dragon.age);
+    }
+    assert.equal(seenBreed.size, 10);
+    assert.equal(seenAge.size, 12);
+    for (const breed of Object.keys(dragonBreeds)) {
+        const alignments = new Set(dragonAlignments.map((_, index) =>
+            generateDragon({ breed }, () => (index + 0.5) / 9).alignment));
+        assert.deepEqual(alignments, new Set(dragonAlignments));
+        assert.ok(Object.hasOwn(dragonAges, generateDragon({ breed }, () => 0).age));
+    }
+    assert.equal(generateDragon({ age: 'adult' }, () => 0).age, 'adult');
+});
+
+test('DRAGON · deterministic generation preserves the catalogue and can regenerate the entire result', () => {
+    const before = JSON.stringify(dragonBreeds);
+    const first = generateDragon({}, () => 0);
+    assert.deepEqual(generateDragon({}, () => 0), first);
+    assert.notDeepEqual(generateDragon({}, () => 0.999), first);
+    assert.equal(JSON.stringify(dragonBreeds), before);
+});
+
+test('DRAGON · reroll changes exactly its field and preserves edited fields', () => {
+    const original = generateDragon({ breed: 'red', age: 'adult' }, () => 0);
+    const result = { ...original, name: 'Nome sintetico', appearance: 'Aspetto sintetico',
+        personality: 'Personalità sintetica', motivation: 'Motivazione sintetica', peculiarity: 'Peculiarità sintetica' };
+    for (const field of Object.keys(dragonFields)) {
+        const rerolled = regenerateDragonField(result, field, () => 0);
+        assert.notEqual(rerolled[field], result[field]);
+        for (const other of Object.keys(dragonFields)) {
+            if (other !== field) assert.equal(rerolled[other], result[other]);
+        }
+    }
+    assert.equal(result.name, 'Nome sintetico');
+});
+
+test('DRAGON · invalid filters, field and random source are rejected', () => {
+    for (const input of [{ breed: 'unknown' }, { age: 'unknown' }, { breed: null }, { age: 0 }]) {
+        assert.throws(() => generateDragon(input, () => 0), RangeError);
+    }
+    assert.throws(() => dragonNames('unknown'), RangeError);
+    const dragon = generateDragon({}, () => 0);
+    assert.throws(() => regenerateDragonField(dragon, 'invalid', () => 0), RangeError);
+    for (const value of [-1, 1, NaN, Infinity]) assert.throws(() => generateDragon({}, () => value), RangeError);
+});
 
 for (const race of races) {
     test(`GEN-001 · ${race}: availability and distinct names for every fixed sex and age`, () => {

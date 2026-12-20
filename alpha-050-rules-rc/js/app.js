@@ -5,6 +5,7 @@ import {makeBackup,parseBackup,archiveSummary,canonical,MAX_BACKUP_BYTES} from '
 import {initialState,apply,xpTotal,elapsed} from '../../alpha-020-b06d2-rc/js/session-domain.js';
 import {previewStore} from './candidate-preview.js';
 import {resolveEnvironment} from './environment.js';
+import {DEPLOYMENT} from '../../player-050-rules-rc/deployment.mjs';
 import {makeAttendanceList, makeMessageHistory} from './ux-elements.js';
 import {createCalendarPanel} from './calendar-panel.js';
 import {previewCalendar} from './calendar-store.js';
@@ -13,7 +14,8 @@ import {previewCombat} from './combat-store.mjs';
 import {createWorld} from './world-panel.mjs';
 import {createDmScreen} from './dm-screen.mjs';
 import {backupManifest,manifestPanel} from './backup-manifest.mjs';
-// Registro dei moduli: le release indicano disponibilità futura, non funzionalità attive.
+// Le sole definizioni WIP provengono dalla proiezione staging autorizzata.
+const stagingModules=['staging','staging-fixture'].includes(DEPLOYMENT.name)&&Array.isArray(DEPLOYMENT.wipModules)?DEPLOYMENT.wipModules:[];
 const modules = [
  {id:'home',name:'Home',icon:'home',version:'0.1.0',description:'Dashboard operativa della campagna.'},
  {id:'session',name:'Sessione',icon:'users',version:'0.2.0',description:'Lobby, presenze, timer, esperienza e gestione della sessione.'},
@@ -22,33 +24,31 @@ const modules = [
  {id:'accounts',name:'Account',icon:'user',version:'0.2.0',description:'Associazioni univoche account e personaggi.'},
  {id:'archive',name:'Archivio',icon:'chest',version:'0.2.0',description:'Backup JSON, verifica integrità e ripristino controllato.'},
  {id:'calendar',name:'Calendario',icon:'calendar',version:'0.3.0',description:'Calendario della Ferita, data corrente e ricorrenze.'},
- {id:'places',name:'Luoghi',icon:'pin',version:'0.5.0',description:'Posizione della campagna e cronologia delle sessioni.'},
+ {id:'places',name:'Luoghi',icon:'pin',version:'0.5.0',description:'Registro delle località, Pressione Locale, Cerchi Abiurativi e storico delle variazioni.'},
  {id:'combat',name:'Combattimento',icon:'sword',version:'0.4.0',description:'Iniziativa, ordine dei turni e supporto al combattimento.'},
  {id:'bestiary',name:'Bestiario',icon:'book',version:'0.4.0',description:'Consultazione delle creature e collegamento all’iniziativa.'},
  {id:'dm',name:'DM Screen',icon:'panel',version:'0.5.0',description:'Riferimenti rapidi e regole di consultazione.'},
- {id:'spells',name:'Incantesimi',icon:'spark',version:'0.5.0',description:'Consultazione degli incantesimi.'},
  {id:'travel',name:'Viaggi e percorsi',icon:'route',version:'0.6.0',description:'Percorsi, distanze e tempi di viaggio.'},
  {id:'prices',name:'Prezzi',icon:'coin',version:'0.5.0',description:'Prezzi SRD, servizi e condizioni di campagna.'},
  {id:'utility',name:'Utility',icon:'pen',version:'0.7.0',description:'Strumenti per la plancia Master.'},
  {id:'names',name:'Generatore di nomi',icon:'pen',version:'0.7.0',description:'Cinque nomi su misura per razza, sesso e fascia d’età.'},
  {id:'trauma',name:'Calcolatore Trauma',icon:'gauge',version:'0.7.0',description:'Soglia di Trauma e CD Tempra per una singola fonte di danno.'},
- {id:'dragons',name:'Draghi',icon:'spark',version:'0.7.0',description:'Strumenti per la creazione di draghi.'},
+ {id:'dragons',name:'Generatore draconico',icon:'spark',version:'2.0.0',description:'Draghi narrativi per stirpe ed età.'},
  {id:'npc',name:'Registro PNG',navName:'PNG',icon:'user',version:'0.7.0',description:'Registro dei personaggi non giocanti.'},
- {id:'treasure',name:'Tesori',icon:'chest',version:'0.7.0',description:'Generazione dei tesori e gestione delle ricompense.'},
  {id:'rituals',name:'Rituali',icon:'spark',version:'0.8.0',description:'Preparazione e risoluzione dei rituali.'},
- {id:'pressure',name:'Pressione',icon:'gauge',version:'0.5.0',description:'Pressione locale, Cerchi Abiurativi e storico delle variazioni.'}
+ ...stagingModules
 ];
 const paths={home:'<path d="M3 11 12 3l9 8v10h-6v-7H9v7H3z"/>',users:'<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v3"/>',user:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',message:'<path d="M3 4h18v13H9l-6 4z"/><path d="M7 9h10M7 12h7"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h2m4 0h2m-8 3h2"/>',pin:'<path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/>',sword:'<path d="m4 20 5-5m-4-4 8 8M9 15l9-10 4-2-2 4-10 9M3 21l2-2"/>',book:'<path d="M12 5C8 2 4 3 2 4v15c4-2 7-1 10 1 3-2 6-3 10-1V4c-2-1-6-2-10 1zm0 0v15"/>',panel:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m6-16v16"/>',spark:'<path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/>',route:'<circle cx="5" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 5h9a4 4 0 0 1 0 8H8a3 3 0 0 0 0 6h9"/>',coin:'<circle cx="12" cy="12" r="9"/><path d="M15 8h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9m3-10v12"/>',pen:'<path d="m3 21 5-1L21 7l-4-4L4 16zM14 6l4 4"/>',chest:'<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 11h18m-11 0v4h4v-4"/>',gauge:'<path d="M3 19a9 9 0 1 1 18 0zM12 15l4-5"/>',circle:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/>'};
 function icon(name){const el=document.createElement('span');el.className='ico';el.setAttribute('aria-hidden','true');el.innerHTML=`<svg viewBox="0 0 24 24">${paths[name]||paths.circle}</svg>`;return el;}
 
 
 const $=id=>document.getElementById(id);
-const byId=id=>modules.find(m=>m.id===(id==='circles'?'pressure':id));
-const quick=['dm','bestiary','spells','prices','utility','dragons','treasure'];
-const utilityTools=['names','trauma','npc'];
+const byId=id=>modules.find(m=>m.id===(['pressure','circles'].includes(id)?'places':id));
+const quick=['dm','bestiary','prices','utility',...stagingModules.map(module=>module.id)];
+const utilityTools=['names','dragons','trauma'];
 const navigationGroups=[
  ['Sessione e gruppo',['home','session','players','messages']],
- ['Campagna',['calendar','places','pressure','combat','travel','rituals']],
+ ['Campagna',['calendar','places','combat','travel','rituals']],
  ['Registri e accessi',['npc','accounts','archive']],
 ];
 const homeShortcuts=['dm','combat','npc','rituals','travel'];
@@ -106,9 +106,9 @@ const calendarPanel=createCalendarPanel({canWrite:()=>ready&&authorized&&loaded&
  players:()=>campaign.players,realm:preview?'preview':location.origin});
 function status(text,state=''){const e=$('connection');e.textContent=text;e.dataset.state=state;}
 function loginStatus(text,error=false){$('login-status').textContent=text;$('login-status').className='status'+(error?' error':'');}
-function buttonFor(m,type){const b=document.createElement('button');b.type='button';b.className=type;b.dataset.open=m.id;b.append(icon(m.icon));if(type==='module'){const copy=document.createElement('span');copy.className='module-copy';const strong=document.createElement('strong');strong.textContent=m.name;const small=document.createElement('small');small.textContent=['combat','bestiary'].includes(m.id)?'Disponibile · 0.4.0':m.id==='calendar'?'Disponibile · 0.3.0':m.id==='travel'?'Disponibile':['dm','places','pressure','prices'].includes(m.id)?'Disponibile · 0.5.0':'Previsto · '+m.version;copy.append(strong,small);const arrow=document.createElement('span');arrow.className='arrow';arrow.textContent='›';b.append(copy,arrow);}else{const t=document.createElement('span');t.textContent=type==='home-shortcut'?m.name:m.navName??m.name;b.append(t);}return b;}
+function buttonFor(m,type){const b=document.createElement('button');b.type='button';b.className=type;b.dataset.open=m.id;b.append(icon(m.icon));if(type==='module'){const copy=document.createElement('span');copy.className='module-copy';const strong=document.createElement('strong');strong.textContent=m.name;const small=document.createElement('small');small.textContent=['combat','bestiary'].includes(m.id)?'Disponibile · 0.4.0':m.id==='calendar'?'Disponibile · 0.3.0':m.id==='travel'?'Disponibile':['dm','places','prices'].includes(m.id)?'Disponibile · 0.5.0':'Previsto · '+m.version;copy.append(strong,small);const arrow=document.createElement('span');arrow.className='arrow';arrow.textContent='›';b.append(copy,arrow);}else{const t=document.createElement('span');t.textContent=type==='home-shortcut'?m.name:m.navName??m.name;b.append(t);}return b;}
 function updateNav(){
- const current=active==='names'||active==='trauma'?'utility':byId(active)?.id;
+ const current=utilityTools.includes(active)?'utility':byId(active)?.id;
  for(const button of $('master-navigation').querySelectorAll('[data-open]')){
   const selected=button.dataset.open===current;
   button.classList.toggle('active',selected);
@@ -140,7 +140,7 @@ $('master-navigation').addEventListener('keydown',event=>{
 });
 updateMenu(false);
 function mount(parent,id){const el=make('div');el.id=id;parent.append(el);}
-function render(id,proposal,focusBackup){if(!authorized)return;const m=byId(id)||byId('home');const page=$('page');if(m.id==='travel'&&page.querySelector('#travel-panel'))return;if(m.id===active&&page.querySelector('#utility-page'))return;releaseUtility();active=m.id;page.replaceChildren();page.inert=false;if(!loaded){page.append(make('p','Caricamento archivio…','muted'));if(flash)page.append(make('p',flash,'work-notice'));updateNav();return;}if(m.id==='home'){page.append($('home-template').content.cloneNode(true));updateHome();}else if(m.id==='session'){sessionPage(page);mount(page,'world-session');}else if(m.id==='players'){playerPage(page);}else if(m.id==='accounts'){accountsPage(page);}else if(m.id==='messages'){messagePage(page);}else if(m.id==='rituals'){mountRituals(page);}else if(['combat','bestiary'].includes(m.id)){const panel=make('div');panel.id='combat-module';panel.dataset.view=m.id;page.append(panel);combatPanel.repaint();}else if(m.id==='calendar'){pageHead(page,'Calendario della Ferita','Data della campagna e ricorrenze dei personaggi.');const calendar=make('div');calendar.id='master-calendar';page.append(calendar);}else if(['pressure','places'].includes(m.id)){mount(page,'world-pressure');}else if(m.id==='prices'){mount(page,'world-market');}else if(m.id==='travel'){openTravel(page);}else if(m.id==='utility'||utilityTools.includes(m.id)){openUtility(page,m,proposal,focusBackup);}else if(m.id==='archive'){archivePage(page);const calendar=make('div');calendar.id='master-calendar-archive';page.append(calendar);mount(page,'world-backup');}else{const back=document.createElement('button');back.className='back';back.dataset.open='home';back.textContent='← Home';const section=document.createElement('section');section.className='panel placeholder';const tag=document.createElement('span');tag.className='planned';tag.textContent='In roadmap · '+m.version;const h=document.createElement('h2');h.textContent=m.name;const p=document.createElement('p');p.textContent=m.description;const note=document.createElement('p');note.className='muted';note.textContent='Modulo predisposto. Le funzioni operative saranno implementate nella release indicata; nessun dato è stato creato.';section.append(tag,h,p,note);page.append(back,section);}if(m.id==='session'||m.id==='players'||m.id==='accounts'||m.id==='messages'){page.inert=(m.id!=='messages'&&pending)||!ready;if((m.id!=='messages'&&pending)||!ready){const note=make('p',pending?'Salvataggio in attesa di conferma…':'Connessione non pronta: modifiche bloccate.','work-notice');page.prepend(note);}}calendarPanel.repaint();world.render();updateNav();window.scrollTo(0,0);}
+function render(id,proposal,focusBackup){if(!authorized)return;const m=byId(id)||byId('home');const page=$('page');if(m.id==='travel'&&page.querySelector('#travel-panel'))return;if(m.id===active&&page.querySelector('#utility-page'))return;releaseUtility();active=m.id;page.replaceChildren();page.inert=false;if(!loaded){page.append(make('p','Caricamento archivio…','muted'));if(flash)page.append(make('p',flash,'work-notice'));updateNav();return;}if(m.id==='home'){page.append($('home-template').content.cloneNode(true));updateHome();}else if(m.id==='session'){sessionPage(page);mount(page,'world-session');}else if(m.id==='players'){playerPage(page);}else if(m.id==='accounts'){accountsPage(page);}else if(m.id==='messages'){messagePage(page);}else if(m.id==='rituals'){mountRituals(page);}else if(['combat','bestiary'].includes(m.id)){const panel=make('div');panel.id='combat-module';panel.dataset.view=m.id;page.append(panel);combatPanel.repaint();}else if(m.id==='calendar'){pageHead(page,'Calendario della Ferita','Data della campagna e ricorrenze dei personaggi.');const calendar=make('div');calendar.id='master-calendar';page.append(calendar);}else if(m.id==='places'){pageHead(page,'Luoghi',m.description);mount(page,'world-pressure');}else if(m.id==='prices'){mount(page,'world-market');}else if(m.id==='travel'){openTravel(page);}else if(m.id==='utility'||m.id==='npc'||utilityTools.includes(m.id)){openUtility(page,m,proposal,focusBackup);}else if(m.id==='archive'){archivePage(page);const calendar=make('div');calendar.id='master-calendar-archive';page.append(calendar);mount(page,'world-backup');}else{const back=document.createElement('button');back.className='back';back.dataset.open='home';back.textContent='← Home';const section=document.createElement('section');section.className='panel placeholder';const tag=document.createElement('span');tag.className='planned';tag.textContent='In roadmap · '+m.version;const h=document.createElement('h2');h.textContent=m.name;const p=document.createElement('p');p.textContent=m.description;const note=document.createElement('p');note.className='muted';note.textContent='Modulo predisposto. Le funzioni operative saranno implementate nella release indicata; nessun dato è stato creato.';section.append(tag,h,p,note);page.append(back,section);}if(m.id==='session'||m.id==='players'||m.id==='accounts'||m.id==='messages'){page.inert=(m.id!=='messages'&&pending)||!ready;if((m.id!=='messages'&&pending)||!ready){const note=make('p',pending?'Salvataggio in attesa di conferma…':'Connessione non pronta: modifiche bloccate.','work-notice');page.prepend(note);}}calendarPanel.repaint();world.render();updateNav();window.scrollTo(0,0);}
 function openTravel(page){
  const panel=make('section');
  panel.id='travel-panel';

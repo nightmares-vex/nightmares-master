@@ -53,6 +53,8 @@
     "alpha-050-rules-rc/js/combat-panel.mjs",
     "alpha-050-rules-rc/js/combat-store.mjs",
     "alpha-050-rules-rc/js/dm-screen.mjs",
+    "alpha-050-rules-rc/js/dragon-data.mjs",
+    "alpha-050-rules-rc/js/dragon-generator.mjs",
     "alpha-050-rules-rc/js/environment.js",
     "alpha-050-rules-rc/js/name-data.mjs",
     "alpha-050-rules-rc/js/name-generator.mjs",

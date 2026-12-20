@@ -1,6 +1,6 @@
 const scope=self.registration.scope;
 const prefix='twotn-master-rules:'+scope+':';
-const version=prefix+'p0-2-190-candidate-master';
+const version=prefix+'p0-2-200-stable-master';
 const index=new URL('index.html',scope).href;
 const assets=new Set([
     'index.html','ux.css','rules.css','manifest.webmanifest','icon-192.png','icon-512.png',
@@ -8,6 +8,7 @@ const assets=new Set([
     'js/prices-panel.mjs','js/world-domain.mjs',
     'js/travel-panel.mjs','js/travel-data.mjs','js/travel-domain.mjs',
     'js/utility-panel.mjs','js/name-data.mjs','js/name-generator.mjs','js/trauma-calculator.mjs',
+    'js/dragon-data.mjs','js/dragon-generator.mjs',
     'js/npc-panel.mjs','js/npc-domain.mjs','js/npc-backup.mjs','js/npc-store.mjs',
     'js/backup-manifest.mjs',
     'js/ritual-panel.mjs','js/ritual-domain.mjs',

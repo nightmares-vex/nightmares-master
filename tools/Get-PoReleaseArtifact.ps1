@@ -71,10 +71,19 @@ if (!$root.PSIsContainer -or $root.FullName -notmatch '\A[A-Za-z]:\\') { throw '
 for ($part = $root; $null -ne $part; $part = $part.Parent) {
     if ($part.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Redirected input root refused.' }
 }
+# Accept the two exact local candidate names, with the corresponding release
+# still verified by Reference and all existing digest, ACL and Git-pin checks.
+$candidateManifest = ConvertFrom-Json -InputObject ($utf8.GetString(
+    [IO.File]::ReadAllBytes((InputItem ($Candidate + '/PAYLOAD-MANIFEST.json')).FullName)))
+switch -CaseSensitive ($candidateManifest.release) {
+    '1.9.0 Candidate' { $candidateArchive = 'NIGHTMARES-1.9.0-CANDIDATE-LOCAL.zip'; $candidateRelease = '1.9.0 Candidate' }
+    '2.0.0 Stable' { $candidateArchive = 'NIGHTMARES-2.0.0-STABLE-LOCAL.zip'; $candidateRelease = '2.0.0 Stable' }
+    default { throw 'Unsupported local candidate release.' }
+}
 [ordered]@{
     mode = 'simulation-inputs'
     profile = 'firebase-emulator-loopback'
     inputAclSha256 = (AccessDigest $root.FullName)
-    artifact = (Reference $Candidate 'NIGHTMARES-1.9.0-CANDIDATE-LOCAL.zip' '1.9.0 Candidate')
+    artifact = (Reference $Candidate $candidateArchive $candidateRelease)
     rollback = (Reference $Rollback 'NIGHTMARES-0.8.0-RC-LOCAL-ROLLBACK.zip' '0.8.0 RC')
 } | ConvertTo-Json -Depth 6

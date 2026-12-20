@@ -115,7 +115,7 @@ def run(args):
         for entry in (dm_navigation(public), dm_shortcut(public)):
             entry.click()
             expect_private_dm_cleared(public)
-        button(public, 'Pressione').click()
+        button(public, 'Luoghi').click()
         expect(public.get_by_text('Contenuti Master non disponibili.')).to_be_visible()
         public.close()
 
@@ -172,22 +172,29 @@ def run(args):
 
         nav = master.locator('#bottom-nav')
         open_master_menu(master)
-        expect(button(nav, 'Pressione')).to_have_count(1)
+        expect(button(nav, 'Luoghi')).to_have_count(1)
+        expect(button(nav, 'Pressione')).to_have_count(0)
         expect(button(nav, 'Cerchi')).to_have_count(0)
-        master.locator('#search').fill('Cerchi')
-        search_results = master.locator('#search-results')
-        expect(search_results.get_by_role('button')).to_have_count(1)
-        search_results.get_by_role('button', name='Pressione').click()
-        expect(nav.locator('button[data-open=pressure]')).to_have_attribute('aria-current', 'page')
+        button(nav, 'Home').click()
+        button(master, 'Apri Luoghi').click()
+        expect(nav.locator('button[data-open=places]')).to_have_attribute('aria-current', 'page')
+        for query in ('Luoghi', 'Pressione', 'Cerchi'):
+            master.locator('#search').fill(query)
+            search_results = master.locator('#search-results')
+            expect(search_results.get_by_role('button')).to_have_count(1)
+            search_results.get_by_role('button', name='Luoghi').click()
+            expect(nav.locator('button[data-open=places]')).to_have_attribute('aria-current', 'page')
         registry = master.locator('#world-pressure')
         expect(registry.locator('.world-pressure-value')).to_have_text('8 / 100')
-        master.evaluate("""() => {
-            const link = document.createElement('button');
-            link.dataset.open = 'circles';
-            document.getElementById('page').append(link);
-            link.click();
-        }""")
-        expect(nav.locator('button[data-open=pressure]')).to_have_attribute('aria-current', 'page')
+        for alias in ('pressure', 'circles'):
+            master.evaluate("""alias => {
+                const link = document.createElement('button');
+                link.dataset.open = alias;
+                document.getElementById('page').append(link);
+                link.click();
+            }""", alias)
+            expect(nav.locator('button[data-open=places]')).to_have_attribute('aria-current', 'page')
+            expect(registry.locator('.world-pressure-value')).to_have_text('8 / 100')
         circles = registry.locator('.world-circle-section')
         expect(circles.get_by_role('heading', name='Cerchi Abiurativi')).to_be_visible()
         cards = circles.locator('.world-circle')

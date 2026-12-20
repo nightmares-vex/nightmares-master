@@ -16,11 +16,13 @@ from urllib.request import build_opener, ProxyHandler, Request
 from zipfile import ZipFile
 
 from common import ROOT, git
-from package_rc import MASTER, PLAYER, blob
+from package_rc import MASTER, PLAYER, blob, is_stable_source
+from test_operational_package import cache_base, verify_projected_cache, verify_wip_projection
 from phase_a_profile import HOSTING_TARGET, ORIGIN, PREFIX, PROFILE, STAGE_ORIGIN, STAGING
 
-ZIP_NAME = "NIGHTMARES-1.9.0-CANDIDATE-STAGING-FIXTURE.zip"
-PRODUCTS = (ZIP_NAME, "artifact.tar", "PAYLOAD-MANIFEST.json", "PAYLOAD-SHA256SUMS.txt")
+HISTORICAL_ZIP_NAME = "NIGHTMARES-1.9.0-CANDIDATE-STAGING-FIXTURE.zip"
+STABLE_ZIP_NAME = "NIGHTMARES-2.0.0-STABLE-STAGING-FIXTURE.zip"
+PRODUCTS = ("artifact.tar", "PAYLOAD-MANIFEST.json", "PAYLOAD-SHA256SUMS.txt")
 EXCLUDED = ("", PREFIX, PREFIX + "index.html", PREFIX + "README.md",
             PREFIX + "docs/M012.1/M012.1-PRODUCTION-PACKAGING-ARCHITECTURE.md",
             PREFIX + "ci/test_evidence_integrity.py", PREFIX + "ci/firebase/fixture-manifest.json",
@@ -76,20 +78,24 @@ def test_serving(directory, manifest):
 
 
 def test_payload(first, tree, commit):
+    stable = is_stable_source(commit)
+    name = STABLE_ZIP_NAME if stable else HISTORICAL_ZIP_NAME
     manifest = json.loads((first/"PAYLOAD-MANIFEST.json").read_bytes())
+    assert manifest["release"] == ("2.0.0 Stable" if stable else "1.9.0 Candidate")
+    assert set(manifest["archives"]) == {name, "artifact.tar"}
     assert (manifest["commit"], manifest["tree"], manifest["profile"]) == (commit, tree, PROFILE)
     assert manifest["release_eligible"] is False and manifest["firebase_auth_enabled"] is False
     assert manifest["public_root"] == "excluded" and manifest["fixture_origin"] == ORIGIN
     assert manifest["laboratory_path_requirements"] == []
     regular = [item["path"] for item in manifest["files"]]
-    assert len(regular) == len(set(regular)) == 72
+    assert len(regular) == len(set(regular)) == (74 if stable else 72)
     assert all(path.startswith(PREFIX) for path in regular)
     assert PREFIX + MASTER + "/js/backup-manifest.mjs" in regular
 
-    fixture_zip = (first/ZIP_NAME).read_bytes()
+    fixture_zip = (first/name).read_bytes()
     fixture_tar = (first/"artifact.tar").read_bytes()
-    for name, data in ((ZIP_NAME, fixture_zip), ("artifact.tar", fixture_tar)):
-        assert manifest["archives"][name] == {"bytes": len(data), "sha256": digest(data)}
+    for archive_name, data in ((name, fixture_zip), ("artifact.tar", fixture_tar)):
+        assert manifest["archives"][archive_name] == {"bytes": len(data), "sha256": digest(data)}
     with ZipFile(io.BytesIO(fixture_zip)) as zipped, tarfile.open(fileobj=io.BytesIO(fixture_tar)) as archived:
         assert zipped.namelist() == archived.getnames() == regular and zipped.testzip() is None
         for row, member in zip(manifest["files"], archived, strict=True):
@@ -107,11 +113,15 @@ def test_payload(first, tree, commit):
             for name in ("manifest.webmanifest", "icon-192.png", "icon-512.png"):
                 assert zipped.read(app + name) == blob(commit, role + "/" + name)
             assert b"connect-src 'self'" in zipped.read(app + "index.html")
-            assert b"-phase-a-staging-fixture" in zipped.read(app + "sw.js")
+            base = cache_base(blob(commit, f"{role}/sw.js"), role)
+            label = "200-staging-fixture" if stable else "190-phase-a-staging-fixture"
+            verify_projected_cache(zipped.read(app + "sw.js"), role, base, label)
         config = zipped.read(PREFIX + "alpha-020-b06d2-rc/js/firebase-config.js")
         assert b"phase-a-staging-fixture" in config and b"apiKey" not in config
         deploy = zipped.read(PREFIX + PLAYER + "/deployment.mjs")
         assert ORIGIN.encode() in deploy and b"FIREBASE_AUTH_PENDING_PHASE_A" in deploy
+        if stable:
+            verify_wip_projection(deploy, True)
         assert b"export const loadCompanionSdk = unavailable;" in deploy
     return manifest
 
@@ -121,14 +131,17 @@ def test_staging(out, commit, tree):
     first, second = out/"staging-first", out/"staging-second"
     for target in (first, second):
         subprocess.run([*command, "--out", str(target)], cwd=ROOT, timeout=70, check=True)
-    name = "NIGHTMARES-1.9.0-CANDIDATE-STAGING.zip"
+    stable = is_stable_source(commit)
+    name = "NIGHTMARES-2.0.0-STABLE-STAGING.zip" if stable else "NIGHTMARES-1.9.0-CANDIDATE-STAGING.zip"
     config_name = "firebase-hosting-config.json"
-    products = (name, config_name, *PRODUCTS[1:])
+    products = (name, config_name, *PRODUCTS)
     for entry in products:
         assert (first/entry).read_bytes() == (second/entry).read_bytes(), entry
     manifest = json.loads((first/"PAYLOAD-MANIFEST.json").read_bytes())
     assert (manifest["profile"], manifest["commit"], manifest["tree"]) == (STAGING,commit,tree)
     assert manifest["staging_origin"] == STAGE_ORIGIN and manifest["release_eligible"] is False
+    assert manifest["release"] == ("2.0.0 Stable" if stable else "1.9.0 Candidate")
+    assert set(manifest["archives"]) == {name, "artifact.tar"}
     assert manifest["hosting_target_reference"] == HOSTING_TARGET and manifest["public_root"] == "excluded"
     config = (first/config_name).read_bytes()
     assert manifest["hosting_config"] == {"path":config_name,"sha256":digest(config)}
@@ -136,8 +149,11 @@ def test_staging(out, commit, tree):
     payload = (first/name).read_bytes()
     assert manifest["archives"][name] == {"bytes":len(payload),"sha256":digest(payload)}
     with ZipFile(io.BytesIO(payload)) as zipped:
-        assert zipped.namelist() == [row["path"] for row in manifest["files"]] and len(zipped.namelist()) == 72
+        assert zipped.namelist() == [row["path"] for row in manifest["files"]] and len(zipped.namelist()) == (74 if stable else 72)
         assert config_name not in zipped.namelist()
+        if stable:
+            deploy = zipped.read(PREFIX + PLAYER + "/deployment.mjs")
+            verify_wip_projection(deploy, True)
         transport = zipped.read(PREFIX + "alpha-020-b06d2-rc/js/firebase-config.js")
         assert b"/__/firebase/init.json" in transport and b"credentials: 'omit'" in transport
         assert b"redirect: 'error'" in transport and b"cache: 'no-store'" in transport
@@ -146,6 +162,9 @@ def test_staging(out, commit, tree):
             for filename in ("manifest.webmanifest","icon-192.png","icon-512.png"):
                 original = f"{role}/{filename}"
                 assert zipped.read(scope + filename) == blob(commit,original),original
+            base = cache_base(blob(commit, f"{role}/sw.js"), role)
+            label = "200-staging" if stable else "190-phase-a-staging"
+            verify_projected_cache(zipped.read(scope + "sw.js"), role, base, label)
             page = zipped.read(scope+"index.html")
             assert HOSTING_TARGET.encode() in page and b"nightmares-companion-default-rtdb" not in page
         test_serving(first/"payload", manifest)
@@ -159,7 +178,8 @@ def run(out, with_staging=False):
     for name in ("first", "second"):
         subprocess.run([*command, "--out", str(out/name)], cwd=ROOT, timeout=60, check=True)
     first, second = out/"first", out/"second"
-    for entry in PRODUCTS:
+    name = STABLE_ZIP_NAME if is_stable_source(commit) else HISTORICAL_ZIP_NAME
+    for entry in (name, *PRODUCTS):
         assert (first/entry).read_bytes() == (second/entry).read_bytes()
     print("PASS | Two independent fixture staging materializations", flush=True)
     manifest = test_payload(first, tree, commit)

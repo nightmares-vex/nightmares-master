@@ -4,6 +4,7 @@ import base64
 import json
 from pathlib import Path
 import sys
+from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -274,6 +275,136 @@ def campaign(browser, base, screens):
         capture(page, screens, "player-revoked-desktop")
 
 
+def login_ui(browser, base, screens):
+    master_uid, player_uid, unbound_uid = ("M" * 28, "P" * 28, "U" * 28)
+    modules = {
+        "/__nightmares-local/profile.mjs":
+            "export const firebaseConfig={projectId:'demo-nightmares-b06d2',apiKey:'emulator-only',"
+            "databaseURL:'https://demo-nightmares-b06d2-default-rtdb.firebaseio.com'};"
+            f"export const masterUid={json.dumps(master_uid)};",
+        "/alpha-020-b06d2-rc/js/firebase-config.js":
+            f"export const masterUid={json.dumps(master_uid)};export const firebaseConfig={{}};",
+        "/__nightmares-local/sdk/firebase-app.js": "export const initializeApp=()=>({});",
+        "/__nightmares-local/sdk/firebase-auth.js": """
+const fixture = globalThis.loginFixture = { signouts: 0, reads: [] };
+let observer;
+export const browserSessionPersistence = {};
+export const initializeAuth = () => ({currentUser: null});
+export const connectAuthEmulator = () => {};
+export function onAuthStateChanged(auth, fn) { observer = fn; queueMicrotask(() => fn(null)); }
+export async function signInWithEmailAndPassword(auth, email, password) {
+    if (password !== 'synthetic-fixture-only') throw Error('SYNTHETIC_REJECTED');
+    const ids = { 'player@example.invalid': 'P'.repeat(28), 'master@example.invalid': 'M'.repeat(28),
+                  'unbound@example.invalid': 'U'.repeat(28) };
+    if (!ids[email]) throw Error('SYNTHETIC_REJECTED');
+    auth.currentUser = {uid: ids[email]};
+    observer(auth.currentUser);
+}
+export async function signOut(auth) { fixture.signouts++; auth.currentUser = null; observer(null); }
+""",
+        "/__nightmares-local/sdk/firebase-database.js": """
+export const forceWebSockets = () => {};
+export const getDatabase = () => ({});
+export const connectDatabaseEmulator = () => {};
+export const ref = (_, path) => path;
+export function onValue(path, callback) {
+    globalThis.loginFixture.reads.push(path);
+    const values = { '.info/connected': true,
+        ['campaign/v1/master/bindings/' + 'P'.repeat(28)]: 'pg-artificial',
+        'campaign/v1/master/players/pg-artificial': {active:true,name:'PG sintetico',level:1} };
+    let active = true;
+    queueMicrotask(() => { if (active) callback({val: () => values[path] ?? null}); });
+    return () => { active = false; };
+}
+""",
+    }
+
+    def serve_module(route):
+        route.fulfill(content_type="application/javascript", body=modules[urlsplit(route.request.url).path])
+
+    with context(browser, base) as session:
+        for path in modules:
+            session.route(base + path, serve_module)
+        master = session.new_page()
+        master.goto(base + MASTER)
+        expect(master.locator("#login")).to_be_visible()
+        for name in ("tablet-landscape", "tablet-portrait"):
+            viewport(master, name)
+            expect(master.locator("#login-button")).to_have_class("primary")
+            assert master.locator("#login").evaluate("el => el.clientWidth <= 440")
+            capture(master, screens, f"master-login-reference-{name}")
+        master.close()
+
+        page = session.new_page()
+        page.goto(base + PLAYER + "?emulator=1")
+        form = page.locator("#campaign-login")
+        email = form.get_by_label("Email", exact=True)
+        password = form.get_by_label("Password", exact=True)
+        submit = button(form, "Accedi")
+        status = page.locator("#campaign-status")
+        expect(form).to_be_visible()
+        expect(form).to_have_accessible_name("Player Companion")
+        expect(form).to_have_attribute("aria-describedby", "campaign-status")
+        expect(email).to_have_attribute("autocomplete", "username")
+        expect(password).to_have_attribute("autocomplete", "current-password")
+        expect(submit).to_have_class("primary")
+        for name in VIEWPORTS:
+            viewport(page, name)
+            form.scroll_into_view_if_needed()
+            email_box, password_box, submit_box = (field.bounding_box() for field in (email, password, submit))
+            assert email_box["y"] + email_box["height"] <= password_box["y"]
+            assert password_box["y"] + password_box["height"] <= submit_box["y"]
+            assert all(box["height"] >= 44 for box in (email_box, password_box, submit_box))
+            assert form.evaluate("el => el.scrollWidth <= el.clientWidth && el.clientWidth <= 440")
+            no_overflow(page)
+            capture(page, screens, f"player-login-{name}")
+
+        email.fill("player@example.invalid")
+        password.fill("artificial-invalid")
+        password.focus()
+        page.keyboard.press("Tab")
+        expect(submit).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(status).to_contain_text("Accesso non riuscito")
+        expect(password).to_have_value("")
+        expect(submit).to_be_enabled()
+
+        email.fill("master@example.invalid")
+        password.fill("synthetic-fixture-only")
+        submit.click()
+        page.wait_for_function("loginFixture.signouts === 1")
+        expect(form).to_be_visible()
+        assert page.evaluate("loginFixture.reads") == []
+
+        email.fill("unbound@example.invalid")
+        password.fill("synthetic-fixture-only")
+        submit.click()
+        expect(status).to_contain_text("Nessun personaggio associato")
+        button(page, "Esci dalla campagna").click()
+        expect(form).to_be_visible()
+
+        email.fill("player@example.invalid")
+        password.fill("synthetic-fixture-only")
+        submit.click()
+        expect(form).to_be_hidden()
+        expect(status).to_contain_text("PG sintetico · Livello 1")
+        reads = page.evaluate("loginFixture.reads")
+        assert f"campaign/v1/master/bindings/{player_uid}" in reads
+        assert f"campaign/v1/master/bindings/{unbound_uid}" in reads
+        assert f"campaign/v1/master/bindings/{master_uid}" not in reads
+        assert "campaign/v1/master" not in reads
+        button(page, "Esci dalla campagna").click()
+        expect(form).to_be_visible()
+        expect(email).to_have_value("")
+        expect(password).to_have_value("")
+        import_sheet(page, "Scheda sintetica login")
+        session.set_offline(True)
+        expect(form).to_be_hidden()
+        expect(page.locator(".sheet-cover h1")).to_have_text("Scheda sintetica login")
+        session.set_offline(False)
+        expect(form).to_be_visible()
+
+
 def offline(browser, base, screens):
     with context(browser, base, workers="allow") as session:
         page = session.new_page()
@@ -302,6 +433,8 @@ def main():
         print("PASS | Copertina, Scheda, Ferite, Stress, Carico, accessi diretti e temi 44/44", flush=True)
         campaign(browser, base, args.screens)
         print("PASS | Accesso Campagna, disclosure, messaggi, calendario e revoca", flush=True)
+        login_ui(browser, base, args.screens)
+        print("PASS | Login Player accessibile, errori, binding artificiale, logout e scheda offline", flush=True)
         offline(browser, base, args.screens)
         print("PASS | Riapertura PWA offline con scheda locale e calendario assente", flush=True)
         browser.close()

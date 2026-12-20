@@ -1,4 +1,6 @@
 import { generateNames } from './name-generator.mjs';
+import { dragonBreeds, dragonAges, dragonAlignments } from './dragon-data.mjs';
+import { dragonFields, generateDragon, regenerateDragonField, dragonNotes } from './dragon-generator.mjs';
 import { calculateTrauma, damageSources } from './trauma-calculator.mjs';
 
 const raceOptions = [
@@ -147,6 +149,94 @@ function mountNames(root, { canRegister, register }) {
     return refreshRegistration;
 }
 
+function mountDragons(root, { canRegister, register }) {
+    const form = node('form', undefined, 'utility-form');
+    const breedOptions = Object.entries(dragonBreeds).map(([id, value]) => [id, value.label]);
+    const ageOptions = Object.entries(dragonAges);
+    const breed = select('dragon-filter-breed', 'Stirpe iniziale', [['', 'Casuale'], ...breedOptions]);
+    const age = select('dragon-filter-age', 'Età iniziale', [['', 'Casuale'], ...ageOptions]);
+    const filters = node('div', undefined, 'utility-grid');
+    filters.append(breed.wrapper, age.wrapper);
+    const generate = button('Genera drago', 'submit');
+    generate.className = 'utility-primary';
+    const result = node('section');
+    result.setAttribute('aria-label', 'Drago generato');
+    result.hidden = true;
+    const fields = node('div', undefined, 'utility-grid');
+    const controls = {};
+    let draft;
+    const options = { breed: breedOptions, age: ageOptions, alignment: dragonAlignments.map(value => [value, value]) };
+    const registerButton = button('Registra PNG');
+    registerButton.dataset.npcRegister = '';
+    const feedback = status();
+    const count = status();
+    count.id = 'dragon-notes-count';
+    const registryNotice = node('p', 'Registra PNG richiede una connessione attiva e l’accesso P0.', 'utility-status');
+    registryNotice.hidden = true;
+
+    function refreshRegistration() {
+        if (!draft) return;
+        const length = dragonNotes(draft).length;
+        const valid = draft.name.trim().length > 0 && draft.name.length <= 120 &&
+            Object.keys(dragonFields).every(key => draft[key].trim()) && length <= 700;
+        count.textContent = 'Nome: ' + draft.name.length + '/120 · Annotazioni PNG: ' + length + '/700 caratteri' +
+            (length > 700 || draft.name.length > 120 ? ' — riduci il testo.' : '');
+        count.classList.toggle('utility-error', length > 700 || draft.name.length > 120);
+        registryNotice.hidden = canRegister();
+        registerButton.disabled = !valid || !canRegister();
+    }
+
+    function show() {
+        for (const key of Object.keys(dragonFields)) controls[key].value = draft[key];
+        result.hidden = false;
+        generate.textContent = 'Rigenera drago';
+        refreshRegistration();
+    }
+
+    for (const [key, label] of Object.entries(dragonFields)) {
+        const selector = options[key] ? select('dragon-' + key, label, options[key]) : null;
+        const control = selector?.control ?? node(key === 'name' ? 'input' : 'textarea');
+        if (!selector) {
+            control.id = 'utility-dragon-' + key;
+            control.name = 'dragon-' + key;
+            control.autocomplete = 'off';
+            if (key !== 'name') control.rows = 3;
+        }
+        const wrapper = selector?.wrapper ?? field(label, control);
+        controls[key] = control;
+        control.addEventListener('input', () => {
+            if (!draft) return;
+            draft[key] = control.value;
+            refreshRegistration();
+        });
+        const reroll = button('Rigenera ' + label.toLocaleLowerCase('it'));
+        reroll.addEventListener('click', () => {
+            if (!draft) return;
+            draft = regenerateDragonField(draft, key);
+            // Change only the selected control, including any manual edits in the other fields.
+            control.value = draft[key];
+            feedback.textContent = label + ' rigenerato.';
+            refreshRegistration();
+        });
+        wrapper.append(reroll);
+        fields.append(wrapper);
+    }
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        draft = generateDragon({ breed: breed.control.value, age: age.control.value });
+        feedback.textContent = 'Drago generato. Puoi modificare ciascun campo.';
+        show();
+    });
+    registerButton.addEventListener('click', () => {
+        refreshRegistration();
+        if (!registerButton.disabled && canRegister()) register({ kind: 'dragon', dragon: { ...draft } });
+    });
+    form.append(filters, generate);
+    result.append(fields, count, registryNotice, registerButton, feedback);
+    root.append(form, result);
+    return refreshRegistration;
+}
+
 function numericField(key) {
     const [label, errorMessage, inputMode = 'decimal'] = numericFields[key];
     const control = node('input');
@@ -275,5 +365,6 @@ export function mountUtilityTool(root, tool, title, integration) {
     root.classList.add('panel', 'utility-tool');
     root.append(node('h1', title));
     if (tool === 'names') return mountNames(root, integration);
+    if (tool === 'dragons') return mountDragons(root, integration);
     mountTrauma(root);
 }

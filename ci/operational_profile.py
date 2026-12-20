@@ -293,7 +293,7 @@ def check_isolation(path, data, definition):
     text = data.decode("utf-8-sig")
     if re.search(r"mickylink7\.github\.io|__nightmares-local/|nightmares-06d3-m0051-stage|"
                  r"twotn-player-m0051-staging|phase-a-(?:staging(?:\.invalid|-fixture)|auth\.invalid|database\.invalid)|"
-                 r"190-phase-a-staging", text, re.I):
+                 r"190-phase-a-staging|200-staging(?:-fixture)?|200-local-emulator", text, re.I):
         raise ValueError(f"Different environment in definitive asset {path}")
     allowed = {https_host(definition.origin), definition.auth_domain, https_host(definition.database_url)}
     if any(match.group(0).lower() not in allowed for match in FIREBASE_HOST.finditer(text)):

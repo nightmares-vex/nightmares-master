@@ -10,8 +10,9 @@ from test_browser import MASTER, open_master_menu, serve
 from test_travel_pwa_release import cache_state, serve as serve_versions, update, wait_controller
 from test_travel_ui import context, screenshot
 
-TOOLS = {'names': 'Generatore di nomi', 'trauma': 'Calcolatore Trauma'}
-ASSETS = ('utility-panel.mjs', 'name-data.mjs', 'name-generator.mjs', 'trauma-calculator.mjs')
+TOOLS = {'names': 'Generatore di nomi', 'trauma': 'Calcolatore Trauma', 'dragons': 'Generatore draconico'}
+ASSETS = ('utility-panel.mjs', 'name-data.mjs', 'name-generator.mjs', 'trauma-calculator.mjs',
+          'dragon-data.mjs', 'dragon-generator.mjs')
 ADAPTER = """
 import { apply, initialState } from '../../alpha-020-b06d2-rc/js/session-domain.js';
 
@@ -123,7 +124,12 @@ def check_access(browser, base):
         names = open_tool(page, 'names')
         expect(names.get_by_role('button', name='Genera nomi', exact=True)).to_be_visible()
         button(page, '← Utility').click()
-        expect(page.locator('#utility-page').get_by_role('button')).to_have_count(3)
+        menu = page.locator('#utility-page')
+        expect(menu.get_by_role('button')).to_have_count(3)
+        for label in TOOLS.values():
+            expect(menu.get_by_role('button', name=label)).to_be_visible()
+        expect(menu.get_by_role('button', name='Registro PNG')).to_have_count(0)
+        expect(button(page.locator('#bottom-nav'), 'PNG')).to_be_visible()
         search = page.get_by_role('searchbox', name='Cerca un modulo')
         search.fill('Calcolatore Trauma')
         search.press('Enter')
@@ -305,9 +311,90 @@ def check_offline(browser, base):
         trauma = open_tool(page, 'trauma')
         calculator_example(trauma)
         expect(metric(trauma, 'CD Tempra finale')).to_have_text('20')
-        assert all(served.get(url) is True for url in urls)
         button(trauma, 'Azzera calcolatore').click()
         expect(metric(trauma, 'CD Tempra finale')).to_have_text('—')
+        dragon = open_tool(page, 'dragons')
+        button(dragon, 'Genera drago').click()
+        expect(dragon.get_by_label('Nome', exact=True)).not_to_have_value('')
+        expect(button(dragon, 'Registra PNG')).to_be_disabled()
+        assert all(served.get(url) is True for url in urls)
+
+
+def check_dragon_ui(browser, base, screens):
+    with context(browser, base, service_workers='allow', viewport={'width': 800, 'height': 1280}) as ctx:
+        page = preview(ctx, base)
+        page.wait_for_function('Boolean(navigator.serviceWorker.controller)')
+        ctx.set_offline(True)
+        page.evaluate("() => { let seed=71; Math.random=()=>((seed=(seed*43+29)%4093)/4093); }")
+        panel = open_tool(page, 'dragons')
+        panel.get_by_label('Stirpe iniziale').select_option('red')
+        panel.get_by_label('Età iniziale').select_option('adult')
+        button(panel, 'Genera drago').click()
+        labels = ('Nome', 'Stirpe', 'Età', 'Aspetto', 'Personalità', 'Indole (allineamento)',
+                  'Motivazioni', 'Peculiarità')
+        fields = {label: panel.get_by_label(label, exact=True) for label in labels}
+        expect(fields['Stirpe']).to_have_value('red')
+        expect(fields['Età']).to_have_value('adult')
+        fields['Nome'].fill('Nome artificiale D01')
+        fields['Aspetto'].fill('Aspetto artificiale D01')
+        for label in labels:
+            before = {name: control.input_value() for name, control in fields.items()}
+            button(panel, 'Rigenera ' + label.lower()).click()
+            after = {name: control.input_value() for name, control in fields.items()}
+            assert after[label] != before[label]
+            assert {name: value for name, value in after.items() if name != label} == {
+                name: value for name, value in before.items() if name != label}
+        button(panel, 'Rigenera drago').click()
+        expect(fields['Stirpe']).to_have_value('red')
+        expect(fields['Età']).to_have_value('adult')
+        expect(panel.locator('#dragon-notes-count')).to_contain_text('/700')
+        expect(button(panel, 'Registra PNG')).to_be_disabled()
+        screenshot(panel, screens, '05-drago-tablet-portrait')
+        page.set_viewport_size({'width': 1280, 'height': 800})
+        assert panel.evaluate('el => el.scrollWidth <= el.clientWidth')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        screenshot(panel, screens, '06-drago-tablet-landscape')
+
+
+def check_wip_visibility(browser, base):
+    modules = [
+        {'id': 'spells', 'name': 'Incantesimi (WIP)', 'icon': 'spark', 'version': '0.5.0',
+         'description': 'Consultazione degli incantesimi in roadmap.'},
+        {'id': 'treasure', 'name': 'Tesori (WIP)', 'icon': 'chest', 'version': '0.7.0',
+         'description': 'Generazione dei tesori e gestione delle ricompense in roadmap.'},
+    ]
+    for profile in ('staging', 'staging-fixture', 'definitive', 'local-emulator', 'production'):
+        with context(browser, base, service_workers='block') as ctx:
+            # Exercise the actual navigation contract with artificial projected metadata.
+            # Even an accidental WIP property is refused by the non-staging UI.
+            body = ('export const DEPLOYMENT=Object.freeze(' + json.dumps({'name': profile, 'wipModules': modules})
+                    + '); export function resolveDeployment(){return "preview";}')
+            ctx.route(base + '/player-050-rules-rc/deployment.mjs',
+                      lambda route: route.fulfill(content_type='application/javascript', body=body))
+            page = preview(ctx, base)
+            allowed = profile in {'staging', 'staging-fixture'}
+            for module in modules:
+                slug, name = module['id'], module['name']
+                open_master_menu(page)
+                nav = page.locator('#quick-nav').locator(f'button[data-open={slug}]')
+                expect(nav).to_have_count(1 if allowed else 0)
+                search = page.locator('#search')
+                search.fill(name.split(' (')[0])
+                found = page.locator('#search-results').locator(f'button[data-open={slug}]')
+                expect(found).to_have_count(1 if allowed else 0)
+                if allowed:
+                    found.click()
+                    expect(page.get_by_role('heading', name=name, exact=True)).to_be_visible()
+                else:
+                    previous = page.locator('#page').inner_text()
+                    page.evaluate("""slug => {
+                        const link = document.createElement('button');
+                        link.dataset.open = slug;
+                        document.getElementById('page').append(link);
+                        link.click(); link.remove();
+                    }""", slug)
+                    assert page.locator('#page').inner_text() == previous
+                    expect(page.get_by_role('heading', name=name, exact=True)).to_have_count(0)
 
 
 def check_pwa_upgrade(browser):
@@ -355,6 +442,8 @@ def main():
             'mobile-touch-and-layout': lambda: check_mobile(browser, base, args.screens),
             'offline-first-access-and-service-worker': lambda: check_offline(browser, base),
             'pwa-upgrade-and-rollback': lambda: check_pwa_upgrade(browser),
+            'dragon-generation-edit-reroll-offline': lambda: check_dragon_ui(browser, base, args.screens),
+            'staging-only-wip-navigation-search-direct': lambda: check_wip_visibility(browser, base),
         }
         for label, run in scenarios.items():
             run()

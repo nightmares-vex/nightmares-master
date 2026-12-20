@@ -16,7 +16,9 @@ PATH = 'masterContent/v1/npcs'
 SUBJECT = 'Cifrario sintetico S47'
 OLD_COMMIT = 'dac1e4557177d2745139678d013f966cb9f924c2'
 OLD_CACHE = 'p0-2-utility-m010-1'
-NEW_CACHE = 'p0-2-190-candidate-master'
+TABLET_COMMIT = '4376d01296214ce493436d57f42c0347bab98413'
+TABLET_CACHE = 'p0-2-190-candidate-master'
+NEW_CACHE = 'p0-2-200-stable-master'
 PROD_COMMIT = 'ea8169d3ef58b84523ed7ba6991ae071dc14fce8'
 PROD_CACHE = 'p0-2-travel-060-rc'
 ADAPTER = """
@@ -126,13 +128,11 @@ def campaign(ctx, base, backend, grant=True):
 
 def open_register(page, touch=False):
     open_master_menu(page, touch=touch)
-    navigation = utility_nav(page)
-    (navigation.tap if touch else navigation.click)()
-    panel = page.locator('#utility-page')
-    expect(panel.get_by_role('heading', name='Utility')).to_be_visible()
-    control = panel.get_by_role('button', name='Registro PNG')
+    control = button(page.locator('#bottom-nav'), 'PNG')
     (control.tap if touch else control.click)()
+    panel = page.locator('#utility-page')
     expect(panel.get_by_role('heading', name='Registro PNG')).to_be_visible()
+    expect(page.locator('#bottom-nav button[data-open=npc]')).to_have_attribute('aria-current', 'page')
     return panel
 
 
@@ -442,6 +442,69 @@ def check_private_lifecycle(browser, base):
         assert backend.writes == 0
 
 
+def open_dragon(page):
+    panel = open_tool(page, 'dragons')
+    panel.get_by_label('Stirpe iniziale').select_option('red')
+    panel.get_by_label('Età iniziale').select_option('adult')
+    button(panel, 'Genera drago').click()
+    panel.get_by_label('Nome', exact=True).fill('Drago artificiale D01')
+    return panel
+
+
+def check_dragon_registration(browser, base):
+    backend = Backend()
+    with context(browser, base, service_workers='block') as ctx:
+        page = campaign(ctx, base, backend)
+        panel = open_dragon(page)
+        registration = button(panel, 'Registra PNG')
+        expect(registration).to_be_enabled()
+        panel.get_by_label('Aspetto', exact=True).fill('x' * 700)
+        expect(registration).to_be_disabled()
+        expect(panel.locator('#dragon-notes-count')).to_contain_text('riduci il testo')
+        assert backend.writes == 0
+        panel.get_by_label('Aspetto', exact=True).fill('Aspetto artificiale D01')
+        expect(registration).to_be_enabled()
+        registration.click()
+        expect(panel.get_by_role('heading', name='Registro PNG')).to_be_visible()
+        expect(panel.get_by_label('Nome e cognome')).to_have_value('Drago artificiale D01')
+        expect(panel.get_by_label('Razza', exact=True)).to_have_value('Drago rosso')
+        expect(panel.get_by_label('Età', exact=True)).to_have_value('Adulto')
+        notes = panel.get_by_label('Annotazioni del Master')
+        for section in ('Aspetto:', 'Personalità:', 'Indole (allineamento):', 'Motivazioni:', 'Peculiarità:'):
+            assert section in notes.input_value()
+        assert len(notes.input_value()) <= 700 and backend.writes == 0
+        notes.fill(notes.input_value() + '\nConferma artificiale')
+        save(panel)
+        assert backend.writes == 1
+        record = next(iter(backend.entries.values()))
+        assert record['name'] == 'Drago artificiale D01' and record['notes'].endswith('Conferma artificiale')
+
+
+def check_dragon_access_and_conflict(browser, base):
+    backend = Backend()
+    with context(browser, base, service_workers='block') as ctx:
+        page = campaign(ctx, base, backend)
+        panel = open_dragon(page)
+        registration = button(panel, 'Registra PNG')
+        expect(registration).to_be_enabled()
+        emit(page, 'revoke')
+        expect(registration).to_be_disabled()
+        emit(page, 'grant')
+        expect(registration).to_be_enabled()
+        registration.click()
+        expect(panel.get_by_label('Nome e cognome')).to_have_value('Drago artificiale D01')
+        backend.document = {'revision': 1, 'mutation': {'kind': 'save', 'id': 'e' * 32},
+                            'data': {'entries': {'n011': {'id': 'n011-' + 'e' * 32, 'name': 'Figura artificiale concorrente'}}}}
+        button(panel, 'Salva').click()
+        expect(panel.get_by_text('Il registro è cambiato in un’altra finestra.', exact=False)).to_be_visible()
+        assert backend.writes == 0
+        button(panel, 'Rileggi il registro').click()
+        expect(panel.get_by_label('Nome e cognome')).to_have_value('Drago artificiale D01')
+        expect(button(panel, 'Salva')).to_be_enabled()
+        save(panel)
+        assert backend.writes == 1 and len(backend.entries) == 2
+
+
 def check_mobile(browser, base, screens):
     backend = Backend()
     with context(browser, base, viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True,
@@ -473,10 +536,17 @@ def check_pwa_upgrade(browser):
         utility_nav(page).click()
         expect(page.locator('#utility-page').get_by_role('button')).to_have_count(2)
         page.evaluate("caches.open('fixture-unrelated-cache')")
+        selected['revision'] = TABLET_COMMIT
+        with page.expect_event('load', timeout=15000):
+            update(page)
+        cache_state(page, 'master', MASTER, TABLET_CACHE, OLD_CACHE)
+        expect(button(page.locator('#bottom-nav'), 'Pressione')).to_have_count(1)
         selected['revision'] = candidate
         with page.expect_event('load', timeout=15000):
             update(page)
-        cache_state(page, 'master', MASTER, NEW_CACHE, OLD_CACHE)
+        cache_state(page, 'master', MASTER, NEW_CACHE, TABLET_CACHE)
+        expect(button(page.locator('#bottom-nav'), 'Luoghi')).to_have_count(1)
+        expect(button(page.locator('#bottom-nav'), 'Pressione')).to_have_count(0)
         expect(utility_nav(page)).to_have_count(1, timeout=15000)
         panel = open_register(page)
         expect(panel.get_by_text('Accesso P0 al Registro PNG non disponibile.')).to_be_visible()
@@ -515,6 +585,8 @@ def main():
             'private-lifecycle-cache-and-offline-continuity': lambda: check_private_lifecycle(browser, base),
             'android-emulated-touch-and-layout': lambda: check_mobile(browser, base, args.screens),
             'pwa-upgrade-offline-and-rollback': lambda: check_pwa_upgrade(browser),
+            'dragon-prefill-length-and-explicit-save': lambda: check_dragon_registration(browser, base),
+            'dragon-p0-revocation-and-conflict': lambda: check_dragon_access_and_conflict(browser, base),
         }
         for label, run in scenarios.items():
             run()
