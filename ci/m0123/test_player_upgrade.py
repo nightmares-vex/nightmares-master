@@ -311,6 +311,9 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
             wait_controller(player, player_scope)
             cache_state(master, 'master', master_scope, old_master)
             cache_state(player, 'player', player_scope, old_player)
+            master.reload()
+            wait_controller(master, master_scope)
+            cache_state(master, 'master', master_scope, old_master)
             expect(master.locator('#login')).to_be_visible()
             assert player.evaluate('VERSION') == TABLET_VERSION
             assert player.evaluate('KEY') == 'twotn-player-personal-document:g3:definitive:local'
