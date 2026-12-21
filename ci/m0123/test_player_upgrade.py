@@ -19,7 +19,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'ci/rules'))
 from test_travel_pwa_release import (
-    MASTER, PLAYER, backup, blob, button, cache_state, fixture, player_update, serve, wait_controller,
+    MASTER, PLAYER, backup, blob, button, cache_state, fixture, player_update, serve, update, wait_controller,
 )
 
 BASELINE = 'fa8032eb5bbcff8957234b0e969b594c13f7d034'
