@@ -27,7 +27,8 @@ const masterModules = '../alpha-020-b06d2-rc/js/';
 const offlineKey = `nightmares-combat-session:${path}:${location.search}`;
 const logoffKey = offlineKey + ':sign-out';
 const labels = {
-    'signed-out': 'Scheda solo locale. Accedi per aprire la scheda associata dal Master.',
+    'signed-out': cloud ? 'Accedi per aprire la scheda associata dal Master.' :
+        'Scheda solo locale. Accedi per aprire la scheda associata dal Master.',
     connecting: 'Connessione alla campagna…', loading: 'Verifica dell’associazione…',
     offline: 'Campagna offline. Messaggi, inviti ed EXP verranno riletti alla riconnessione.',
     unbound: 'Nessun personaggio associato a questo account. Rivolgiti al Master.',
@@ -530,7 +531,8 @@ async function setupCloud() {
 
 function unavailable() {
     clearShared();
-    status.textContent = 'Campagna non disponibile. La scheda personale resta locale.';
+    status.textContent = cloud ? 'Campagna non disponibile. Verifica la connessione e riapri la schermata di accesso.' :
+        'Campagna non disponibile. La scheda personale resta locale.';
 }
 
 if (previewMode) {

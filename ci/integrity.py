@@ -522,16 +522,28 @@ def review_new_files(dossiers, identities):
     require(git("rev-parse", f"{r053}^{{tree}}").decode().strip() == "1e846ddc36766aaf05f5bc99000cf3c9075b6fa7",
             "2.0.0 Stable R05.3 qualified tree differs")
     git("merge-base", "--is-ancestor", r053, "HEAD")
-    verify_regular_modifications(r053, ritual_ui_modified, untracked, mission="2.0.0 Stable R06-A.3")
-    ritual_ui_delta = set(git("diff", "--name-only", "--no-renames", "-z", r053).decode().split("\0")[:-1])
+    r06 = "9803f4555fba32c9e085c8b7e6fb169428863274"
+    require(git("rev-parse", f"{r06}^{{tree}}").decode().strip() == "6af484166be015b82d7a4bcefdb898eefd6357d2",
+            "2.0.0 Stable R06 qualified tree differs")
+    git("merge-base", "--is-ancestor", r06, "HEAD")
+    verify_regular_modifications(r053, ritual_ui_modified, set(), mission="2.0.0 Stable R06-A.3", tip=r06)
+    ritual_ui_delta = set(git("diff", "--name-only", "--no-renames", "-z", r053, r06).decode().split("\0")[:-1])
     require(ritual_ui_delta == ritual_ui_modified, "R06-A.3 requires the exact approved delta")
-    stable_modified |= ritual_ui_modified
+    login_modified = {
+        "player-050-rules-rc/index.html", "player-050-rules-rc/campaign.mjs", "player-050-rules-rc/sw.js",
+        "ci/m0123/test_player_ui.py", "ci/m0123/test_player_upgrade.py",
+        "ci/integrity.py", "ci/package_rc.py", "ci/test_operational_package.py",
+    }
+    verify_regular_modifications(r06, login_modified, untracked, mission="2.0.0 Stable R07-A.1")
+    login_delta = set(git("diff", "--name-only", "--no-renames", "-z", r06).decode().split("\0")[:-1])
+    require(login_delta == login_modified, "R07-A.1 requires the exact approved delta")
+    stable_modified |= ritual_ui_modified | login_modified
     stable_new = {"alpha-050-rules-rc/js/dragon-data.mjs", "alpha-050-rules-rc/js/dragon-generator.mjs"}
-    verify_technical_delta(tablet, stable_modified | stable_new, untracked, mission="2.0.0 Stable R02 + R02.1 + R03 + R06-A.3")
+    verify_technical_delta(tablet, stable_modified | stable_new, untracked, mission="2.0.0 Stable R02 + R02.1 + R03 + R06-A.3 + R07-A.1")
     for status, permitted in (("M", stable_modified), ("A", stable_new)):
         actual = set(git("diff", "--name-only", "--no-renames", f"--diff-filter={status}", "-z", tablet)
                      .decode().split("\0")[:-1])
-        require(actual == permitted, f"2.0.0 Stable R06-A.3 requires the exact approved {status} delta")
+        require(actual == permitted, f"2.0.0 Stable R07-A.1 requires the exact approved {status} delta")
     qualified_later_paths = {
         "alpha-020-b06d2-rc/js/cloud-store.js",
         "alpha-050-rules-rc/js/candidate-cloud.js",

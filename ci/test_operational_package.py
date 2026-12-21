@@ -23,7 +23,7 @@ STABLE_ZIP_NAMES = {operational.PROFILE: "NIGHTMARES-2.0.0-STABLE-DEFINITIVE-FIX
 TABLET_CACHE_BASES = {packager.MASTER: "p0-2-190-candidate-master",
                       packager.PLAYER: "p0-1-190-candidate-player"}
 STABLE_CACHE_BASES = {packager.MASTER: "p0-2-200-stable-master",
-                      packager.PLAYER: "p0-1-200-stable-player"}
+                      packager.PLAYER: "p0-1-200-stable-player-login"}
 # Attested R03-B2.1 artificial inputs and delivery digests on TABLET_COMMIT/TABLET_TREE.
 TABLET_INPUT_SHA256 = {
     operational.PROFILE: "51e78b61798a0fcb8d752245667e6c8796d8956ce52154ef41b485480c5465a7",

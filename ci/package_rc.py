@@ -46,7 +46,9 @@ LICENSES = {f"{MASTER}/{name}" for name in ("BESTIARIO-LICENZA.md", "OPEN-GAME-L
 PIN = re.compile(r"[a-f0-9]{40}\Z")
 TABLET_COMMIT = "4376d01296214ce493436d57f42c0347bab98413"
 TABLET_TREE = "0e64f8fb8114daa37c77aeeda6df3106605f0a03"
-STABLE_RUNTIME_BLOBS = {
+R06_COMMIT = "9803f4555fba32c9e085c8b7e6fb169428863274"
+R06_TREE = "6af484166be015b82d7a4bcefdb898eefd6357d2"
+R06_RUNTIME_BLOBS = {
     f"{MASTER}/index.html": "4fa41ce87655ad2da19f2e77d00e014f9d18ef57",
     f"{MASTER}/js/app.js": "b7a489035a28f91a4bfc2db06892ba9455694577",
     f"{MASTER}/js/utility-panel.mjs": "76767542e33f32a9061b22f263028b8052cccc53",
@@ -58,6 +60,13 @@ STABLE_RUNTIME_BLOBS = {
     f"{PLAYER}/sw.js": "767b957a37bcbbe65e205807fea3e01018428b64",
 }
 
+
+STABLE_RUNTIME_BLOBS = {
+    **R06_RUNTIME_BLOBS,
+    f"{PLAYER}/index.html": "62f21d2cf9ff06e51fa560431984295f3a95fae6",
+    f"{PLAYER}/campaign.mjs": "2347adcaeba7bfa134153f476fa37e67ebb5f24f",
+    f"{PLAYER}/sw.js": "70a3ae762a59683a1b2a2e4813a5938c0edfd08d",
+}
 
 STABLE_NEW_PATHS = {f"{MASTER}/js/dragon-data.mjs", f"{MASTER}/js/dragon-generator.mjs"}
 STAGING_WIP_MODULES = [
@@ -338,7 +347,11 @@ def inventory(commit, tree, rollback, profile, profile_input=None, profile_input
             tablet_track[name] = meta.split()
         check(set(tablet_track) == set(historical_paths), "1.9.5 runtime allowlist differs")
         changed = {path: track[path][2] for path in paths if track[path] != tablet_track.get(path)}
-        expected = STABLE_RUNTIME_BLOBS if stable else {}
+        if stable:
+            check(identity(R06_COMMIT)["tree"] == R06_TREE, "Qualified R06 runtime tree differs")
+            expected = R06_RUNTIME_BLOBS if commit == R06_COMMIT else STABLE_RUNTIME_BLOBS
+        else:
+            expected = {}
         check(changed == expected, "Qualified runtime source blobs or modes differ from the approved release delta")
     if live:
         ids = {**ids, "master": phase_a_profile.read_attested_master()}

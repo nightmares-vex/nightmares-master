@@ -2,6 +2,8 @@
 import argparse
 import base64
 import json
+from hashlib import sha256
+from mimetypes import guess_type
 from pathlib import Path
 import sys
 from urllib.parse import urlsplit
@@ -286,7 +288,7 @@ def login_ui(browser, base, screens):
             f"export const masterUid={json.dumps(master_uid)};export const firebaseConfig={{}};",
         "/__nightmares-local/sdk/firebase-app.js": "export const initializeApp=()=>({});",
         "/__nightmares-local/sdk/firebase-auth.js": """
-const fixture = globalThis.loginFixture = { signouts: 0, reads: [] };
+const fixture = globalThis.loginFixture = { signouts: 0, reads: [], holdBinding:false };
 let observer;
 export const browserSessionPersistence = {};
 export const initializeAuth = () => ({currentUser: null});
@@ -295,7 +297,7 @@ export function onAuthStateChanged(auth, fn) { observer = fn; queueMicrotask(() 
 export async function signInWithEmailAndPassword(auth, email, password) {
     if (password !== 'synthetic-fixture-only') throw Error('SYNTHETIC_REJECTED');
     const ids = { 'player@example.invalid': 'P'.repeat(28), 'master@example.invalid': 'M'.repeat(28),
-                  'unbound@example.invalid': 'U'.repeat(28) };
+                  'unbound@example.invalid': 'U'.repeat(28), 'second@example.invalid': 'Q'.repeat(28) };
     if (!ids[email]) throw Error('SYNTHETIC_REJECTED');
     auth.currentUser = {uid: ids[email]};
     observer(auth.currentUser);
@@ -311,9 +313,13 @@ export function onValue(path, callback) {
     globalThis.loginFixture.reads.push(path);
     const values = { '.info/connected': true,
         ['campaign/v1/master/bindings/' + 'P'.repeat(28)]: 'pg-artificial',
-        'campaign/v1/master/players/pg-artificial': {active:true,name:'PG sintetico',level:1} };
+        'campaign/v1/master/players/pg-artificial': {active:true,name:'PG sintetico',level:1},
+        ['campaign/v1/master/bindings/' + 'Q'.repeat(28)]: 'pg-second',
+        'campaign/v1/master/players/pg-second': {active:true,name:'PG sintetico secondo',level:1} };
     let active = true;
-    queueMicrotask(() => { if (active) callback({val: () => values[path] ?? null}); });
+    const deliver = () => { if (active) callback({val: () => values[path] ?? null}); };
+    if (path.endsWith('/'+'P'.repeat(28)) && loginFixture.holdBinding) loginFixture.releaseBinding=deliver;
+    else queueMicrotask(deliver);
     return () => { active = false; };
 }
 """,
@@ -403,6 +409,172 @@ export function onValue(path, callback) {
         expect(page.locator(".sheet-cover h1")).to_have_text("Scheda sintetica login")
         session.set_offline(False)
         expect(form).to_be_visible()
+
+
+    hosted_login_ui(browser, screens, modules)
+
+
+def hosted_login_ui(browser, screens, sdk_modules):
+    sys.path.insert(0, str(CI))
+    import phase_a_profile as projection
+    import operational_profile as operational
+    from common import FIXTURES
+    from package_rc import project_staging_wip
+
+    sdk_url = "https://www.gstatic.com/firebasejs/13.4.0/"
+    identities = {"master": "M" * 28, "reserved_player": FIXTURES["identities"]["reserved_player"]}
+    for namespace in ("staging", "definitive"):
+        origin = f"https://r07-artificial-{namespace}.invalid"
+        config = {"projectId": f"r07-synthetic-{namespace}",
+                  "authDomain": f"r07-auth-{namespace}.invalid",
+                  "databaseURL": f"https://r07-db-{namespace}.invalid"}
+        definition = None
+        if namespace == "definitive":
+            site = "r07-artificial-definitive"
+            origin = f"https://{site}.web.app"
+            config = {"projectId": "r07-artificial-project",
+                      "authDomain": "r07-artificial-project.firebaseapp.com",
+                      "databaseURL": "https://r07-artificial-project-default-rtdb.europe-west1.firebasedatabase.app"}
+            fingerprint = sha256(identities["master"].encode("ascii")).hexdigest()
+            document = {"schema": 1, "profile": operational.DEFINITIVE, "origin": origin, "site": site,
+                        **config, "masterUid": identities["master"], "masterUidSha256": fingerprint}
+            definition = operational.Definition(operational.DEFINITIVE, origin, site, config["projectId"],
+                                                config["authDomain"], config["databaseURL"], identities["master"],
+                                                fingerprint, sha256(json.dumps(document, sort_keys=True).encode()).hexdigest())
+        unexpected = []
+
+        def serve_hosted(route):
+            url = route.request.url
+            if url.startswith(sdk_url):
+                body = sdk_modules.get("/__nightmares-local/sdk/" + url.removeprefix(sdk_url))
+                if body is not None:
+                    route.fulfill(content_type="text/javascript", body=body,
+                                  headers={"Access-Control-Allow-Origin": "*"})
+                    return
+            if url == origin + "/__/firebase/init.json":
+                route.fulfill(json={**config, "apiKey": "AIza" + "X" * 35})
+                return
+            if url.startswith(origin + "/nightmares-master/"):
+                path = urlsplit(url).path.removeprefix("/nightmares-master/")
+                if path.endswith("/"):
+                    path += "index.html"
+                if ".." not in path.split("/") and path.startswith(("player-050-rules-rc/", "alpha-020-b06d2-rc/", "alpha-050-rules-rc/")):
+                    source = CI.parent / path
+                    if source.is_file():
+                        raw = source.read_bytes()
+                        if path in projection.STAGE_FILES and not path.endswith("/sw.js"):
+                            raw = (operational.project(path, raw, identities, definition) if definition else
+                                   projection.project_hosting(path, raw, identities, origin, config, True))
+                        if namespace == "staging" and path == projection.DEPLOYMENT:
+                            raw = project_staging_wip(raw, True)
+                        route.fulfill(content_type="text/javascript" if source.suffix in {".js", ".mjs"}
+                                      else guess_type(path)[0] or "application/octet-stream", body=raw)
+                        return
+            unexpected.append(urlsplit(url).hostname)
+            route.abort()
+
+        with browser.new_context(service_workers="block") as session:
+            session.route("**/*", serve_hosted)
+            session.route_web_socket("**/*", lambda socket: socket.close())
+            page = session.new_page()
+            page.add_init_script("""
+                window.preAccessVisibleFrames=0;
+                window.watchAccess=true;
+                const check=()=>{
+                    const app=document.getElementById('app');
+                    if(window.watchAccess && app && app.getClientRects().length &&
+                        app.querySelector('main, form, nav'))window.preAccessVisibleFrames++;
+                    requestAnimationFrame(check);
+                };
+                requestAnimationFrame(check);
+            """)
+            page.goto(origin + "/nightmares-master" + PLAYER)
+            access = page.locator("#player-access")
+            form = page.locator("#campaign-login")
+            email, password = form.get_by_label("Email"), form.get_by_label("Password")
+            submit = button(form, "Accedi")
+            status = page.locator("#campaign-status")
+            logout = button(page, "Esci dalla campagna")
+
+            def locked():
+                expect(access).to_be_visible()
+                expect(page.locator("#app")).to_be_hidden()
+                expect(page.locator("#profileForm")).to_have_count(0)
+                expect(page.locator("#campaign")).to_be_hidden()
+                expect(page.locator(".sheet-cover")).to_have_count(0)
+                expect(access.locator("#player-access-version")).to_have_text("2.0.0 Stable")
+
+            def sign_in(account, secret="synthetic-fixture-only"):
+                email.fill(account + "@example.invalid")
+                password.fill(secret)
+                submit.click()
+
+            expect(form).to_be_visible()
+            locked()
+            for name in ("tablet-landscape", "tablet-portrait"):
+                viewport(page, name)
+                assert access.locator(".player-access-panel").evaluate(
+                    "el => el.clientWidth <= 440 && el.scrollWidth <= el.clientWidth")
+                no_overflow(page)
+                capture(page, screens, f"player-hosted-{namespace}-{name}")
+            sign_in("player", "artificial-invalid")
+            expect(status).to_contain_text("Accesso non riuscito")
+            expect(password).to_have_value("")
+            locked()
+            sign_in("unbound")
+            expect(status).to_contain_text("Nessun personaggio associato")
+            locked()
+            expect(logout).to_be_visible()
+            logout.click()
+            expect(form).to_be_visible()
+            locked()
+            page.evaluate("loginFixture.holdBinding=true")
+            sign_in("player")
+            page.wait_for_function("typeof loginFixture.releaseBinding === 'function'")
+            locked()
+            assert page.evaluate("preAccessVisibleFrames") == 0
+            page.evaluate("watchAccess=false; loginFixture.holdBinding=false; loginFixture.releaseBinding()")
+            expect(status).to_contain_text("PG sintetico · Livello 1")
+            expect(access).to_be_hidden()
+            expect(page.locator("#app")).to_be_visible()
+            backup(page, fixture(page, "PG sintetico"))
+            button(page, "Conferma importazione").click()
+            expect(page.locator(".sheet-cover h1")).to_have_text("PG sintetico")
+            saved_key = page.evaluate("KEY")
+            saved = page.evaluate("localStorage.getItem(KEY)")
+            assert saved_key.startswith(f"twotn-player-personal-document:g3:{namespace}:pg:")
+            session.set_offline(True)
+            expect(status).to_contain_text("offline")
+            expect(page.locator(".sheet-cover h1")).to_have_text("PG sintetico")
+            expect(access).to_be_hidden()
+            session.set_offline(False)
+            expect(status).to_contain_text("sincronizzata")
+            assert page.evaluate("localStorage.getItem(KEY)") == saved
+            logout.click()
+            expect(form).to_be_visible()
+            locked()
+            sign_in("second")
+            expect(status).to_contain_text("PG sintetico secondo")
+            expect(access).to_be_hidden()
+            expect(page.locator(".sheet-cover")).to_have_count(0)
+            assert page.evaluate("KEY") != saved_key
+            logout.click()
+            expect(form).to_be_visible()
+            locked()
+            sign_in("player")
+            expect(page.locator(".sheet-cover h1")).to_have_text("PG sintetico")
+            assert page.evaluate("localStorage.getItem(KEY)") == saved
+            logout.click()
+            expect(form).to_be_visible()
+            locked()
+            session.set_offline(True)
+            expect(status).to_contain_text("offline")
+            locked()
+            session.set_offline(False)
+            expect(form).to_be_visible()
+            locked()
+            assert not unexpected, unexpected
+        print(f"PASS | Accesso dedicato {namespace}: flash, errori, binding, logout, offline e cambio account", flush=True)
 
 
 def offline(browser, base, screens):

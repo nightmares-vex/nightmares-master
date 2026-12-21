@@ -26,7 +26,7 @@ BASELINE = 'fa8032eb5bbcff8957234b0e969b594c13f7d034'
 OLD = 'p0-1-080-ritual'
 TABLET_COMMIT = '4376d01296214ce493436d57f42c0347bab98413'
 TABLET_CACHE = 'p0-1-190-candidate-player'
-NEW = 'p0-1-200-stable-player'
+NEW = 'p0-1-200-stable-player-login'
 MASTER_CACHE = 'p0-2-080-ritual-2-m012-2-r1-master'
 TABLET_VERSION = '2.0.0 RC · Nightmares 1.9.0 Candidate'
 STABLE_VERSION = '2.0.0 Stable'
@@ -39,7 +39,7 @@ TABLET_FIXTURE_MANIFEST = '439782e7bc75ad679d2f5cc91749928b867037d14d2e0da0a6218
 TABLET_MASTER_PROJECTED = 'p0-2-190-candidate-master-local-195-definitive-fixture'
 TABLET_PLAYER_PROJECTED = 'p0-1-190-candidate-player-local-195-definitive-fixture'
 STABLE_MASTER_PROJECTED = 'p0-2-200-stable-master-local-200-definitive-fixture'
-STABLE_PLAYER_PROJECTED = 'p0-1-200-stable-player-local-200-definitive-fixture'
+STABLE_PLAYER_PROJECTED = 'p0-1-200-stable-player-login-local-200-definitive-fixture'
 ARTIFICIAL_DEFINITIVE_PROFILE = 'firebase-hosting-definitive'
 ARTIFICIAL_DEFINITIVE_ORIGIN = 'https://r03-artificial-definitive.web.app'
 ARTIFICIAL_DEFINITIVE_INPUT = '6bc714f74028d3ef91bf82b99092744ad98d986cc1c56413d2b34351a191d7f2'
@@ -272,7 +272,7 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
     added = {master_scope + 'js/dragon-data.mjs', master_scope + 'js/dragon-generator.mjs'}
     modified = {master_scope + path for path in ('index.html', 'sw.js', 'js/app.js',
                                                  'js/utility-panel.mjs', 'js/npc-domain.mjs')}
-    modified |= {player_scope + 'index.html', player_scope + 'sw.js'}
+    modified |= {player_scope + 'index.html', player_scope + 'campaign.mjs', player_scope + 'sw.js'}
     assert set(stable) == set(tablet) | added
     assert {path for path in tablet if tablet[path] != stable[path]} == modified
     for scope in (master_scope, player_scope):
@@ -320,9 +320,25 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
             backup(player, fixture(player, 'Viandante sintetico Tablet', stress=4))
             button(player, 'Conferma importazione').click()
             expect(player.locator('.header .name')).to_have_text('Viandante sintetico Tablet')
+            local_key = player.evaluate('KEY')
+            local_saved = player.evaluate('localStorage.getItem(KEY)')
+            assert local_saved
+            # The historical Tablet permits a local document before sign-in.
+            # Seed a separate artificial association and its session-scoped
+            # offline receipt to exercise the existing offline recovery contract.
+            character = {"id": "pg-synthetic-upgrade", "name": "PG sintetico upgrade", "level": 1}
+            association = {"uid": "P" * 28, "character": character}
+            player.evaluate("""detail => {
+                document.dispatchEvent(new CustomEvent('campaign-personal', {detail}));
+                const path=location.pathname.replace(/index[.]html$/, '');
+                sessionStorage.setItem('nightmares-combat-session:'+path+':'+location.search,JSON.stringify(detail));
+            }""", association)
+            backup(player, fixture(player, character["name"], stress=4))
+            button(player, 'Conferma importazione').click()
+            expect(player.locator('.header .name')).to_have_text(character["name"])
             saved_key = player.evaluate('KEY')
             saved = player.evaluate('localStorage.getItem(KEY)')
-            assert saved
+            assert saved and saved_key != local_key
             player.evaluate("caches.open('fixture-unrelated-cache')")
 
             for files, master_cache, player_cache, previous_master, previous_player, version in (
@@ -345,6 +361,12 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
                 wait_controller(player, player_scope)
                 cache_state(player, 'player', player_scope, player_cache, previous_player)
                 assert player.evaluate('VERSION') == version
+                if version == STABLE_VERSION:
+                    expect(player.locator('#player-access')).to_be_visible()
+                    expect(player.locator('#app')).to_be_hidden()
+                    expect(player.locator('#profileForm')).to_have_count(0)
+                assert player.evaluate('key => localStorage.getItem(key)', local_key) == local_saved
+                assert player.evaluate('key => localStorage.getItem(key)', saved_key) == saved
                 for page, scope in ((master, master_scope), (player, player_scope)):
                     assert page.evaluate('location.origin') == origin
                     assert page.evaluate('async () => (await navigator.serviceWorker.ready).scope') == origin + scope
@@ -352,8 +374,11 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
                 master.reload()
                 player.reload()
                 expect(master.locator('#login')).to_be_visible()
-                expect(player.locator('.header .name')).to_have_text('Viandante sintetico Tablet')
+                expect(player.locator('.header .name')).to_have_text(character["name"])
+                if version == STABLE_VERSION:
+                    expect(player.locator('#player-access')).to_be_hidden()
                 assert player.evaluate('KEY') == saved_key
+                assert player.evaluate('key => localStorage.getItem(key)', local_key) == local_saved
                 assert player.evaluate('localStorage.getItem(KEY)') == saved
                 assert player.evaluate('VERSION') == version
                 cache_state(master, 'master', master_scope, master_cache, previous_master)
