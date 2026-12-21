@@ -233,9 +233,25 @@ def scenario(browser, base, screens):
         button(form, 'Applica quota rituale').click()
         lead.wait_for_function('() => S.load === 3 && S.pendingCast?.over === 20')
         personal_navigation = lead.get_by_role('navigation', name='Scheda personale', exact=True)
-        button(personal_navigation, 'Carico Magico').click()
+        expect(button(personal_navigation, 'Carico Magico')).to_have_attribute('aria-current', 'page')
         lead.get_by_label('Risultato naturale del d20').fill('20')
         expect(lead.locator('#castRollForm [name=die]')).to_have_value('20')
+        cast_form = lead.locator('#castRollForm')
+        die = cast_form.locator('[name=die]')
+        form_node, die_node = cast_form.element_handle(), die.element_handle()
+        generation = lead.evaluate('S.personal.generation')
+        writes_before_reselection = lead.evaluate('personalWrites')
+        expect(die).to_be_focused()
+        button(personal_navigation, 'Carico Magico').click()
+        # Await the navigation's existing Web Lock, including its callback.
+        lead.evaluate('() => navigator.locks.request(KEY, () => null)')
+        assert form_node.evaluate("node => node === document.getElementById('castRollForm')")
+        assert die_node.evaluate("node => node === document.querySelector('#castRollForm [name=die]')")
+        expect(die).to_have_value('20')
+        expect(die).to_be_focused()
+        assert lead.evaluate('S.load === 3 && S.pendingCast?.over === 20')
+        assert lead.evaluate('S.personal.generation') == generation
+        assert lead.evaluate('personalWrites') == writes_before_reselection
         lead.locator('#castRollForm [name=die]').press('Enter')
         lead.wait_for_function(
             "() => S.pendingCast === null || Boolean(document.querySelector('#toastRoot .toast')) || "

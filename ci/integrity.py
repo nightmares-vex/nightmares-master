@@ -514,12 +514,24 @@ def review_new_files(dossiers, identities):
         "ci/m0123/test_player_upgrade.py",
     }
     stable_modified |= dragon_modified
+    ritual_ui_modified = {
+        "player-050-rules-rc/index.html", "ci/rules/test_assisted_ritual_ui.py",
+        "ci/integrity.py", "ci/package_rc.py",
+    }
+    r053 = "7ece4fd229901815fec384a8a2de43a1b9ef27f2"
+    require(git("rev-parse", f"{r053}^{{tree}}").decode().strip() == "1e846ddc36766aaf05f5bc99000cf3c9075b6fa7",
+            "2.0.0 Stable R05.3 qualified tree differs")
+    git("merge-base", "--is-ancestor", r053, "HEAD")
+    verify_regular_modifications(r053, ritual_ui_modified, untracked, mission="2.0.0 Stable R06-A.3")
+    ritual_ui_delta = set(git("diff", "--name-only", "--no-renames", "-z", r053).decode().split("\0")[:-1])
+    require(ritual_ui_delta == ritual_ui_modified, "R06-A.3 requires the exact approved delta")
+    stable_modified |= ritual_ui_modified
     stable_new = {"alpha-050-rules-rc/js/dragon-data.mjs", "alpha-050-rules-rc/js/dragon-generator.mjs"}
-    verify_technical_delta(tablet, stable_modified | stable_new, untracked, mission="2.0.0 Stable R02 + R02.1 + R03")
+    verify_technical_delta(tablet, stable_modified | stable_new, untracked, mission="2.0.0 Stable R02 + R02.1 + R03 + R06-A.3")
     for status, permitted in (("M", stable_modified), ("A", stable_new)):
         actual = set(git("diff", "--name-only", "--no-renames", f"--diff-filter={status}", "-z", tablet)
                      .decode().split("\0")[:-1])
-        require(actual == permitted, f"2.0.0 Stable R03 requires the exact approved {status} delta")
+        require(actual == permitted, f"2.0.0 Stable R06-A.3 requires the exact approved {status} delta")
     qualified_later_paths = {
         "alpha-020-b06d2-rc/js/cloud-store.js",
         "alpha-050-rules-rc/js/candidate-cloud.js",

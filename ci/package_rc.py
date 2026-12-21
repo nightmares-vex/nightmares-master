@@ -54,7 +54,7 @@ STABLE_RUNTIME_BLOBS = {
     f"{MASTER}/js/dragon-data.mjs": "87dc9d66b502165e7ed40f250b80a23bfb7cafea",
     f"{MASTER}/js/dragon-generator.mjs": "13380e62899fd5274f465ee7a2dae39bd9ad7938",
     f"{MASTER}/sw.js": "15876beace36481ebf2d8f5ad203cb534708448c",
-    f"{PLAYER}/index.html": "313af24f50a774e7a50d9dcbdb37f4047b1fc12a",
+    f"{PLAYER}/index.html": "d88284d244166f18f98d44ce8562ebab685c7361",
     f"{PLAYER}/sw.js": "767b957a37bcbbe65e205807fea3e01018428b64",
 }
 
