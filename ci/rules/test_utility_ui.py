@@ -323,7 +323,7 @@ def check_offline(browser, base):
 def check_dragon_ui(browser, base, screens):
     with context(browser, base, service_workers='allow', viewport={'width': 800, 'height': 1280}) as ctx:
         page = preview(ctx, base)
-        page.wait_for_function('Boolean(navigator.serviceWorker.controller)')
+        wait_controller(page, MASTER)
         ctx.set_offline(True)
         page.evaluate("() => { let seed=71; Math.random=()=>((seed=(seed*43+29)%4093)/4093); }")
         panel = open_tool(page, 'dragons')
