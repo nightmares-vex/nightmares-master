@@ -7,7 +7,11 @@ function yearProgress(date) {
     track.dataset.calendarProgress = '';
     track.setAttribute('role', 'img');
     track.hidden = true;
-    date.after(track);
+    const legend = document.createElement('ul');
+    legend.className = 'player-calendar-legend';
+    legend.setAttribute('aria-label', 'Legenda stagionale');
+    legend.hidden = true;
+    date.after(track, legend);
 
     const marker = document.createElement('span');
     marker.className = 'player-calendar-progress__marker';
@@ -18,6 +22,7 @@ function yearProgress(date) {
 
     function display() {
         track.hidden = currentDate === null || !prepared;
+        legend.hidden = track.hidden;
         if (track.hidden) {
             track.removeAttribute('aria-label');
             marker.style.removeProperty('--day-position');
@@ -32,7 +37,7 @@ function yearProgress(date) {
         loading = true;
         try {
             // The public Master wheel owns the period palette. Read its arcs without mounting its controls.
-            const { calendarWheel } = await import('../alpha-050-rules-rc/js/calendar-wheel.js');
+            const { calendarWheel, seasonalPeriodLabel } = await import('../alpha-050-rules-rc/js/calendar-wheel.js');
             const palette = new Map(Array.from(calendarWheel().querySelectorAll('circle[data-period]'),
                 arc => [arc.getAttribute('data-period'), arc.getAttribute('stroke')]));
             const periods = PERIODS.map(([name, days]) => {
@@ -45,7 +50,17 @@ function yearProgress(date) {
                 segment.style.setProperty('--period-tone', tone);
                 return segment;
             });
+            const entries = PERIODS.map(([name, days]) => {
+                const row = document.createElement('li');
+                const swatch = document.createElement('span');
+                swatch.className = 'dot';
+                swatch.style.backgroundColor = palette.get(name);
+                swatch.setAttribute('aria-hidden', 'true');
+                row.append(swatch, `${seasonalPeriodLabel(name)} (${days} giorni)`);
+                return row;
+            });
             track.replaceChildren(...periods, marker);
+            legend.replaceChildren(...entries);
             prepared = true;
             display();
         } catch {

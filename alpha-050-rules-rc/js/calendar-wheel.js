@@ -3,6 +3,12 @@ import { PERIODS, WEEK, YEAR_DAYS, formatDate, parts } from '../../player-050-ru
 const COLORS = ['#92a99b', '#cbb47b', '#ac8064', '#788ca5', '#e1d6b7'];
 const SVG = 'http://www.w3.org/2000/svg';
 
+const SEASONS = { Soglia: 'Primavera', Luce: 'Estate', Cenere: 'Autunno', Veglia: 'Inverno' };
+
+export function seasonalPeriodLabel(period) {
+    return SEASONS[period] ? `${period} · ${SEASONS[period]}` : period;
+}
+
 function svgNode(tag, attributes = {}, text = '') {
     const node = document.createElementNS(SVG, tag);
     for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
@@ -57,7 +63,7 @@ export function calendarWheel(date) {
         const swatch = textNode('span', '', 'calendar-wheel-swatch');
         swatch.style.backgroundColor = COLORS[index];
         swatch.setAttribute('aria-hidden', 'true');
-        row.append(swatch, textNode('span', period), textNode('span', `${days} giorni`, 'muted'));
+        row.append(swatch, textNode('span', seasonalPeriodLabel(period)), textNode('span', `${days} giorni`, 'muted'));
         legend.append(row);
     });
     const outsideDays = PERIODS.at(-1)[1];
