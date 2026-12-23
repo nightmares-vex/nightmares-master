@@ -68,6 +68,29 @@ STABLE_RUNTIME_BLOBS = {
     f"{PLAYER}/sw.js": "70a3ae762a59683a1b2a2e4813a5938c0edfd08d",
 }
 
+# UI Cycle 01 is the accepted, immutable application checkpoint, followed by
+# one qualification-only commit. Historical runtime pins above remain exact.
+UI_STABLE_COMMIT = "3d3d0ea411b303fab3e5ac6e72af2c4e397bcfe1"
+UI_STABLE_TREE = "5d9a940ac592d99e9637f9d54c80caaf97cbd0e5"
+UI_CHECKPOINT = "f6080a03627b5a6f165e9715ad70cd2c2f012154"
+UI_CHECKPOINT_TREE = "85343b4c78c5d046e3919684aa8602eac2c5ec48"
+UI_RUNTIME_BLOBS = {
+    f"{MASTER}/index.html": "24502366fc65dda7c3c4728c2dce74075faa9d66",
+    f"{MASTER}/js/calendar-wheel.js": "e861a48d2171de1b5ecb6bc7d8e930d2cff228e5",
+    f"{MASTER}/js/ritual-panel.mjs": "465dd08b56fff965bf3bed7d77c007eec97f9c1f",
+    f"{MASTER}/rules.css": "eec678c2db4c4eec621fd9d3fd2e8a863c61bc4a",
+    f"{PLAYER}/calendar-panel.mjs": "d45d643f0b024ab12f66e1c96ff24213c23b8cf1",
+    f"{PLAYER}/campaign.mjs": "fb694d700ad5d380f12f0a8a3715eba070149f03",
+    f"{PLAYER}/index.html": "7b8600f01f3b7ca60d56b63a35c085c4153e0987",
+    f"{PLAYER}/ritual-notices.mjs": "5a680688329d551ec7169a6414094243ab491e0f",
+}
+UI_TECHNICAL_PATHS = {
+    "ci/integrity.py", "ci/package_rc.py", "ci/test_operational_package.py",
+    "ci/test_phase_a_package.py", "ci/m0123/test_player_upgrade.py",
+}
+UI_RELEASE = "2.0.1 UI Cycle 01 Candidate"
+UI_ARTIFICIAL_DEFINITIVE_INPUT = "6bc714f74028d3ef91bf82b99092744ad98d986cc1c56413d2b34351a191d7f2"
+
 STABLE_NEW_PATHS = {f"{MASTER}/js/dragon-data.mjs", f"{MASTER}/js/dragon-generator.mjs"}
 STAGING_WIP_MODULES = [
     {"id": "spells", "name": "Incantesimi (WIP)", "icon": "spark", "version": "0.5.0",
@@ -99,10 +122,45 @@ def is_stable_source(commit):
     return commit != TABLET_COMMIT and common == TABLET_COMMIT
 
 
+def is_ui_cycle_source(commit):
+    return git("merge-base", UI_CHECKPOINT, commit).decode().strip() == UI_CHECKPOINT
+
+
+def verify_ui_cycle_source(commit):
+    check(identity(UI_STABLE_COMMIT)["tree"] == UI_STABLE_TREE, "UI Stable baseline tree differs")
+    check(identity(UI_CHECKPOINT)["tree"] == UI_CHECKPOINT_TREE, "UI checkpoint tree differs")
+    check(git("show", "-s", "--format=%P", commit).decode().strip() == UI_CHECKPOINT,
+          "UI qualification must directly follow the accepted checkpoint")
+    ui_delta = git("diff", "--name-status", "--no-renames", "-z", UI_STABLE_COMMIT, UI_CHECKPOINT)
+    expected_ui = {f"M\0{path}" for path in UI_RUNTIME_BLOBS}
+    rows = ui_delta.decode().split("\0")[:-1]
+    check(set("\0".join(pair) for pair in zip(rows[::2], rows[1::2], strict=True)) == expected_ui,
+          "Accepted UI runtime delta differs")
+    check(all(git("rev-parse", f"{UI_CHECKPOINT}:{path}").decode().strip() == digest
+              for path, digest in UI_RUNTIME_BLOBS.items()), "Accepted UI runtime blobs differ")
+    delta = git("diff", "--name-status", "--no-renames", "-z", UI_CHECKPOINT, commit).decode().split("\0")[:-1]
+    check(set(zip(delta[::2], delta[1::2], strict=True)) == {("M", path) for path in UI_TECHNICAL_PATHS},
+          "File outside the UI Cycle 01 technical qualification scope modified")
+    for path in UI_TECHNICAL_PATHS:
+        check(git("ls-tree", "-z", commit, "--", path).startswith(b"100644 blob "),
+              "UI Cycle 01 technical file mode differs")
+
+
 def release_metadata(commit, profile, rollback=False):
     if rollback:
         check(profile == "firebase-emulator-loopback", "Only the local emulator profile has a rollback build")
         return "0.8.0 RC", "NIGHTMARES-0.8.0-RC-LOCAL-ROLLBACK.zip", "080"
+    if is_ui_cycle_source(commit):
+        variants = {
+            "firebase-emulator-loopback": ("LOCAL", "201-ui-cycle-01-local-emulator"),
+            phase_a_profile.STAGING: ("STAGING", "201-ui-cycle-01-staging"),
+            phase_a_profile.PROFILE: ("STAGING-FIXTURE", "201-ui-cycle-01-staging-fixture"),
+            operational_profile.PROFILE: ("DEFINITIVE-FIXTURE", "201-ui-cycle-01-definitive-fixture"),
+            operational_profile.DEFINITIVE: ("ARTIFICIAL-DEFINITIVE", "201-ui-cycle-01-artificial-definitive"),
+        }
+        check(profile in variants, "Unsupported UI Cycle 01 profile")
+        variant, label = variants[profile]
+        return UI_RELEASE, f"NIGHTMARES-2.0.1-UI-CYCLE-01-{variant}.zip", label
     if is_stable_source(commit):
         variants = {
             "firebase-emulator-loopback": ("LOCAL", "200-local-emulator"),
@@ -193,6 +251,21 @@ def project(path, raw, identities):
     return text.encode()
 
 
+def project_ui_release(path, data):
+    text = data.decode("utf-8-sig")
+    if path == f"{MASTER}/index.html":
+        check(text.count("2.0.0 Stable") == 2, "Unexpected Master release label")
+        text = text.replace("2.0.0 Stable", UI_RELEASE)
+    elif path == f"{PLAYER}/index.html":
+        before = script_hash(text)
+        check(text.count(before) == 1, "UI Cycle 01 inline CSP differs before version projection")
+        text = substitute(text, r"const VERSION='2\.0\.0 Stable'", f"const VERSION='{UI_RELEASE}'")
+        text = text.replace(before, script_hash(text))
+    else:
+        raise ValueError("Unexpected UI release label projection path")
+    return text.encode("utf-8")
+
+
 def relative_target(path, url):
     if not url or url.startswith(("data:", "#")):
         return None
@@ -278,6 +351,12 @@ def inventory(commit, tree, rollback, profile, profile_input=None, profile_input
     check(staging or operational or profile == policy["profile"], "Unsupported profile")
     check(not ((staging or operational) and rollback), "Only the local emulator profile has a rollback build")
     stable = not rollback and is_stable_source(commit)
+    ui_cycle = not rollback and is_ui_cycle_source(commit)
+    if ui_cycle:
+        verify_ui_cycle_source(commit)
+        if profile == operational_profile.DEFINITIVE:
+            check(profile_input_sha256 == UI_ARTIFICIAL_DEFINITIVE_INPUT,
+                  "UI Cycle 01 definitive profile is restricted to the qualified artificial input")
     if rollback and is_stable_source(actor["commit"]):
         check(identity(TABLET_COMMIT)["tree"] == TABLET_TREE, "1.9.5 accepted tree differs")
         historical_policy_bytes = blob(TABLET_COMMIT, POLICY)
@@ -349,7 +428,10 @@ def inventory(commit, tree, rollback, profile, profile_input=None, profile_input
         changed = {path: track[path][2] for path in paths if track[path] != tablet_track.get(path)}
         if stable:
             check(identity(R06_COMMIT)["tree"] == R06_TREE, "Qualified R06 runtime tree differs")
-            expected = R06_RUNTIME_BLOBS if commit == R06_COMMIT else STABLE_RUNTIME_BLOBS
+            if ui_cycle:
+                expected = {**STABLE_RUNTIME_BLOBS, **UI_RUNTIME_BLOBS}
+            else:
+                expected = R06_RUNTIME_BLOBS if commit == R06_COMMIT else STABLE_RUNTIME_BLOBS
         else:
             expected = {}
         check(changed == expected, "Qualified runtime source blobs or modes differ from the approved release delta")
@@ -366,6 +448,8 @@ def inventory(commit, tree, rollback, profile, profile_input=None, profile_input
             files[path] = phase_a_profile.project(path, raw, ids, live) if staging else project(path, raw, ids)
         if stable and staging and path == DEPLOYMENT:
             files[path] = project_staging_wip(files[path], live)
+        if ui_cycle and path in {f"{MASTER}/index.html", f"{PLAYER}/index.html"}:
+            files[path] = project_ui_release(path, files[path])
     edges = {path: references(path, files[path]) for path in paths}
     for path, used in edges.items():
         check(used <= files.keys(), f"Runtime references outside the allowlist: {path} -> {sorted(used - files.keys())}")

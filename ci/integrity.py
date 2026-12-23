@@ -195,6 +195,18 @@ def verify_protected_baseline(base):
 
 
 def review_new_files(dossiers, identities):
+    from package_rc import (
+        UI_RUNTIME_BLOBS, UI_STABLE_COMMIT, UI_TECHNICAL_PATHS,
+        is_ui_cycle_source, verify_ui_cycle_source,
+    )
+    head = git("rev-parse", "HEAD").decode().strip()
+    ui_cycle = is_ui_cycle_source(head)
+    if ui_cycle:
+        require(not git("status", "--porcelain=v1", "--untracked-files=all"),
+                "UI Cycle 01 qualification requires the exact clean commit")
+        verify_ui_cycle_source(head)
+    stable_tip = UI_STABLE_COMMIT if ui_cycle else None
+    ui_paths = set(UI_RUNTIME_BLOBS) | UI_TECHNICAL_PATHS if ui_cycle else set()
     base = SUITES["baseline"]
     git("merge-base", "--is-ancestor", base, "HEAD")
     attested_paths = {path for dossier in dossiers for path in dossier["paths"]}
@@ -534,14 +546,17 @@ def review_new_files(dossiers, identities):
         "ci/m0123/test_player_ui.py", "ci/m0123/test_player_upgrade.py",
         "ci/integrity.py", "ci/package_rc.py", "ci/test_operational_package.py",
     }
-    verify_regular_modifications(r06, login_modified, untracked, mission="2.0.0 Stable R07-A.1")
-    login_delta = set(git("diff", "--name-only", "--no-renames", "-z", r06).decode().split("\0")[:-1])
+    verify_regular_modifications(r06, login_modified, untracked, mission="2.0.0 Stable R07-A.1", tip=stable_tip)
+    stable_revisions = (r06, stable_tip) if ui_cycle else (r06,)
+    login_delta = set(git("diff", "--name-only", "--no-renames", "-z", *stable_revisions).decode().split("\0")[:-1])
     require(login_delta == login_modified, "R07-A.1 requires the exact approved delta")
     stable_modified |= ritual_ui_modified | login_modified
     stable_new = {"alpha-050-rules-rc/js/dragon-data.mjs", "alpha-050-rules-rc/js/dragon-generator.mjs"}
-    verify_technical_delta(tablet, stable_modified | stable_new, untracked, mission="2.0.0 Stable R02 + R02.1 + R03 + R06-A.3 + R07-A.1")
+    verify_technical_delta(tablet, stable_modified | stable_new, untracked,
+                           mission="2.0.0 Stable R02 + R02.1 + R03 + R06-A.3 + R07-A.1", tip=stable_tip)
+    tablet_revisions = (tablet, stable_tip) if ui_cycle else (tablet,)
     for status, permitted in (("M", stable_modified), ("A", stable_new)):
-        actual = set(git("diff", "--name-only", "--no-renames", f"--diff-filter={status}", "-z", tablet)
+        actual = set(git("diff", "--name-only", "--no-renames", f"--diff-filter={status}", "-z", *tablet_revisions)
                      .decode().split("\0")[:-1])
         require(actual == permitted, f"2.0.0 Stable R07-A.1 requires the exact approved {status} delta")
     qualified_later_paths = {
@@ -557,7 +572,7 @@ def review_new_files(dossiers, identities):
     require(design_delta <= (master_scope | historical_integrity | player_ux | operational_paths
                              | qualified_later_paths | block2_paths | m0124_modified | m0124_new
                              | m0125_modified | m0125_new | phase_a_new | phase_a_modified | fix01_modified | candidate_modified
-                             | operational_modified | operational_new | stable_modified | stable_new | attested_paths),
+                             | operational_modified | operational_new | stable_modified | stable_new | ui_paths | attested_paths),
             "File outside the qualified application, M012.3-R1 or attested evidence scope modified")
     private_assets = {"rules-data.mjs", "defects-data.mjs", "prices-data.mjs", "FONTI-REGOLE.md"}
     for path in (ROOT / 'alpha-050-rules-rc').rglob('*'):

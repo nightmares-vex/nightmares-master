@@ -10,18 +10,27 @@ import re
 import subprocess
 import sys
 import tarfile
+from unittest.mock import patch
 from threading import Thread
 from urllib.error import HTTPError
 from urllib.request import build_opener, ProxyHandler, Request
 from zipfile import ZipFile
 
 from common import ROOT, git
-from package_rc import MASTER, PLAYER, blob, is_stable_source
+import package_rc as packager
+from package_rc import MASTER, PLAYER, blob, is_stable_source, is_ui_cycle_source
 from test_operational_package import cache_base, verify_projected_cache, verify_wip_projection
 from phase_a_profile import HOSTING_TARGET, ORIGIN, PREFIX, PROFILE, STAGE_ORIGIN, STAGING
 
 HISTORICAL_ZIP_NAME = "NIGHTMARES-1.9.0-CANDIDATE-STAGING-FIXTURE.zip"
 STABLE_ZIP_NAME = "NIGHTMARES-2.0.0-STABLE-STAGING-FIXTURE.zip"
+UI_FIXTURE_ZIP_NAME = "NIGHTMARES-2.0.1-UI-CYCLE-01-STAGING-FIXTURE.zip"
+UI_STAGE_ZIP_NAME = "NIGHTMARES-2.0.1-UI-CYCLE-01-STAGING.zip"
+UI_RELEASE = "2.0.1 UI Cycle 01 Candidate"
+R07_STAGE_ZIP_SHA256 = "c247509779b2108715795a3592d6da09b57149926e0ff7cc4918268b86e34a91"
+R07_STAGE_MANIFEST_SHA256 = "82dafdf7339f1a7d26c969ec1dc5f1c7a8cbf37ecb4f5e6373d53f0286c0dbe2"
+R07_STAGE_TAR_SHA256 = "bd94d5d224f549d1d49359ec3e8dfb106636f1533fc582b2b1619ddb16d2d2af"
+R07_STAGE_CONFIG_SHA256 = "a7a6681eebe2427e249256fc429d0400b6892d769c84aa7b4f70e411bf3941e8"
 PRODUCTS = ("artifact.tar", "PAYLOAD-MANIFEST.json", "PAYLOAD-SHA256SUMS.txt")
 EXCLUDED = ("", PREFIX, PREFIX + "index.html", PREFIX + "README.md",
             PREFIX + "docs/M012.1/M012.1-PRODUCTION-PACKAGING-ARCHITECTURE.md",
@@ -79,9 +88,10 @@ def test_serving(directory, manifest):
 
 def test_payload(first, tree, commit):
     stable = is_stable_source(commit)
-    name = STABLE_ZIP_NAME if stable else HISTORICAL_ZIP_NAME
+    ui_cycle = is_ui_cycle_source(commit)
+    name = UI_FIXTURE_ZIP_NAME if ui_cycle else STABLE_ZIP_NAME if stable else HISTORICAL_ZIP_NAME
     manifest = json.loads((first/"PAYLOAD-MANIFEST.json").read_bytes())
-    assert manifest["release"] == ("2.0.0 Stable" if stable else "1.9.0 Candidate")
+    assert manifest["release"] == (UI_RELEASE if ui_cycle else "2.0.0 Stable" if stable else "1.9.0 Candidate")
     assert set(manifest["archives"]) == {name, "artifact.tar"}
     assert (manifest["commit"], manifest["tree"], manifest["profile"]) == (commit, tree, PROFILE)
     assert manifest["release_eligible"] is False and manifest["firebase_auth_enabled"] is False
@@ -114,7 +124,7 @@ def test_payload(first, tree, commit):
                 assert zipped.read(app + name) == blob(commit, role + "/" + name)
             assert b"connect-src 'self'" in zipped.read(app + "index.html")
             base = cache_base(blob(commit, f"{role}/sw.js"), role)
-            label = "200-staging-fixture" if stable else "190-phase-a-staging-fixture"
+            label = "201-ui-cycle-01-staging-fixture" if ui_cycle else "200-staging-fixture" if stable else "190-phase-a-staging-fixture"
             verify_projected_cache(zipped.read(app + "sw.js"), role, base, label)
         config = zipped.read(PREFIX + "alpha-020-b06d2-rc/js/firebase-config.js")
         assert b"phase-a-staging-fixture" in config and b"apiKey" not in config
@@ -131,8 +141,14 @@ def test_staging(out, commit, tree):
     first, second = out/"staging-first", out/"staging-second"
     for target in (first, second):
         subprocess.run([*command, "--out", str(target)], cwd=ROOT, timeout=70, check=True)
+    verify_staging_pair(first, second, commit, tree)
+    print("PASS | Two verified Firebase Hosting staging builds with attested role, no Auth use and exact serving", flush=True)
+
+
+def verify_staging_pair(first, second, commit, tree):
     stable = is_stable_source(commit)
-    name = "NIGHTMARES-2.0.0-STABLE-STAGING.zip" if stable else "NIGHTMARES-1.9.0-CANDIDATE-STAGING.zip"
+    ui_cycle = is_ui_cycle_source(commit)
+    name = UI_STAGE_ZIP_NAME if ui_cycle else "NIGHTMARES-2.0.0-STABLE-STAGING.zip" if stable else "NIGHTMARES-1.9.0-CANDIDATE-STAGING.zip"
     config_name = "firebase-hosting-config.json"
     products = (name, config_name, *PRODUCTS)
     for entry in products:
@@ -140,7 +156,7 @@ def test_staging(out, commit, tree):
     manifest = json.loads((first/"PAYLOAD-MANIFEST.json").read_bytes())
     assert (manifest["profile"], manifest["commit"], manifest["tree"]) == (STAGING,commit,tree)
     assert manifest["staging_origin"] == STAGE_ORIGIN and manifest["release_eligible"] is False
-    assert manifest["release"] == ("2.0.0 Stable" if stable else "1.9.0 Candidate")
+    assert manifest["release"] == (UI_RELEASE if ui_cycle else "2.0.0 Stable" if stable else "1.9.0 Candidate")
     assert set(manifest["archives"]) == {name, "artifact.tar"}
     assert manifest["hosting_target_reference"] == HOSTING_TARGET and manifest["public_root"] == "excluded"
     config = (first/config_name).read_bytes()
@@ -163,22 +179,73 @@ def test_staging(out, commit, tree):
                 original = f"{role}/{filename}"
                 assert zipped.read(scope + filename) == blob(commit,original),original
             base = cache_base(blob(commit, f"{role}/sw.js"), role)
-            label = "200-staging" if stable else "190-phase-a-staging"
+            label = "201-ui-cycle-01-staging" if ui_cycle else "200-staging" if stable else "190-phase-a-staging"
             verify_projected_cache(zipped.read(scope + "sw.js"), role, base, label)
             page = zipped.read(scope+"index.html")
             assert HOSTING_TARGET.encode() in page and b"nightmares-companion-default-rtdb" not in page
         test_serving(first/"payload", manifest)
-    print("PASS | Two verified Firebase Hosting staging builds with attested role, no Auth use and exact serving", flush=True)
 
 
-def run(out, with_staging=False):
+
+def verify_ui_staging_reference(out, commit, tree, reference):
+    assert is_ui_cycle_source(commit), "UI Cycle 01 reference test requires the qualified UI branch"
+    # Offline readback from the exact previously attested public Hosting archive.
+    # This oracle replaces only the network read inside the test, not the packager's
+    # actual staging preflight. The archived binding is synthetic and never logged.
+    reference_bytes = reference.read_bytes()
+    assert digest(reference_bytes) == R07_STAGE_ZIP_SHA256
+    with ZipFile(io.BytesIO(reference_bytes)) as archive:
+        config = archive.read(PREFIX + packager.CONFIG)
+        bindings = re.findall(rb"masterUid\s*=\s*['\"]([A-Za-z0-9]{28})['\"]", config)
+        assert len(bindings) == 1
+        assert digest(bindings[0]) == packager.phase_a_profile.STAGE_POLICY["master_uid_sha256"]
+    stable, stable_tree = packager.UI_STABLE_COMMIT, packager.UI_STABLE_TREE
+    original_identity = packager.identity
+    with patch.object(packager.phase_a_profile, "read_attested_master", return_value=bindings[0].decode("ascii")):
+        with patch.object(packager, "identity", side_effect=lambda ref:
+                          original_identity(stable if ref == "HEAD" else ref)):
+            previous = out/"r07-staging-offline"
+            packager.build(stable, stable_tree, previous, False, STAGING)
+            packager.build(stable, stable_tree, out/"r07-staging-fixture", False, PROFILE)
+        assert (previous/"NIGHTMARES-2.0.0-STABLE-STAGING.zip").read_bytes() == reference_bytes
+        for filename, pin in (("PAYLOAD-MANIFEST.json", R07_STAGE_MANIFEST_SHA256),
+                              ("artifact.tar", R07_STAGE_TAR_SHA256),
+                              ("firebase-hosting-config.json", R07_STAGE_CONFIG_SHA256)):
+            assert digest((previous/filename).read_bytes()) == pin, filename
+        first, second = out/"ui-staging-offline-first", out/"ui-staging-offline-second"
+        for directory in (first, second):
+            packager.build(commit, tree, directory, False, STAGING)
+        verify_staging_pair(first, second, commit, tree)
+    # The only payload changes from R07 are the eight accepted WP paths and
+    # the two workers. Release label updates occur in the two changed HTMLs.
+    before = json.loads((previous/"PAYLOAD-MANIFEST.json").read_bytes())
+    after = json.loads((first/"PAYLOAD-MANIFEST.json").read_bytes())
+    old = {row["path"]:row["sha256"] for row in before["files"]}
+    new = {row["path"]:row["sha256"] for row in after["files"]}
+    assert old.keys() == new.keys()
+    expected = set(packager.UI_RUNTIME_BLOBS) | {f"{MASTER}/sw.js", f"{PLAYER}/sw.js"}
+    assert {path.removeprefix(PREFIX) for path in old if old[path] != new[path]} == expected
+    assert (previous/"firebase-hosting-config.json").read_bytes() == (first/"firebase-hosting-config.json").read_bytes()
+    # No release version or cache projection may alter the accepted source HTML.
+    with ZipFile(first/UI_STAGE_ZIP_NAME) as archive:
+        for role in (MASTER, PLAYER):
+            page = archive.read(PREFIX + role + "/index.html").decode()
+            assert UI_RELEASE in page
+            if role == PLAYER:
+                assert page.count(packager.script_hash(page)) == 1
+                assert "const STORAGE_PREFIX='twotn-player-m0051-staging:';" in page
+            assert b"nightmares-companion-default-rtdb" not in archive.read(PREFIX + role + "/index.html")
+    print("PASS | R07 staging readback byte-identical; UI Cycle 01 staging-shaped offline pair deterministic, 10 exact payload deltas, no live access", flush=True)
+
+
+def run(out, with_staging=False, ui_cycle_reference=None):
     out.mkdir(parents=True)
     commit, tree = git("rev-parse", "HEAD", "HEAD^{tree}").decode().splitlines()
     command = [sys.executable, "-B", str(ROOT/"ci/package_rc.py"), "--commit", commit, "--tree", tree, "--profile", PROFILE]
     for name in ("first", "second"):
         subprocess.run([*command, "--out", str(out/name)], cwd=ROOT, timeout=60, check=True)
     first, second = out/"first", out/"second"
-    name = STABLE_ZIP_NAME if is_stable_source(commit) else HISTORICAL_ZIP_NAME
+    name = UI_FIXTURE_ZIP_NAME if is_ui_cycle_source(commit) else STABLE_ZIP_NAME if is_stable_source(commit) else HISTORICAL_ZIP_NAME
     for entry in (name, *PRODUCTS):
         assert (first/entry).read_bytes() == (second/entry).read_bytes()
     print("PASS | Two independent fixture staging materializations", flush=True)
@@ -193,9 +260,13 @@ def run(out, with_staging=False):
     print("PASS | Unknown profile, fixture rollback and wrong tree refused", flush=True)
     if with_staging:
         test_staging(out,commit,tree)
+    if ui_cycle_reference is not None:
+        verify_ui_staging_reference(out,commit,tree,ui_cycle_reference)
     (out/"phase-a-result.json").write_text(json.dumps({
-        "status":"PASS", "PASS":5 if with_staging else 4,
-        "profiles_used":[PROFILE,STAGING] if with_staging else [PROFILE], "auth_performed":False,
+        "status":"PASS", "PASS":5 if with_staging or ui_cycle_reference is not None else 4,
+        "profiles_used":[PROFILE,STAGING] if with_staging or ui_cycle_reference is not None else [PROFILE],
+        **({"staging_mode":"offline-attested-reference"} if ui_cycle_reference is not None else {}),
+        "auth_performed":False,
         "staging_deployment_performed":False, "commit":commit, "tree":tree,
         "http_exclusions":len(EXCLUDED), "files":len(manifest["files"]),
     },indent=2)+"\n",encoding="utf-8")
@@ -205,5 +276,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out",required=True,type=Path)
     parser.add_argument("--with-staging", action="store_true")
+    parser.add_argument("--ui-cycle-reference", type=Path,
+                        help="Exact local R07-C Hosting ZIP for offline UI Cycle 01 staging-shape qualification")
     args = parser.parse_args()
-    run(args.out, args.with_staging)
+    if args.with_staging and args.ui_cycle_reference is not None:
+        parser.error("Choose either live staging materialization or offline reference qualification")
+    run(args.out, args.with_staging, args.ui_cycle_reference)

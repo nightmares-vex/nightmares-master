@@ -20,6 +20,11 @@ TABLET_ZIP_NAMES = {operational.PROFILE: "NIGHTMARES-1.9.5-DEFINITIVE-FIXTURE.zi
                     operational.DEFINITIVE: "NIGHTMARES-1.9.5-DEFINITIVE.zip"}
 STABLE_ZIP_NAMES = {operational.PROFILE: "NIGHTMARES-2.0.0-STABLE-DEFINITIVE-FIXTURE.zip",
                     operational.DEFINITIVE: "NIGHTMARES-2.0.0-STABLE-DEFINITIVE.zip"}
+UI_ZIP_NAMES = {
+    operational.PROFILE: "NIGHTMARES-2.0.1-UI-CYCLE-01-DEFINITIVE-FIXTURE.zip",
+    operational.DEFINITIVE: "NIGHTMARES-2.0.1-UI-CYCLE-01-ARTIFICIAL-DEFINITIVE.zip",
+}
+UI_VERSION = "2.0.1 UI Cycle 01 Candidate"
 TABLET_CACHE_BASES = {packager.MASTER: "p0-2-190-candidate-master",
                       packager.PLAYER: "p0-1-190-candidate-player"}
 STABLE_CACHE_BASES = {packager.MASTER: "p0-2-200-stable-master",
@@ -108,8 +113,19 @@ def verify_release_metadata(commit):
     }
     for profile, (name, label) in historical.items():
         assert packager.release_metadata(packager.TABLET_COMMIT, profile) == ("1.9.0 Candidate", name, label)
+    stable_commit = packager.UI_STABLE_COMMIT if packager.is_ui_cycle_source(commit) else commit
     for profile, (name, label) in stable.items():
-        assert packager.release_metadata(commit, profile) == ("2.0.0 Stable", name, label)
+        assert packager.release_metadata(stable_commit, profile) == ("2.0.0 Stable", name, label)
+    if packager.is_ui_cycle_source(commit):
+        ui = {
+            "firebase-emulator-loopback": ("NIGHTMARES-2.0.1-UI-CYCLE-01-LOCAL.zip", "201-ui-cycle-01-local-emulator"),
+            phase.STAGING: ("NIGHTMARES-2.0.1-UI-CYCLE-01-STAGING.zip", "201-ui-cycle-01-staging"),
+            phase.PROFILE: ("NIGHTMARES-2.0.1-UI-CYCLE-01-STAGING-FIXTURE.zip", "201-ui-cycle-01-staging-fixture"),
+            operational.PROFILE: (UI_ZIP_NAMES[operational.PROFILE], "201-ui-cycle-01-definitive-fixture"),
+            operational.DEFINITIVE: (UI_ZIP_NAMES[operational.DEFINITIVE], "201-ui-cycle-01-artificial-definitive"),
+        }
+        for profile, (name, label) in ui.items():
+            assert packager.release_metadata(commit, profile) == (UI_VERSION, name, label)
     assert packager.release_metadata(commit, "firebase-emulator-loopback", True) == (
         "0.8.0 RC", "NIGHTMARES-0.8.0-RC-LOCAL-ROLLBACK.zip", "080")
     reject(lambda: packager.release_metadata(commit, operational.DEFINITIVE, True))
@@ -222,7 +238,10 @@ def verify_policy_rejections(commit, tree, out, fixture_args):
         with patch.object(packager, "git", side_effect=mode_override):
             reject(lambda: packager.inventory(commit, tree, False, operational.PROFILE, *fixture_args))
 
-    for path in (".nojekyll", f"{packager.MASTER}/js/app.js"):
+    runtime_paths = [".nojekyll", f"{packager.MASTER}/js/app.js"]
+    if packager.is_ui_cycle_source(commit):
+        runtime_paths.extend(packager.UI_RUNTIME_BLOBS)
+    for path in runtime_paths:
         def blob_override(*args):
             result = original_git(*args)
             if args == ("ls-tree", "-rz", commit):
@@ -233,6 +252,29 @@ def verify_policy_rejections(commit, tree, out, fixture_args):
             return result
         with patch.object(packager, "git", side_effect=blob_override):
             reject(lambda: packager.inventory(commit, tree, False, operational.PROFILE, *fixture_args))
+
+
+def verify_ui_rejections(commit, tree, out, prepared):
+    if not packager.is_ui_cycle_source(commit):
+        return
+    original_git = packager.git
+    def technical_override(*args):
+        data = original_git(*args)
+        if args == ("diff", "--name-status", "--no-renames", "-z", packager.UI_CHECKPOINT, commit):
+            return data + b"M\0player-050-rules-rc/campaign.mjs\0"
+        return data
+    with patch.object(packager, "git", side_effect=technical_override):
+        reject(lambda: packager.verify_ui_cycle_source(commit))
+        reject(lambda: packager.inventory(commit, tree, False, phase.PROFILE))
+    # A structurally valid but different artificial definitive input is refused
+    # for the staging-only UI candidate, even with its own valid digest.
+    document, _ = prepared[operational.DEFINITIVE]
+    altered = {**document, "masterUid": "R03ArtificialMaster" + "1" * 9}
+    altered["masterUidSha256"] = digest(altered["masterUid"].encode())
+    params = write_input(out / "different-artificial-definitive.json", altered)
+    operational.load_input(operational.DEFINITIVE, *params, ROOT)
+    reject(lambda: packager.inventory(commit, tree, False, operational.DEFINITIVE, *params))
+    print("PASS | UI Cycle 01 rejects unauthorized technical delta, runtime blobs and different definitive input")
 
 
 def cache_base(worker, role):
@@ -267,10 +309,11 @@ def verify_wip_projection(data, staging):
 
 def verify_payload(directory, commit, tree, definition):
     tablet = commit == packager.TABLET_COMMIT
-    names = TABLET_ZIP_NAMES if tablet else STABLE_ZIP_NAMES
+    ui_cycle = packager.is_ui_cycle_source(commit)
+    names = TABLET_ZIP_NAMES if tablet else UI_ZIP_NAMES if ui_cycle else STABLE_ZIP_NAMES
     bases = TABLET_CACHE_BASES if tablet else STABLE_CACHE_BASES
     manifest = json.loads((directory / "PAYLOAD-MANIFEST.json").read_bytes())
-    assert manifest["release"] == ("1.9.0 Candidate" if tablet else "2.0.0 Stable")
+    assert manifest["release"] == ("1.9.0 Candidate" if tablet else UI_VERSION if ui_cycle else "2.0.0 Stable")
     assert set(manifest["archives"]) == {names[definition.profile], "artifact.tar"}
     assert (manifest["commit"], manifest["tree"], manifest["profile"]) == (commit, tree, definition.profile)
     assert manifest["release_eligible"] is False and manifest["fixture_only"] is definition.fixture_only
@@ -308,9 +351,12 @@ def verify_payload(directory, commit, tree, definition):
                     new_direct.add(source)
                 elif value != packager.blob(packager.TABLET_COMMIT, source):
                     changed_direct.add(source)
-        assert changed_direct == (set() if tablet else {
+        expected_direct = set() if tablet else {
             f"{packager.MASTER}/js/app.js", f"{packager.MASTER}/js/utility-panel.mjs",
-            f"{packager.MASTER}/js/npc-domain.mjs"})
+            f"{packager.MASTER}/js/npc-domain.mjs"}
+        if ui_cycle:
+            expected_direct |= set(packager.UI_RUNTIME_BLOBS) - phase.STAGE_FILES
+        assert changed_direct == expected_direct
         assert new_direct == (set() if tablet else packager.STABLE_NEW_PATHS)
         if not tablet:
             deployment = archive.read(phase.PREFIX + phase.DEPLOYMENT)
@@ -323,6 +369,8 @@ def verify_payload(directory, commit, tree, definition):
             metadata = json.loads(archive.read(folder + "manifest.webmanifest"))
             assert (metadata["id"], metadata["scope"], metadata["start_url"]) == ("./", "./", "./index.html")
             label = ("195" if tablet else "200") + ("-definitive-fixture" if definition.fixture_only else "-definitive")
+            if ui_cycle:
+                label = "201-ui-cycle-01-definitive-fixture" if definition.fixture_only else "201-ui-cycle-01-artificial-definitive"
             verify_projected_cache(archive.read(folder + "sw.js"), role, bases[role], label)
             for filename in ("manifest.webmanifest", "icon-192.png", "icon-512.png"):
                 assert archive.read(folder + filename) == packager.blob(packager.TABLET_COMMIT, f"{role}/{filename}")
@@ -335,9 +383,9 @@ def verify_payload(directory, commit, tree, definition):
         master = archive.read(phase.PREFIX + phase.MASTER_CLOUD)
         assert b"currentUser?.uid === masterUid && navigator.onLine" in master
         assert b"if(!ready()||suspended)" in master
-        version = "2.0.0 RC \u00b7 Nightmares 1.9.0 Candidate" if tablet else "2.0.0 Stable"
+        version = "2.0.0 RC \u00b7 Nightmares 1.9.0 Candidate" if tablet else UI_VERSION if ui_cycle else "2.0.0 Stable"
         assert f"const VERSION='{version}'" in player
-        assert ("1.9.0 Candidate" if tablet else "2.0.0 Stable") in archive.read(
+        assert ("1.9.0 Candidate" if tablet else UI_VERSION if ui_cycle else "2.0.0 Stable") in archive.read(
             phase.PREFIX + phase.MASTER_HTML).decode()
         for path in (phase.CLOUD_STORE, phase.DEPLOYMENT):
             adapter = archive.read(phase.PREFIX + path)
@@ -485,6 +533,9 @@ def verify_updated_synthetic_zip(commit, tree, profile):
     assert set(first) == set(second) == set(historical) | packager.STABLE_NEW_PATHS and len(first) == 74
     changed = {path for path in first if first[path] != historical.get(path)}
     expected = set(packager.STABLE_RUNTIME_BLOBS)
+    ui_cycle = packager.is_ui_cycle_source(commit)
+    if ui_cycle:
+        expected |= set(packager.UI_RUNTIME_BLOBS)
     if profile == phase.PROFILE:
         expected.add(phase.DEPLOYMENT)
         verify_wip_projection(first[phase.DEPLOYMENT], True)
@@ -494,6 +545,9 @@ def verify_updated_synthetic_zip(commit, tree, profile):
     assert changed == expected
     labels = ("190", "200-local-emulator") if profile == "firebase-emulator-loopback" else (
         "190-phase-a-staging-fixture", "200-staging-fixture")
+    if ui_cycle:
+        labels = (labels[0], "201-ui-cycle-01-local-emulator" if profile == "firebase-emulator-loopback"
+                  else "201-ui-cycle-01-staging-fixture")
     for role in (packager.MASTER, packager.PLAYER):
         path = f"{role}/sw.js"
         verify_projected_cache(historical[path], role, TABLET_CACHE_BASES[role], labels[0])
@@ -523,6 +577,8 @@ def run(out, staging_reference=None):
     with patch.object(phase, "read_attested_master", side_effect=AssertionError("Unexpected Hosting access")):
         verify_input_rejections(commit, tree, out, prepared)
         verify_policy_rejections(commit, tree, out, prepared[operational.PROFILE][1])
+        verify_ui_rejections(commit, tree, out, prepared)
+        names = UI_ZIP_NAMES if packager.is_ui_cycle_source(commit) else STABLE_ZIP_NAMES
         for profile, (_, params) in prepared.items():
             definition = operational.load_input(profile, *params, ROOT)
             verify_binding_scan(definition)
@@ -530,7 +586,7 @@ def run(out, staging_reference=None):
             first, second = out / f"{profile}-first", out / f"{profile}-second"
             for directory in (first, second):
                 packager.build(commit, tree, directory, False, profile, *params)
-            for name in (*PRODUCTS, STABLE_ZIP_NAMES[profile]):
+            for name in (*PRODUCTS, names[profile]):
                 assert (first / name).read_bytes() == (second / name).read_bytes(), name
             verify_payload(first, commit, tree, definition)
             verify_runtime(first, definition)

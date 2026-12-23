@@ -30,6 +30,11 @@ NEW = 'p0-1-200-stable-player-login'
 MASTER_CACHE = 'p0-2-080-ritual-2-m012-2-r1-master'
 TABLET_VERSION = '2.0.0 RC · Nightmares 1.9.0 Candidate'
 STABLE_VERSION = '2.0.0 Stable'
+UI_VERSION = '2.0.1 UI Cycle 01 Candidate'
+UI_CHECKPOINT = 'f6080a03627b5a6f165e9715ad70cd2c2f012154'
+STABLE_COMMIT = '3d3d0ea411b303fab3e5ac6e72af2c4e397bcfe1'
+STABLE_TREE = '5d9a940ac592d99e9637f9d54c80caaf97cbd0e5'
+STAGING_FIXTURE_ORIGIN = 'https://phase-a-staging.invalid'
 FIXTURE_ORIGIN = 'https://nightmares-definitive-hosting.invalid'
 FIXTURE_PROFILE = 'firebase-hosting-definitive-fixture'
 FIXTURE_INPUT = '51e78b61798a0fcb8d752245667e6c8796d8956ce52154ef41b485480c5465a7'
@@ -169,9 +174,14 @@ def load_artificial_package(directory, commit, tree, tablet, profile):
     manifest = json.loads(manifest_bytes)
     release_name = '1.9.5' if tablet else '2.0.0-STABLE'
     variant = 'DEFINITIVE-FIXTURE' if fixture_only else 'DEFINITIVE'
+    if not tablet and manifest['release'] == UI_VERSION:
+        release_name = '2.0.1-UI-CYCLE-01'
+        variant = 'DEFINITIVE-FIXTURE' if fixture_only else 'ARTIFICIAL-DEFINITIVE'
     archive_name = f'NIGHTMARES-{release_name}-{variant}.zip'
     assert (manifest['commit'], manifest['tree'], manifest['profile']) == (commit, tree, profile)
-    assert manifest['release'] == ('1.9.0 Candidate' if tablet else STABLE_VERSION)
+    ui_cycle = not tablet and subprocess.check_output(
+        ['git', 'merge-base', UI_CHECKPOINT, commit], cwd=ROOT, text=True).strip() == UI_CHECKPOINT
+    assert manifest['release'] == ('1.9.0 Candidate' if tablet else UI_VERSION if ui_cycle else STABLE_VERSION)
     origin_field = 'fixture_origin' if fixture_only else 'definitive_origin'
     assert manifest[origin_field] == (FIXTURE_ORIGIN if fixture_only else ARTIFICIAL_DEFINITIVE_ORIGIN)
     assert manifest['fixture_only'] is fixture_only
@@ -268,11 +278,21 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
     old_player = TABLET_PLAYER_PROJECTED if fixture_only else TABLET_PLAYER_PROJECTED.removesuffix('-fixture')
     new_master = STABLE_MASTER_PROJECTED if fixture_only else STABLE_MASTER_PROJECTED.removesuffix('-fixture')
     new_player = STABLE_PLAYER_PROJECTED if fixture_only else STABLE_PLAYER_PROJECTED.removesuffix('-fixture')
+    ui_cycle = subprocess.check_output(
+        ['git', 'merge-base', UI_CHECKPOINT, head], cwd=ROOT, text=True).strip() == UI_CHECKPOINT
+    release = UI_VERSION if ui_cycle else STABLE_VERSION
+    if ui_cycle:
+        label = '201-ui-cycle-01-definitive-fixture' if fixture_only else '201-ui-cycle-01-artificial-definitive'
+        new_master = 'p0-2-200-stable-master-local-' + label
+        new_player = 'p0-1-200-stable-player-login-local-' + label
     master_scope, player_scope = '/nightmares-master' + MASTER, '/nightmares-master' + PLAYER
     added = {master_scope + 'js/dragon-data.mjs', master_scope + 'js/dragon-generator.mjs'}
     modified = {master_scope + path for path in ('index.html', 'sw.js', 'js/app.js',
                                                  'js/utility-panel.mjs', 'js/npc-domain.mjs')}
     modified |= {player_scope + 'index.html', player_scope + 'campaign.mjs', player_scope + 'sw.js'}
+    if ui_cycle:
+        modified |= {master_scope + path for path in ('js/calendar-wheel.js', 'js/ritual-panel.mjs', 'rules.css')}
+        modified |= {player_scope + path for path in ('calendar-panel.mjs', 'ritual-notices.mjs')}
     assert set(stable) == set(tablet) | added
     assert {path for path in tablet if tablet[path] != stable[path]} == modified
     for scope in (master_scope, player_scope):
@@ -342,9 +362,9 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
             player.evaluate("caches.open('fixture-unrelated-cache')")
 
             for files, master_cache, player_cache, previous_master, previous_player, version in (
-                (stable, new_master, new_player, old_master, old_player, STABLE_VERSION),
+                (stable, new_master, new_player, old_master, old_player, release),
                 (tablet, old_master, old_player, new_master, new_player, TABLET_VERSION),
-                (stable, new_master, new_player, old_master, old_player, STABLE_VERSION),
+                (stable, new_master, new_player, old_master, old_player, release),
             ):
                 old_version = player.evaluate('VERSION')
                 selected['files'] = files
@@ -353,7 +373,7 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
                 wait_controller(master, master_scope)
                 cache_state(master, 'master', master_scope, master_cache, previous_master)
                 expect(master.locator('.brand .version')).to_have_text(
-                    STABLE_VERSION if version == STABLE_VERSION else '1.9.0 Candidate · Rituali cooperativi')
+                    release if version == release else '1.9.0 Candidate · Rituali cooperativi')
                 cache_state(player, 'player', player_scope, previous_player)
                 assert player.evaluate('VERSION') == old_version
                 with player.expect_navigation():
@@ -361,7 +381,7 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
                 wait_controller(player, player_scope)
                 cache_state(player, 'player', player_scope, player_cache, previous_player)
                 assert player.evaluate('VERSION') == version
-                if version == STABLE_VERSION:
+                if version == release:
                     expect(player.locator('#player-access')).to_be_visible()
                     expect(player.locator('#app')).to_be_hidden()
                     expect(player.locator('#profileForm')).to_have_count(0)
@@ -375,7 +395,7 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
                 player.reload()
                 expect(master.locator('#login')).to_be_visible()
                 expect(player.locator('.header .name')).to_have_text(character["name"])
-                if version == STABLE_VERSION:
+                if version == release:
                     expect(player.locator('#player-access')).to_be_hidden()
                 assert player.evaluate('KEY') == saved_key
                 assert player.evaluate('key => localStorage.getItem(key)', local_key) == local_saved
@@ -398,15 +418,166 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
     print(f'PASS | Projected artificial {profile}: Tablet/Stable, rollback, roll-forward, scoped caches and local v3 document', flush=True)
 
 
+def load_staging_fixture(directory, commit, tree, version, name):
+    manifest = json.loads((directory / 'PAYLOAD-MANIFEST.json').read_bytes())
+    assert (manifest['commit'], manifest['tree'], manifest['release']) == (commit, tree, version)
+    assert manifest['profile'] == 'staging-fixture'
+    assert manifest['fixture_origin'] == STAGING_FIXTURE_ORIGIN
+    assert manifest['release_eligible'] is False and manifest['firebase_auth_enabled'] is False
+    raw = (directory / name).read_bytes()
+    assert manifest['archives'][name] == {'bytes': len(raw), 'sha256': sha256(raw).hexdigest()}
+    with ZipFile(directory / name) as archive:
+        rows = manifest['files']
+        assert archive.namelist() == [row['path'] for row in rows] and len(rows) == 74
+        files = {}
+        for row in rows:
+            data = archive.read(row['path'])
+            assert len(data) == row['bytes'] and sha256(data).hexdigest() == row['sha256']
+            files['/' + row['path']] = data
+    return files
+
+
+def run_ui_staging(chrome, profiles, certificate, key, spki):
+    assert len(b64decode(spki, validate=True)) == 32
+    head, tree = subprocess.check_output(
+        ['git', 'rev-parse', 'HEAD', 'HEAD^{tree}'], cwd=ROOT, text=True).splitlines()
+    stable = load_staging_fixture(profiles / 'r07-staging-fixture', STABLE_COMMIT, STABLE_TREE,
+                                  STABLE_VERSION, 'NIGHTMARES-2.0.0-STABLE-STAGING-FIXTURE.zip')
+    candidate = load_staging_fixture(profiles / 'first', head, tree, UI_VERSION,
+                                     'NIGHTMARES-2.0.1-UI-CYCLE-01-STAGING-FIXTURE.zip')
+    origin = STAGING_FIXTURE_ORIGIN
+    master_scope, player_scope = '/nightmares-master' + MASTER, '/nightmares-master' + PLAYER
+    old_master = 'p0-2-200-stable-master-local-200-staging-fixture'
+    old_player = 'p0-1-200-stable-player-login-local-200-staging-fixture'
+    new_master = 'p0-2-200-stable-master-local-201-ui-cycle-01-staging-fixture'
+    new_player = 'p0-1-200-stable-player-login-local-201-ui-cycle-01-staging-fixture'
+    assert stable.keys() == candidate.keys()
+    for scope in (master_scope, player_scope):
+        for name in ('manifest.webmanifest', 'icon-192.png', 'icon-512.png'):
+            assert candidate[scope + name] == stable[scope + name]
+        metadata = json.loads(candidate[scope + 'manifest.webmanifest'])
+        assert (metadata['id'], metadata['scope'], metadata['start_url']) == ('./', './', './index.html')
+
+    with serve_packages(stable, origin, certificate, key) as (port, selected), sync_playwright() as pw:
+        browser = pw.chromium.launch(
+            executable_path=chrome, chromium_sandbox=True,
+            args=[f'--host-resolver-rules=MAP {urlsplit(origin).hostname} 127.0.0.1:{port}, MAP * ~NOTFOUND',
+                  '--no-proxy-server', '--disable-background-networking', '--disable-quic',
+                  f'--ignore-certificate-errors-spki-list={spki}'],
+        )
+        with browser.new_context(service_workers='allow', viewport={'width': 1280, 'height': 800}) as ctx:
+            blocked = []
+
+            def route_request(route):
+                if route.request.url.startswith(origin + '/'):
+                    route.continue_()
+                else:
+                    blocked.append('HTTP')
+                    route.abort()
+
+            def block_socket(socket):
+                blocked.append('WebSocket')
+                socket.close()
+
+            ctx.route('**/*', route_request)
+            ctx.route_web_socket('**/*', block_socket)
+            master, player = ctx.new_page(), ctx.new_page()
+            master.goto(origin + master_scope)
+            player.goto(origin + player_scope)
+            wait_controller(master, master_scope)
+            wait_controller(player, player_scope)
+            cache_state(master, 'master', master_scope, old_master)
+            cache_state(player, 'player', player_scope, old_player)
+            master.reload()
+            wait_controller(master, master_scope)
+            cache_state(master, 'master', master_scope, old_master)
+            expect(master.locator('#login')).to_be_visible()
+            expect(player.locator('#player-access')).to_be_visible()
+            assert player.evaluate('VERSION') == STABLE_VERSION
+            assert player.evaluate('personalEnvironment') == 'staging'
+            # Deliberately artificial offline association, no sign-in or writes
+            # to shared state. Import through the existing personal backup UI.
+            character = {'id': 'pg-ui-cycle01', 'name': 'PG sintetico UI Cycle 01', 'level': 1}
+            association = {'uid': 'Q' * 28, 'character': character}
+            player.evaluate("""detail => {
+                document.dispatchEvent(new CustomEvent('campaign-personal', {detail}));
+                const path=location.pathname.replace(/index[.]html$/, '');
+                sessionStorage.setItem('nightmares-combat-session:'+path+':'+location.search,JSON.stringify(detail));
+            }""", association)
+            backup(player, fixture(player, character['name'], stress=4))
+            button(player, 'Conferma importazione').click()
+            expect(player.locator('.header .name')).to_have_text(character['name'])
+            saved_key = player.evaluate('KEY')
+            saved = player.evaluate('localStorage.getItem(KEY)')
+            assert saved_key == 'twotn-player-personal-document:g3:staging:pg:' + association['uid'] + ':' + character['id']
+            assert json.loads(saved)['version'] == 3
+            player.evaluate("caches.open('fixture-unrelated-cache')")
+            print('PASS | R07 staging fixture, login gates, synthetic personal v3 backup and original scopes', flush=True)
+
+            for files, master_cache, player_cache, previous_master, previous_player, version in (
+                (candidate, new_master, new_player, old_master, old_player, UI_VERSION),
+                (stable, old_master, old_player, new_master, new_player, STABLE_VERSION),
+                (candidate, new_master, new_player, old_master, old_player, UI_VERSION),
+            ):
+                old_version = player.evaluate('VERSION')
+                selected['files'] = files
+                with master.expect_event('load', timeout=15000):
+                    update(master)
+                wait_controller(master, master_scope)
+                cache_state(master, 'master', master_scope, master_cache, previous_master)
+                expect(master.locator('.brand .version')).to_have_text(version)
+                cache_state(player, 'player', player_scope, previous_player)
+                assert player.evaluate('VERSION') == old_version
+                with player.expect_navigation():
+                    player_update(player, old_version)
+                wait_controller(player, player_scope)
+                cache_state(player, 'player', player_scope, player_cache, previous_player)
+                assert player.evaluate('VERSION') == version
+                expect(player.locator('#player-access')).to_be_visible()
+                expect(player.locator('#app')).to_be_hidden()
+                assert player.evaluate('key => localStorage.getItem(key)', saved_key) == saved
+                ctx.set_offline(True)
+                master.reload()
+                player.reload()
+                expect(master.locator('#login')).to_be_visible()
+                expect(player.locator('.header .name')).to_have_text(character['name'])
+                assert player.evaluate('KEY') == saved_key
+                assert player.evaluate('localStorage.getItem(KEY)') == saved
+                assert player.evaluate('VERSION') == version
+                for page, application, scope, expected in (
+                    (master, 'master', master_scope, master_cache),
+                    (player, 'player', player_scope, player_cache),
+                ):
+                    assert page.evaluate('location.origin') == origin
+                    assert page.evaluate('async () => (await navigator.serviceWorker.ready).scope') == origin + scope
+                    prefix = f'twotn-{application}-rules:{origin}{scope}:'
+                    assert page.evaluate('async prefix => (await caches.keys()).filter(key => key.startsWith(prefix))',
+                                         prefix) == [prefix + expected]
+                assert player.evaluate("caches.has('fixture-unrelated-cache')")
+                ctx.set_offline(False)
+                print(f'PASS | {version}: separate update and offline reload, v3 bytes and cache scope preserved', flush=True)
+            assert not blocked, blocked
+        browser.close()
+    print(json.dumps({'PASS': 4, 'FAIL': 0, 'live_access': False}))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--chrome', required=True)
     parser.add_argument('--packaged-fixtures', type=Path,
                         help='Output directory of both artificial operational packaging qualifications')
+    parser.add_argument('--ui-cycle-staging-fixtures', type=Path,
+                        help='Offline Phase A staging fixture and exact R07 fixture for UI Cycle 01')
     parser.add_argument('--tls-certificate', type=Path)
     parser.add_argument('--tls-key', type=Path)
     parser.add_argument('--tls-spki-sha256', help='Base64 SHA-256 SPKI pin of the artificial loopback certificate')
     args = parser.parse_args()
+    if args.ui_cycle_staging_fixtures:
+        if args.packaged_fixtures or not all((args.tls_certificate, args.tls_key, args.tls_spki_sha256)):
+            parser.error('UI staging qualification requires its fixture directory and artificial TLS inputs')
+        run_ui_staging(args.chrome, args.ui_cycle_staging_fixtures, args.tls_certificate,
+                       args.tls_key, args.tls_spki_sha256)
+        sys.exit(0)
     packaged = (args.packaged_fixtures, args.tls_certificate, args.tls_key, args.tls_spki_sha256)
     if any(packaged) and not all(packaged):
         parser.error('Packaged qualification requires fixtures, artificial TLS certificate/key and exact SPKI pin')
