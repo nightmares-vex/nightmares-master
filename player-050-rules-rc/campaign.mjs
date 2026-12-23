@@ -83,10 +83,39 @@ const invitationDialog = createInviteDialog(sessionPopup, id => {
 }, () => { report.textContent = 'Partecipazione confermata.'; }, scheduleNotices);
 
 let ritualRequests = [];
+let ritualWarning = false;
 let shownRitual = null;
 const deferredRituals = new Set();
-const rituals = createRitualNotices(byId('campaign-rituals'), requests => {
+const ritualPanel = byId('campaign-rituals');
+
+function updateRitualCue() {
+    const cue = byId('campaign-ritual-cue');
+    if (!cue) return;
+    const count = ritualRequests.length;
+    cue.hidden = !live || !navigator.onLine || (!count && !ritualWarning);
+    cue.textContent = cue.hidden ? 'Rituali' : count ? 'Rituali · ' + count : 'Rituali · avviso';
+    cue.setAttribute('aria-label', cue.hidden ? 'Rituali' : count ?
+        'Rituali, ' + count + ' da gestire' : 'Rituali, avviso');
+}
+
+document.addEventListener('campaign-ritual-cue-render', updateRitualCue);
+byId('app').addEventListener('click', event => {
+    const cue = event.target.closest('#campaign-ritual-cue');
+    if (!cue) return;
+    event.preventDefault();
+    if (cue.hidden || !live || !navigator.onLine) return;
+    const request = ritualRequests[0];
+    if (request) document.dispatchEvent(new CustomEvent('campaign-focus-ritual', { detail: request.focus }));
+    else if (ritualWarning) document.dispatchEvent(new CustomEvent('campaign-focus-ritual', { detail: () => {
+        ritualPanel.open = true;
+        return ritualPanel.querySelector('summary');
+    } }));
+});
+
+const rituals = createRitualNotices(ritualPanel, (requests, warning) => {
     ritualRequests = requests;
+    ritualWarning = warning;
+    updateRitualCue();
     if (shownRitual && !requests.some(request => request.key === shownRitual)) {
         shownRitual = null;
         ritualPopup.close();

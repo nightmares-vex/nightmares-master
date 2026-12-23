@@ -193,42 +193,70 @@ export function createRitualNotices(panel, notify = () => {}) {
         const awaiting = actionable.length;
         status.textContent = feedback?.text ?? '';
         dismiss.hidden = !feedback?.dismissible;
+        const wasHidden = panel.hidden;
         panel.hidden = !visible.length && !feedback;
         if (panel.hidden) panel.open = false;
+        else if (wasHidden) panel.open = true;
         title.textContent = awaiting ? 'Rituali (' + awaiting + ' da gestire)' :
             feedback?.dismissible ? 'Rituali (avviso)' : 'Rituali';
         cards.replaceChildren();
         const actions = new Map();
         for (const [id, row] of visible) {
-            const card = el('article', '', 'campaign-mail-card');
+            const card = el('article', '', 'campaign-mail-card ritual-notice-card');
             const role = row.seat === 'celebrant' ? 'Celebrante' : 'Assistente';
             const heading = el('h3', row.spell);
             heading.tabIndex = -1;
-            card.append(heading,
-                el('p', role + ' · Livello effettivo ' + row.level + ' · Slot ' + row.slot + ' · ' + row.share + ' Carico'));
+            const header = el('div', '', 'ritual-notice-header');
+            const badge = el('p', '', 'ritual-notice-state');
+            header.append(heading, badge);
+            const meta = el('p', '', 'ritual-notice-meta');
+            const quota = el('span', '', 'ritual-notice-share');
+            quota.dataset.label = row.phase === 'open' ? 'Quota richiesta' : 'Quota assegnata';
+            quota.setAttribute('role', 'group');
+            quota.setAttribute('aria-label', quota.dataset.label);
+            const separator = el('span', ' · ', 'ritual-visual-separator');
+            separator.setAttribute('aria-hidden', 'true');
+            quota.append(separator, el('strong', String(row.share)), ' Carico');
+            meta.append(el('span', role + ' · Livello effettivo ' + row.level + ' · Slot ' + row.slot), quota);
+            card.append(header, meta);
+
+            function present(label, tone = 'waiting') {
+                badge.textContent = label;
+                badge.classList.add(tone);
+                card.classList.toggle('ritual-notice-complete', tone === 'confirmed');
+            }
+
             if (row.phase === 'open') {
-                if (row.acceptedRevision) card.append(el('p', 'Adesione confermata.'));
-                else card.append(el('p', 'Proposta rituale · Partecipazione richiesta.'),
-                    command(id, row, 'acceptedRevision', 'Aderisci al rituale'));
+                if (row.acceptedRevision) present('Adesione confermata.', 'confirmed');
+                else {
+                    present('Proposta rituale · Partecipazione richiesta.');
+                    card.append(command(id, row, 'acceptedRevision', 'Aderisci al rituale'));
+                }
             } else {
                 const state = personal(id, row);
                 if (row.declaredRevision) {
-                    card.append(el('p', state.persisted ? 'Applicazione dichiarata.' :
-                        'Dichiarazione ricevuta, applicazione locale da verificare.'),
+                    present(state.persisted ? 'Applicazione dichiarata.' :
+                        'Dichiarazione ricevuta, applicazione locale da verificare.', state.persisted ? 'confirmed' : 'neutral');
+                    card.append(steps(state.persisted ? 'Quota salvata' : 'Da verificare al tavolo', 'Ricevuta',
+                        state.persisted ? 'confirmed' : 'waiting', 'confirmed'),
                         el('small', 'La dichiarazione attesta l’invio al Master. Per una quota senza ricevuta locale affidabile, verifica al tavolo.'));
                 } else if (state.persisted) {
-                    card.append(el('p', 'Quota salvata sulla scheda.'),
+                    present('Quota salvata sulla scheda.');
+                    card.append(steps('Quota salvata', 'Da inviare', 'confirmed', 'waiting'),
                         el('small', 'Dichiara questa stessa quota al Master. Se serve, puoi riprovare l’invio senza applicarla di nuovo.'),
                         command(id, row, 'declaredRevision', 'Dichiaro di aver applicato la quota'));
                 } else if (state.phase === 'cast-pending' || state.phase === 'backlash-pending') {
                     const pendingLabel = state.phase === 'cast-pending' ? 'Concentrazione da risolvere' : 'Contraccolpo da risolvere';
-                    card.append(el('p', 'Completa la procedura pendente sulla scheda.'),
+                    present('Completa la procedura pendente sulla scheda.');
+                    card.append(steps('Procedura in corso', 'Dopo il salvataggio locale', 'waiting', 'neutral'),
                         button(pendingLabel, () => {
                             document.dispatchEvent(new Event('ritual-show-pending'));
                         }));
                 } else {
-                    card.append(el('p', state.phase === 'open-observed' ? 'Quota risolta · In attesa di applicazione' :
-                        'Applicazione da verificare con il Master.'), el('p',
+                    present(state.phase === 'open-observed' ? 'Quota risolta · In attesa di applicazione' :
+                        'Applicazione da verificare con il Master.');
+                    card.append(steps(state.phase === 'open-observed' ? 'Da completare' : 'Da verificare al tavolo',
+                        'Dopo il salvataggio locale', 'waiting', 'neutral'), el('p',
                         row.bonus ? 'Bonus rituale di circostanza +2.' : 'Bonus rituale di circostanza +0.'));
                     if (state.phase === 'open-observed') card.append(assistance(id, row));
                     else card.append(el('small', 'Concorda al tavolo che cosa è avvenuto prima di applicare o dichiarare la quota.'));
@@ -244,7 +272,17 @@ export function createRitualNotices(panel, notify = () => {}) {
             key: JSON.stringify([id, row.sessionId, row.revision, row.phase]),
             resolved: row.phase === 'resolved',
             focus: actions.get(id),
-        })));
+        })), Boolean(feedback?.dismissible));
+    }
+
+    function steps(local, shared, localTone, sharedTone) {
+        const progress = el('div', '', 'ritual-notice-steps');
+        const application = el('div', '', 'ritual-notice-step ' + localTone);
+        application.append(el('strong', 'Applicazione sulla scheda'), el('span', local));
+        const declaration = el('div', '', 'ritual-notice-step ' + sharedTone);
+        declaration.append(el('strong', 'Dichiarazione al Master'), el('span', shared));
+        progress.append(application, declaration);
+        return progress;
     }
 
     function command(id, row, field, label) {
@@ -311,7 +349,7 @@ export function createRitualNotices(panel, notify = () => {}) {
     }
 
     function assistance(id, row) {
-        const box = el('details'), label = el('label'), output = el('p');
+        const box = el('details', '', 'ritual-assistance'), label = el('label'), output = el('p');
         const noRest = Object.assign(el('input'), { type: 'checkbox' });
         label.append(noRest, document.createTextNode(' Nessun riposo tra risoluzione e applicazione'));
         const check = button('Verifica sulla scheda', () => inspect(false));
@@ -321,6 +359,7 @@ export function createRitualNotices(panel, notify = () => {}) {
         noRest.addEventListener('change', () => {
             register.hidden = true;
             output.textContent = '';
+            output.classList.remove('ritual-calculation');
         });
         output.setAttribute('role', 'status');
         async function inspect(open) {
@@ -328,17 +367,36 @@ export function createRitualNotices(panel, notify = () => {}) {
             if (!noRest.checked) {
                 register.hidden = true;
                 output.textContent = 'Per una quota differita oltre un riposo, concorda l’applicazione al tavolo.';
+                output.classList.remove('ritual-calculation');
                 return;
             }
             let evaluate;
             try { ({ evaluateRitualShare: evaluate } = await import('../alpha-050-rules-rc/js/ritual-domain.mjs')); }
-            catch { output.textContent = 'Calcolo non disponibile. Concorda l’applicazione al tavolo.'; return; }
+            catch { output.textContent = 'Calcolo non disponibile. Concorda l’applicazione al tavolo.'; output.classList.remove('ritual-calculation'); return; }
             if (rows[id] !== row || !box.isConnected || !noRest.checked) return;
             const detail = { id, row, pg, open, evaluate };
             document.dispatchEvent(new CustomEvent('ritual-notice-assist', { detail }));
             const result = detail.result;
             register.hidden = !result?.values;
             output.textContent = result?.message ?? 'Scheda personale non disponibile.';
+            // Display the result already produced by the personal sheet as separate metrics.
+            // Its original text and the eligibility to register are retained.
+            output.classList.toggle('ritual-calculation', Boolean(result?.values));
+            if (result?.values) {
+                const metrics = output.textContent.split(' · ').map((part, index) => {
+                    const item = el('span', '', 'ritual-calculation-item');
+                    const split = /^(Carico|Limite|Eccesso|CD|Bonus rituale) (.+)$/.exec(part);
+                    if (index) {
+                        const divider = el('span', ' · ', 'ritual-visual-separator');
+                        divider.setAttribute('aria-hidden', 'true');
+                        item.append(divider);
+                    }
+                    if (split) item.append(el('small', split[1]), ' ', el('strong', split[2]));
+                    else item.append(part);
+                    return item;
+                });
+                output.replaceChildren(...metrics);
+            }
         }
         return box;
     }

@@ -563,4 +563,147 @@ main { padding: 14px clamp(14px, 2.4vw, 36px) 32px; }
 .ritual-help { width: min(590px, calc(100% - 24px)); }
 .ritual-help-body { display: grid; gap: 14px; }
 .ritual-help-body h3 { margin: 0; font: 700 16px/1.3 var(--master-heading); }
-#ritual-module form > .ritual-help-trigger { justify-self: start; }
+/* WP-03: layout del modulo Rituali, senza modifiche alla plancia o ai form condivisi. */
+#ritual-module {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+#ritual-module [hidden] { display: none !important; }
+#page #ritual-module .ritual-heading h2 { margin: 0; font-size: 21px; }
+#ritual-module .work-notice:empty, .ritual-editor:empty, .ritual-cards:empty { display: none; }
+#ritual-module > .work-actions { margin: 0; }
+.ritual-workspace, .ritual-editor, .ritual-cards, .ritual-card, .ritual-card-body,
+.ritual-draft-layout, .ritual-surface, .ritual-roles, .ritual-field-pair, .ritual-assistant {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+    align-content: start;
+}
+.ritual-workspace { align-items: start; }
+#ritual-module :is(.ritual-card, .ritual-draft, .ritual-attest) { margin: 0; }
+#ritual-module :is(.ritual-draft, .ritual-attest) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+}
+#page #ritual-module :is(.ritual-draft, .ritual-attest, .ritual-card) h3 {
+    font-size: 19px;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+.ritual-draft-layout { align-items: start; }
+.ritual-surface {
+    padding: 14px;
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+}
+.ritual-surface h4 { margin: 0; font: 700 16px/1.3 var(--master-heading); }
+.ritual-field-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ritual-assistant { grid-template-columns: minmax(0, 1fr) minmax(88px, .34fr); gap: 8px; align-items: end; }
+#ritual-module .work-field { min-width: 0; max-width: none; }
+#ritual-module .work-field span { color: var(--muted); line-height: 1.4; }
+#ritual-module .work-field :is(input:not([type=checkbox]), select) { width: 100%; min-width: 0; min-height: 44px; }
+#ritual-module label:has(> input[type=checkbox]) {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+}
+#ritual-module label:has(> input[type=checkbox]) > span {
+    color: var(--text);
+    font-size: 14px;
+}
+#ritual-module input[type=checkbox] {
+    width: 20px;
+    height: 20px;
+    min-height: 0;
+    flex: none;
+    margin: 0;
+    accent-color: var(--accent);
+}
+.ritual-draft-total {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    margin: 0;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+.ritual-draft-total strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.ritual-form-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+}
+.ritual-form-actions button[type=submit] { margin-inline-start: auto; }
+.ritual-card-header, .ritual-card-meta, .ritual-stage-count {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+.ritual-card-header { align-items: flex-start; }
+.ritual-card-header > div:first-child { flex: 1; min-width: 0; }
+.ritual-card-meta { justify-content: flex-start; font-size: 13px; margin-bottom: 6px; }
+.ritual-card-header p { margin: 6px 0 0; }
+.ritual-card-total { display: grid; justify-items: end; gap: 3px; }
+.ritual-card-total small { color: var(--muted); }
+.ritual-card-total strong, .ritual-stage-count strong { font-size: 27px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.ritual-roster { min-width: 0; }
+.ritual-participants { border-collapse: collapse; table-layout: fixed; width: 100%; font-size: 14px; }
+.ritual-participants caption { text-align: start; font-weight: 700; margin-bottom: 8px; }
+.ritual-participants :is(th, td) { text-align: start; padding: 10px 6px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; vertical-align: middle; }
+.ritual-participants thead th { font-size: 12px; color: var(--muted); font-weight: 600; }
+.ritual-participants thead th:first-child { width: 39%; }
+.ritual-participants thead th:nth-child(2) { width: 16%; }
+.ritual-participants :is(th, td):nth-child(2) { text-align: center; }
+.ritual-participants tbody th { font-weight: 400; }
+.ritual-participants tbody th small { display: block; font-size: 12px; }
+.ritual-participant-share { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ritual-participants .state-tag { max-width: 100%; font-size: 12px; }
+.ritual-stage { gap: 10px; align-self: start; }
+.ritual-stage p { margin: 0; overflow-wrap: anywhere; }
+.ritual-stage-progress { display: flex; gap: 4px; height: 8px; }
+.ritual-stage-progress span { flex: 1; background: var(--line); border-radius: 3px; }
+.ritual-stage-progress span.confirmed { background: #a6d2a6; }
+.ritual-stage-note {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px;
+    color: var(--muted);
+    font-size: 13px;
+}
+.ritual-card-actions { display: grid; gap: 8px; }
+.ritual-card-actions button { min-width: 0; white-space: normal; }
+.ritual-card-actions .ritual-cancel { color: var(--red, #ed8581); }
+@media (min-width: 740px) {
+    .ritual-draft-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+}
+@media (min-width: 1000px) {
+    .ritual-card-body { grid-template-columns: minmax(0, 1fr) minmax(215px, .48fr); }
+}
+@media (min-width: 1150px) {
+    .ritual-workspace.ritual-attesting { grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr); }
+    .ritual-attesting .ritual-cards { display: contents; }
+    .ritual-attesting .ritual-card { grid-column: 1 / -1; grid-row: var(--ritual-row); }
+    .ritual-attesting .ritual-editor { grid-column: 1; grid-row: var(--ritual-row); }
+    .ritual-attesting .ritual-attest-target { grid-column: 2; }
+    .ritual-attest-target .ritual-card-body { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 460px) {
+    .ritual-card-header { gap: 6px; }
+    .ritual-card-total strong, .ritual-stage-count strong { font-size: 22px; }
+    .ritual-participants :is(th, td) { padding: 8px 3px; }
+    .ritual-participants .state-tag { font-size: 11px; padding: 3px 5px; gap: 4px; }
+    .ritual-draft-total strong { font-size: 19px; }
+    .ritual-form-actions button { flex: 1 1 100%; }
+}

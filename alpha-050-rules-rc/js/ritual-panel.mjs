@@ -35,7 +35,9 @@ export function createRitualPanel({ campaign, preview, access }) {
     panel.id = 'ritual-module';
     const feedback = el('p', '', 'work-notice');
     feedback.setAttribute('role', 'status');
-    const edit = el('div'), cards = el('div', '', 'work-list'), actions = el('div', '', 'work-actions');
+    const edit = el('div', '', 'ritual-editor'), cards = el('div', '', 'work-list ritual-cards'), actions = el('div', '', 'work-actions');
+    const workspace = el('div', '', 'ritual-workspace');
+    workspace.append(edit, cards);
     const heading = el('div', undefined, 'ritual-heading');
     const help = el('dialog', undefined, 'ritual-help');
     const helpTitle = el('h2', 'Guida ai rituali');
@@ -72,8 +74,28 @@ export function createRitualPanel({ campaign, preview, access }) {
         helpOpener = undefined;
     });
     heading.append(el('h2', 'Rituali cooperativi'), overviewHelp);
-    panel.append(heading, feedback, actions, edit, cards, help);
+    panel.append(heading, feedback, actions, workspace, help);
     let rows = {}, source, stop, busy = false, draftSession, readEpoch = 0;
+
+    // Keep the editor mounted while live acknowledgements repaint the list.
+    // Position it alongside its own ritual without changing record order.
+    function positionAttestation() {
+        const target = edit.firstElementChild?.dataset.ritualTarget;
+        const entries = Array.from(cards.children);
+        const index = target ? entries.findIndex(card => card.dataset.ritualId === target) : -1;
+        workspace.classList.toggle('ritual-attesting', index !== -1);
+        if (index !== -1) edit.style.setProperty('--ritual-row', String(index + 1));
+        else edit.style.removeProperty('--ritual-row');
+        entries.forEach((card, position) => {
+            card.classList.toggle('ritual-attest-target', position === index);
+            card.style.setProperty('--ritual-row', String(position + 1));
+        });
+    }
+
+    function setEditor(form) {
+        edit.replaceChildren(...(form ? [form] : []));
+        positionAttestation();
+    }
 
     function current() { return ritualSession(campaign(), preview); }
     const previewSource = {
@@ -106,13 +128,13 @@ export function createRitualPanel({ campaign, preview, access }) {
             stop = null;
             source = next;
             rows = {};
-            edit.replaceChildren();
+            setEditor();
             if (next) {
                 stop = next.watch(ritualPath, () => readRows(next), () => readRows(next));
                 void readRows(next);
             }
         }
-        if (draftSession && (current()?.id !== draftSession || current()?.state !== 'active')) edit.replaceChildren();
+        if (draftSession && (current()?.id !== draftSession || current()?.state !== 'active')) setEditor();
         repaint();
     }
 
@@ -129,11 +151,11 @@ export function createRitualPanel({ campaign, preview, access }) {
             select.required = true;
             return select;
         };
-        const form = el('form', '', 'work-form panel work-panel');
+        const form = el('form', '', 'work-form panel work-panel ritual-draft');
         const spell = input('text', { value: record?.spell ?? '', maxLength: 120, required: true });
         const level = number(0, 9, record?.level ?? 1), slot = number(0, 9, record?.slot ?? 1);
         const lead = choose(record?.participants.celebrant.pg);
-        const roles = el('div');
+        const roles = el('div', '', 'ritual-roles');
         const assistantCount = el('select');
         ['Nessuno', 'Uno', 'Due'].forEach((label, index) => assistantCount.append(new Option(label, index)));
         assistantCount.value = String(Number(Boolean(record?.participants.assistant1)) + Number(Boolean(record?.participants.assistant2)));
@@ -141,23 +163,35 @@ export function createRitualPanel({ campaign, preview, access }) {
             const row = record?.participants[seat];
             const pg = choose(row?.pg);
             const share = number(1, 8, row?.share ?? 1);
-            const fields = el('div');
+            const fields = el('div', '', 'ritual-assistant');
             fields.append(field('Assistente ' + (index + 1), pg), field('Quota assistente ' + (index + 1), share));
             return { pg, share, fields };
         });
-        roles.append(field('Celebrante', lead), field('Numero di assistenti', assistantCount),
+        const leadFields = el('div', '', 'ritual-field-pair');
+        leadFields.append(field('Celebrante', lead), field('Numero di assistenti', assistantCount));
+        roles.append(leadFields,
             ...assistants.map(({ fields }) => fields));
 
-        const total = el('p');
+        const total = el('p', '', 'ritual-draft-total');
         total.setAttribute('aria-live', 'polite');
         const review = input('checkbox', { required: true });
         const confirmation = el('div');
         confirmation.append(field('Ho verificato di nuovo ruoli e quote', review));
         const save = Object.assign(el('button', 'Invia proposta', 'primary'), { type: 'submit' });
-        form.append(el('h3', record ? 'Modifica proposta' : 'Nuovo rituale'), field('Incantesimo', spell),
-            field('Livello effettivo', level), field('Livello dello slot', slot), roles, total,
-            confirmation, helpButton('Aiuto sulla proposta', ['proposal']), save,
-            button('Chiudi proposta', () => edit.replaceChildren()));
+        const configuration = el('div', '', 'ritual-surface ritual-configuration');
+        const levels = el('div', '', 'ritual-field-pair');
+        levels.append(field('Livello effettivo', level), field('Livello dello slot', slot));
+        configuration.append(el('h4', 'Configurazione'), field('Incantesimo', spell), levels);
+        const participants = el('div', '', 'ritual-surface');
+        participants.append(el('h4', 'Partecipanti e quote di Carico'), roles, total);
+        const layout = el('div', '', 'ritual-draft-layout');
+        layout.append(configuration, participants);
+        const tools = el('div', '', 'ritual-form-actions');
+        tools.append(helpButton('Aiuto sulla proposta', ['proposal']),
+            button('Chiudi proposta', () => setEditor()), save);
+        form.append(el('h3', record ? 'Modifica proposta' : 'Nuovo rituale'));
+        if (record) form.append(el('p', record.spell + ' · Revisione ' + record.revision, 'muted'));
+        form.append(layout, confirmation, tools);
 
         const selected = () => assistants.slice(0, Number(assistantCount.value))
             .map(({ pg, share }) => ({ pg: pg.value, share: share.valueAsNumber }));
@@ -201,10 +235,10 @@ export function createRitualPanel({ campaign, preview, access }) {
             if (!levelsValid) total.textContent = 'Compila incantesimo, livello effettivo e livello dello slot.';
             else if (count > capacity) total.textContent = 'Lo slot consente ' + capacity + ' assistenti. Scegli di nuovo il numero e verifica le quote.';
             else if (!valid) total.textContent = 'Carico totale ' + load + ' · Scegli ruoli distinti e lascia almeno un punto al celebrante.';
-            else total.textContent = 'Carico totale ' + load + ' · Quota celebrante ' + remainder +
-                (shares.length ? ' + ' + shares.map(row => row.share).join(' + ') + ' (assistenti)' : '');
-            if (levelsValid && capacity === 0 && count === 0) total.textContent += ' · Questo slot è riservato al celebrante.';
-            if (record && valid) total.textContent += ' · Una variazione richiede nuove adesioni.';
+            else total.replaceChildren('Carico totale ', el('strong', String(load)), ' · Quota celebrante ',
+                el('strong', String(remainder)), shares.length ? ' + ' + shares.map(row => row.share).join(' + ') + ' (assistenti)' : '');
+            if (levelsValid && capacity === 0 && count === 0) total.append(' · Questo slot è riservato al celebrante.');
+            if (record && valid) total.append(' · Una variazione richiede nuove adesioni.');
         }
         form.addEventListener('input', summarize);
         summarize();
@@ -218,7 +252,7 @@ export function createRitualPanel({ campaign, preview, access }) {
             void write(target, session.id, (before, live) =>
                 configureRitual(before, live, record?.revision ?? 0, terms), 'Proposta inviata.', true);
         });
-        edit.replaceChildren(form);
+        setEditor(form);
         spell.focus();
     }
 
@@ -242,7 +276,7 @@ export function createRitualPanel({ campaign, preview, access }) {
             }
             if (source !== expected) return;
             feedback.textContent = message;
-            if (closeDraft) edit.replaceChildren();
+            if (closeDraft) setEditor();
             await readRows(expected);
         } catch (error) {
             if (source !== expected) return;
@@ -261,17 +295,21 @@ export function createRitualPanel({ campaign, preview, access }) {
     }
 
     function resolveForm(id, record) {
-        const form = el('form', '', 'work-form panel work-panel');
+        const form = el('form', '', 'work-form panel work-panel ritual-attest');
+        form.dataset.ritualTarget = id;
         const minutes = number(10, Number.MAX_SAFE_INTEGER, '');
         const present = input('checkbox', { required: true }), accessible = input('checkbox', { required: true });
         const adequate = input('checkbox'), uninterrupted = input('checkbox');
-        form.append(el('h3', 'Attesta la preparazione'), field('Minuti di preparazione', minutes),
+        const tools = el('div', '', 'ritual-form-actions');
+        tools.append(helpButton('Aiuto sulla risoluzione', ['resolution', 'share']),
+            button('Chiudi attestazione', () => setEditor()),
+            Object.assign(el('button', 'Risolvi e comunica le quote', 'primary'), { type: 'submit' }));
+        form.append(el('h3', 'Attesta la preparazione'), el('p', record.spell + ' · Revisione ' + record.revision, 'muted'),
+            field('Minuti di preparazione', minutes),
             field('Partecipanti qualificati e presenti per tutta la preparazione', present),
             field('Incantesimo normalmente accessibile al celebrante', accessible),
             field('Condizioni adeguate', adequate), field('Preparazione senza interruzioni', uninterrupted),
-            helpButton('Aiuto sulla risoluzione', ['resolution', 'share']),
-            Object.assign(el('button', 'Risolvi e comunica le quote', 'primary'), { type: 'submit' }),
-            button('Chiudi attestazione', () => edit.replaceChildren()));
+            tools);
         form.addEventListener('submit', event => {
             event.preventDefault();
             void write(id, record.sessionId, (before, live) => resolveRitual(before, live, record.revision, {
@@ -280,7 +318,7 @@ export function createRitualPanel({ campaign, preview, access }) {
             }), 'Quote risolte e comunicate.', true);
         });
         draftSession = record.sessionId;
-        edit.replaceChildren(form);
+        setEditor(form);
         minutes.focus();
     }
 
@@ -299,11 +337,34 @@ export function createRitualPanel({ campaign, preview, access }) {
             const seats = Object.values(record.participants);
             const pending = record.phase === 'resolved' && seats.some(row => row.declaredRevision !== record.revision);
             if (record.sessionId !== session?.id && !pending) continue;
-            const card = el('article', '', 'panel work-panel');
+            const card = el('article', '', 'panel work-panel ritual-card');
+            card.dataset.ritualId = id;
             const phase = { open: 'Proposta', resolved: 'Risolto', cancelled: 'Annullato' }[record.phase];
-            card.append(el('h3', record.spell + ' · ' + phase), el('p',
-                'Revisione ' + record.revision + ' · Livello effettivo ' + record.level + ' · Slot ' + record.slot));
-            if (record.phase === 'resolved') card.append(helpButton('Aiuto su quote e dichiarazioni', ['share']));
+            const resolved = record.phase === 'resolved', cancelled = record.phase === 'cancelled';
+            const header = el('div', '', 'ritual-card-header'), identity = el('div'), meta = el('div', '', 'ritual-card-meta');
+            const nameHeading = el('h3', record.spell);
+            nameHeading.setAttribute('aria-label', record.spell + ' · ' + phase);
+            meta.append(el('span', phase, 'state-tag ' + (resolved ? 'confirmed' : cancelled ? 'absent' : 'waiting')),
+                el('strong', 'Revisione ' + record.revision));
+            identity.append(meta, nameHeading, el('p',
+                'Livello effettivo ' + record.level + ' · Slot ' + record.slot, 'muted'));
+            const total = el('div', '', 'ritual-card-total');
+            total.append(el('small', 'Carico totale'), el('strong', String(seats.reduce((sum, row) => sum + row.share, 0))));
+            header.append(identity, total);
+            const body = el('div', '', 'ritual-card-body'), roster = el('div', '', 'ritual-roster');
+            const table = el('table', '', 'ritual-participants'), caption = el('caption',
+                resolved ? 'Quote e dichiarazioni dei partecipanti' : 'Partecipanti, adesioni e quote');
+            const columns = el('tr');
+            for (const label of ['Partecipante / ruolo', 'Quota', resolved ? 'Dichiarazione' : 'Adesione']) {
+                const th = el('th', label);
+                th.scope = 'col';
+                columns.append(th);
+            }
+            const thead = el('thead'), tbody = el('tbody');
+            thead.append(columns);
+            table.append(caption, thead, tbody);
+            roster.append(table);
+            let confirmedCount = 0;
             for (const [seat, row] of Object.entries(record.participants)) {
                 const state = record.phase === 'resolved' ?
                     (row.declaredRevision === record.revision ? 'Applicazione dichiarata' : 'In attesa di dichiarazione') :
@@ -311,21 +372,52 @@ export function createRitualPanel({ campaign, preview, access }) {
                 const name = campaign().players[row.pg]?.name ?? row.pg;
                 const confirmed = record.phase === 'open' ? row.acceptedRevision === record.revision
                     : record.phase === 'resolved' && row.declaredRevision === record.revision;
-                const line = el('p', (seat === 'celebrant' ? 'Celebrante' : 'Assistente') + ' · ' + name + ' · Quota di Carico ' + row.share + ' ');
-                line.append(el('span', state, 'state-tag ' + (confirmed ? 'confirmed' : 'waiting')));
-                card.append(line);
+                if (confirmed) confirmedCount++;
+                const line = el('tr'), who = el('th');
+                who.scope = 'row';
+                who.append(el('strong', name), el('small', seat === 'celebrant' ? 'Celebrante' :
+                    seat === 'assistant1' ? 'Assistente 1' : 'Assistente 2', 'muted'));
+                const quota = el('td', String(row.share), 'ritual-participant-share');
+                const receipt = el('td');
+                receipt.append(el('span', state, 'state-tag ' + (confirmed ? 'confirmed' : cancelled ? 'absent' : 'waiting')));
+                line.append(who, quota, receipt);
+                tbody.append(line);
             }
+            const stage = el('div', '', 'ritual-surface ritual-stage');
+            stage.append(el('h4', resolved ? 'Risoluzione e verifica' : 'Stato e azioni'));
+            if (cancelled) stage.append(el('p', 'Rituale annullato.', 'muted'));
+            else {
+                const status = el('div', '', 'ritual-stage-count');
+                status.append(el('span', resolved ? 'Dichiarazioni ricevute' : 'Adesioni confermate', 'muted'),
+                    el('strong', confirmedCount + '/' + seats.length));
+                const bar = el('div', '', 'ritual-stage-progress');
+                bar.setAttribute('aria-hidden', 'true');
+                for (let index = 0; index < seats.length; index++) {
+                    bar.append(el('span', '', index < confirmedCount ? 'confirmed' : ''));
+                }
+                stage.append(status, bar);
+            }
+            if (resolved) stage.append(el('p', 'Quote risolte e comunicate.', 'muted'),
+                el('p', helpTopics.share[1][1], 'ritual-stage-note'),
+                helpButton('Aiuto su quote e dichiarazioni', ['share']));
+            else if (!cancelled) stage.append(el('p', confirmedCount === seats.length ?
+                'Tutte le adesioni della revisione corrente sono confermate.' :
+                'Attendi le adesioni mancanti alla proposta corrente.', 'muted'));
             if (record.phase === 'open' && active && record.sessionId === session.id && source) {
-                const tools = el('div', '', 'work-actions');
+                const tools = el('div', '', 'ritual-card-actions');
                 const resolve = button('Attesta e risolvi', () => resolveForm(id, record), true);
                 resolve.disabled = busy || seats.some(row => row.acceptedRevision !== record.revision);
-                tools.append(button('Modifica proposta', () => draft(id, record)), resolve,
-                    button('Annulla rituale', () => write(id, record.sessionId,
-                        (before, live) => cancelRitual(before, live, record.revision), 'Rituale annullato.', true)));
-                card.append(tools);
+                const cancel = button('Annulla rituale', () => write(id, record.sessionId,
+                    (before, live) => cancelRitual(before, live, record.revision), 'Rituale annullato.', true));
+                cancel.classList.add('ritual-cancel');
+                tools.append(resolve, button('Modifica proposta', () => draft(id, record)), cancel);
+                stage.append(tools);
             }
+            body.append(roster, stage);
+            card.append(header, body);
             cards.append(card);
         }
+        positionAttestation();
     }
 
     return { mount(page) { page.append(panel); sync(); }, sync };
