@@ -22,6 +22,20 @@ export function combatIndicator(target, dialog, app, schedule, onEnd) {
     let identity, player, adapter, stop, session, opened, pending, shown;
     let generation = 0;
     let snapshot = {};
+    let lastBusy = false;
+
+    function combatPhase() {
+        const { view, request } = snapshot;
+        return {
+            active: Number.isSafeInteger(view?.round) && view.round > 0 && typeof view.ownTurn === 'boolean',
+            requested: Boolean(request?.id && request.session === session),
+        };
+    }
+
+    function isBusy() {
+        const { active, requested } = combatPhase();
+        return active || requested;
+    }
 
     function place() {
         const parent = app.querySelector('.header');
@@ -37,8 +51,12 @@ export function combatIndicator(target, dialog, app, schedule, onEnd) {
 
     function refresh(open = false, turnsOnly = false) {
         const { view, request, answer } = snapshot;
-        const active = Number.isSafeInteger(view?.round) && view.round > 0 && typeof view.ownTurn === 'boolean';
-        const requested = request?.id && request.session === session;
+        const { active, requested } = combatPhase();
+        const busy = active || requested;
+        if (lastBusy !== busy) {
+            lastBusy = busy;
+            schedule();
+        }
         const confirmed = requested && answer?.id === request.id && Number.isInteger(answer.total);
         target.hidden = !active && !confirmed;
         target.dataset.turn = active ? (view.ownTurn ? 'own' : 'wait') : 'received';
@@ -150,7 +168,7 @@ export function combatIndicator(target, dialog, app, schedule, onEnd) {
         session = next;
         refresh();
     }
-    return { setIdentity, setSession, open: (turnsOnly = false) => refresh(true, turnsOnly) };
+    return { setIdentity, setSession, isBusy, open: (turnsOnly = false) => refresh(true, turnsOnly) };
 }
 
 function ownValue(key, uid) {

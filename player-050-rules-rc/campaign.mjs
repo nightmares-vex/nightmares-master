@@ -63,11 +63,21 @@ let generation = 0;
 let receive = null;
 let participate = null;
 let eligibility = null;
+let nextLevelXp = null;
 const pending = new Set();
 const sessionPopup = byId('session-invite-dialog');
 const combatPopup = byId('combat-notification-dialog');
 const ritualPopup = byId('ritual-notification-dialog');
 const mailPopup = byId('mail-notification-dialog');
+const levelPopup = byId('level-notification-dialog');
+const levelCard = byId('campaign-level-card');
+const levelAdvance = byId('campaign-advance');
+const levelStatus = levelCard.querySelector('[data-level-status]');
+const levelIcon = levelCard.querySelector('[data-level-icon]');
+const levelDetail = levelCard.querySelector('[data-level-detail]');
+const levelDefer = levelCard.querySelector('[data-level-defer]');
+const levelDescription = byId('level-notification-description');
+const levelStep = byId('level-notification-step');
 const modalRoot = byId('modalRoot');
 const ritualTitle = byId('ritual-notification-title');
 const ritualText = byId('ritual-notification-description');
@@ -76,11 +86,11 @@ const sessionSummary = byId('campaign-session-summary');
 const summaryText = sessionSummary.querySelector('p');
 const combat = combatIndicator(byId('campaign-combat'), combatPopup, byId('app'), scheduleNotices,
     () => toast('Combattimento concluso.'));
-const mailDialog = createMailDialog(mailPopup, messageCard, scheduleNotices);
+const mailDialog = createMailDialog(mailPopup, messageCard, schedulePriorityNotice);
 const invitationDialog = createInviteDialog(sessionPopup, id => {
     if (!live || !navigator.onLine) throw Error('NOT_AVAILABLE');
     return participate(id);
-}, () => { report.textContent = 'Partecipazione confermata.'; }, scheduleNotices);
+}, () => { report.textContent = 'Partecipazione confermata.'; }, schedulePriorityNotice);
 
 let ritualRequests = [];
 let ritualWarning = false;
@@ -123,18 +133,188 @@ const rituals = createRitualNotices(ritualPanel, (requests, warning) => {
     scheduleNotices();
 });
 let noticeScheduled = false;
+let priorityRequested = false;
+let levelProgress = null;
+let levelIdentityReady = false;
+let shownLevel = null;
+let levelHandoff = null;
+const notifiedLevels = new Map();
+
+function schedulePriorityNotice() {
+    if (levelPopup.open || levelHandoff) priorityRequested = true;
+    scheduleNotices();
+}
+
+function localLevelState() {
+    const detail = {};
+    document.dispatchEvent(new CustomEvent('campaign-level-query', { detail }));
+    return detail.state;
+}
+
+const validLevel = value => Number.isInteger(value) && value >= 1 && value <= 20;
+const number = value => value.toLocaleString('it-IT');
+
+function levelState() {
+    const local = localLevelState();
+    if (!local?.pg || !validLevel(local.local)) return null;
+    const matched = levelIdentityReady && live && navigator.onLine && local.online && local.uid === uid &&
+        local.pg === identity?.id && local.confirmed === identity.level;
+    const state = { ...local, kind: 'unknown', title: 'Livello ed EXP da verificare', detail: 'Riconnettiti alla campagna per verificare l’avanzamento.' };
+    if (!matched) return state;
+    if (!validLevel(local.confirmed)) {
+        state.detail = 'Livello confermato dal Master non disponibile.';
+        return state;
+    }
+    if (local.available && local.local < local.confirmed) {
+        const scope = offlineKey + ':level-notice:' + encodeURIComponent(uid) + ':' + encodeURIComponent(identity.id);
+        const remaining = local.confirmed - local.local;
+        return { ...state, kind: 'authorized', scope, remaining, title: 'Avanzamento autorizzato',
+            detail: `Scheda locale ${local.local} · Master ${local.confirmed}. ${nextStep(local.local, remaining)}` };
+    }
+    if (local.local !== local.confirmed) {
+        state.detail = 'Verifica il livello della scheda e quello confermato dal Master.';
+        return state;
+    }
+    if (local.local === 20) return { ...state, kind: 'maximum', title: 'Livello massimo raggiunto', detail: 'Livello 20.' };
+    if (levelProgress?.level !== local.confirmed || !Number.isSafeInteger(levelProgress.xp) ||
+        levelProgress.xp < 0 || !eligibility || !nextLevelXp) {
+        state.detail = 'EXP in verifica. Attendi la sincronizzazione.';
+        return state;
+    }
+    const xp = levelProgress.xp;
+    const threshold = nextLevelXp(local.confirmed);
+    if (!Number.isSafeInteger(threshold)) return state;
+    const eligible = eligibility(local.confirmed, xp);
+    return { ...state, kind: eligible ? 'waiting' : 'insufficient',
+        title: eligible ? 'In attesa della conferma del Master' : 'EXP insufficienti',
+        detail: `${number(xp)} / ${number(threshold)} EXP${eligible ? '.' : ' · Mancano ' + number(threshold - xp) + ' EXP.'}` };
+}
+
+function nextStep(local, remaining) {
+    return `Prossimo passo ${local} → ${local + 1} · ${remaining} ${remaining === 1 ? 'avanzamento da applicare' : 'avanzamenti da applicare'}.`;
+}
+
+function setText(element, text) {
+    if (element.textContent !== text) element.textContent = text;
+}
+
+function levelBusy(state) {
+    return state.busy || combat.isBusy();
+}
+
+function updateLevelCard(state) {
+    levelCard.hidden = !state?.home;
+    levelCard.dataset.state = state?.kind ?? 'unknown';
+    setText(levelIcon, ({ authorized: '↑', waiting: '◷', insufficient: '–', maximum: '✓', unknown: '?' })[state?.kind] ?? '');
+    setText(levelStatus, state?.title ?? '');
+    setText(levelDetail, state?.detail ?? '');
+    const authorized = state?.kind === 'authorized';
+    const busy = authorized && (levelBusy(state) || levelHandoff);
+    levelAdvance.hidden = !authorized;
+    levelAdvance.disabled = !authorized || Boolean(busy);
+    levelDefer.hidden = !busy;
+    setText(levelDefer, busy ? levelHandoff ? 'Apertura Level Up in corso…' : 'Completa prima la procedura in corso.' : '');
+}
+
+function notifiedLevel(scope) {
+    const stored = Number(sessionValue(scope));
+    return Math.max(notifiedLevels.get(scope) ?? 0, validLevel(stored) ? stored : 0);
+}
+
+function rememberLevel(state) {
+    const highest = Math.max(notifiedLevel(state.scope), state.confirmed);
+    notifiedLevels.set(state.scope, highest);
+    sessionValue(state.scope, String(highest));
+}
+
+function sameOffer(before, after) {
+    return before && after?.kind === 'authorized' && before.scope === after.scope &&
+        before.epoch === after.epoch && before.local === after.local && before.confirmed === after.confirmed;
+}
+
+function updateLevelPopup(state) {
+    shownLevel = state;
+    setText(levelDescription, `Il Master ha confermato il livello ${state.confirmed}. La tua scheda è al livello ${state.local}.`);
+    setText(levelStep, nextStep(state.local, state.remaining));
+}
+
+function closeLevelPopup(returnFocus = false) {
+    shownLevel = null;
+    if (levelPopup.open) levelPopup.close();
+    setText(levelDescription, '');
+    setText(levelStep, '');
+    if (returnFocus && !levelCard.hidden && !levelAdvance.disabled && !levelAdvance.hidden) {
+        levelAdvance.focus({ preventScroll: true });
+    }
+}
+
+async function beginLevelAdvance(fromPopup = false) {
+    const state = levelState();
+    if (state?.kind !== 'authorized' || levelHandoff || levelBusy(state) ||
+        modalRoot.childElementCount || (fromPopup ? !sameOffer(shownLevel, state) : document.querySelector('dialog[open]'))) {
+        if (fromPopup) closeLevelPopup(true);
+        scheduleNotices();
+        return;
+    }
+    const handoff = { offer: state };
+    levelHandoff = handoff;
+    closeLevelPopup();
+    updateLevelCard(state);
+    const detail = { ...state, current: () => levelHandoff === handoff && !priorityRequested && !ritualRequests.some(request => !deferredRituals.has(request.key)) &&
+        !combat.isBusy() && sameOffer(state, levelState()) };
+    try {
+        document.dispatchEvent(new CustomEvent('campaign-level-request', { detail }));
+        await detail.result;
+    } catch (error) {
+        toast(error.message);
+    } finally {
+        if (levelHandoff === handoff) levelHandoff = null;
+        scheduleNotices();
+    }
+}
+
+levelAdvance.addEventListener('click', () => void beginLevelAdvance());
+levelPopup.querySelector('[data-level-now]').addEventListener('click', () => void beginLevelAdvance(true));
+levelPopup.querySelector('[data-level-later]').addEventListener('click', () => closeLevelPopup(true));
+captureDialogEscape(levelPopup, () => closeLevelPopup(true));
+document.addEventListener('campaign-level-state', scheduleNotices);
+document.addEventListener('personal-document-change', scheduleNotices);
+document.addEventListener('visibilitychange', scheduleNotices);
+window.addEventListener('online', scheduleNotices);
+window.addEventListener('offline', scheduleNotices);
+window.addEventListener('storage', scheduleNotices);
 
 function scheduleNotices() {
     if (noticeScheduled) return;
     noticeScheduled = true;
     queueMicrotask(() => {
         noticeScheduled = false;
+        const advancement = levelState();
+        const priority = priorityRequested;
+        priorityRequested = false;
+        const ritualRequest = ritualRequests.find(candidate => !deferredRituals.has(candidate.key));
+        if (levelHandoff && (!sameOffer(levelHandoff.offer, advancement) || priority || ritualRequest ||
+            levelBusy(advancement))) levelHandoff = null;
+        updateLevelCard(advancement);
+        if (levelHandoff) return;
+        if (levelPopup.open) {
+            if (advancement?.kind !== 'authorized' || shownLevel?.scope !== advancement.scope ||
+                shownLevel?.epoch !== advancement.epoch || levelBusy(advancement) ||
+                modalRoot.childElementCount || priority || ritualRequest) closeLevelPopup();
+            else {
+                if (!sameOffer(shownLevel, advancement)) {
+                    updateLevelPopup(advancement);
+                    rememberLevel(advancement);
+                }
+                return;
+            }
+        }
         if (!live || modalRoot.childElementCount || document.querySelector('dialog[open]')) return;
         combat.open(true);
         if (!combatPopup.open) invitationDialog.open();
         if (!combatPopup.open && !sessionPopup.open) combat.open();
         if (combatPopup.open || sessionPopup.open) return;
-        const request = ritualRequests.find(candidate => !deferredRituals.has(candidate.key));
+        const request = ritualRequest;
         if (request) {
             shownRitual = request.key;
             ritualTitle.textContent = request.resolved ? 'Esito rituale personale' : 'Partecipazione al rituale';
@@ -143,7 +323,15 @@ function scheduleNotices() {
                 : 'Il Master richiede la tua partecipazione. Consulta il ruolo e il contributo richiesto.';
             ritualReview.textContent = request.resolved ? 'VISUALIZZA ESITO' : 'VISUALIZZA RITUALE';
             ritualPopup.showModal();
-        } else mailDialog.show();
+        } else {
+            mailDialog.show();
+            if (!mailPopup.open && advancement?.kind === 'authorized' && !levelBusy(advancement) &&
+                !document.hidden && advancement.confirmed > notifiedLevel(advancement.scope)) {
+                updateLevelPopup(advancement);
+                levelPopup.showModal();
+                rememberLevel(advancement);
+            }
+        }
     });
 }
 
@@ -163,7 +351,7 @@ function toast(text) {
 ritualReview.addEventListener('click', () => dismissRitual(true));
 ritualPopup.querySelector('[data-ritual-later]').addEventListener('click', () => dismissRitual());
 captureDialogEscape(ritualPopup, dismissRitual);
-for (const dialog of [combatPopup, sessionPopup, ritualPopup, mailPopup]) {
+for (const dialog of [combatPopup, sessionPopup, ritualPopup, mailPopup, levelPopup]) {
     dialog.addEventListener('close', scheduleNotices);
 }
 new MutationObserver(scheduleNotices).observe(modalRoot, { childList: true });
@@ -219,6 +407,11 @@ function clearShared() {
     summaryText.textContent = '';
     sessionSummary.hidden = true;
     deferredRituals.clear();
+    levelProgress = null;
+    levelIdentityReady = false;
+    levelHandoff = null;
+    closeLevelPopup();
+    updateLevelCard(null);
 }
 
 function renderIdentity(state, account) {
@@ -230,6 +423,8 @@ function renderIdentity(state, account) {
     identity = character;
     uid = account;
     live = Boolean(character) && navigator.onLine;
+    levelIdentityReady = live;
+    if (!live) levelProgress = null;
     calendar.setIdentity(account, live ? character : null, calendarSource);
     setPlace(account,live ? character.id:null);
     combat.setIdentity(account, live ? character : null, combatSource);
@@ -311,6 +506,8 @@ function renderMail(state) {
 }
 
 function renderSession(state) {
+    levelProgress = live && state.status === 'ready' ? state.progress : null;
+    scheduleNotices();
     clearInterval(sessionDurationRefresh);
     sessionDurationRefresh = null;
     session.hidden = !live || state.status === 'idle';
@@ -329,9 +526,8 @@ function renderSession(state) {
         return;
     }
     if (state.progress) {
-        const { xp, level } = state.progress;
+        const { xp } = state.progress;
         session.append(paragraph(`${xp.toLocaleString('it-IT')} EXP totali`));
-        if (eligibility(level, xp)) session.append(paragraph('Puoi avanzare di livello! Chiedi conferma al Master.'));
     } else session.append(paragraph('EXP non ancora sincronizzati.'));
     const entries = Object.entries(state.invites);
     const active = entries.find(([, invite]) => invite.state === 'active' && invite.joined);
@@ -388,6 +584,7 @@ async function setupPreview() {
     let selected = null;
     let refreshId = 0;
     eligibility = sessions.levelEligible;
+    nextLevelXp = sessions.nextLevelXp;
     preview.hidden = false;
     status.textContent = 'Anteprima locale. Usa un’identità fittizia associata nell’archivio di anteprima.';
     async function refresh() {
@@ -447,7 +644,7 @@ async function setupCloud() {
     if (!emulator) assertFirebaseConfig(config.firebaseConfig);
     const sdk = loadCompanionSdk(environment);
     const [[{ initializeApp }, authSdk, dbSdk], { createIdentityReader }, { createInboxReader },
-        { createSessionReader }, { levelEligible }, { validUid }] = await Promise.all([
+        { createSessionReader }, { levelEligible, nextLevelXp: thresholdForLevel }, { validUid }] = await Promise.all([
         sdk,
         import(masterModules + 'identity-reader.js'), import(masterModules + 'inbox-reader.js'),
         import(masterModules + 'session-reader.js'), import(masterModules + 'shared-session.js'), import(masterModules + 'bindings.js'),
@@ -475,6 +672,7 @@ async function setupCloud() {
     };
     combatSource = cloudCombatIndicator(dbSdk, db);
     eligibility = levelEligible;
+    nextLevelXp = thresholdForLevel;
     const inbox = createInboxReader(dbSdk, db, auth, renderMail);
     const sessions = createSessionReader(dbSdk, db, auth, renderSession);
     const reader = createIdentityReader(dbSdk, db, auth, state => {
