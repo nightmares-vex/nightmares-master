@@ -196,8 +196,8 @@ def verify_protected_baseline(base):
 
 def review_new_files(dossiers, identities):
     from package_rc import (
-        UI_RUNTIME_BLOBS, UI_STABLE_COMMIT, UI_TECHNICAL_PATHS,
-        is_ui_cycle_source, verify_ui_cycle_source,
+        UI_RUNTIME_BLOBS, UI_STABLE_COMMIT, UI_TECHNICAL_PATHS, Q04_RUNTIME_BLOBS, Q04_TECHNICAL_PATHS,
+        is_ui_cycle_source, is_q04_source, verify_ui_cycle_source,
     )
     head = git("rev-parse", "HEAD").decode().strip()
     ui_cycle = is_ui_cycle_source(head)
@@ -207,6 +207,8 @@ def review_new_files(dossiers, identities):
         verify_ui_cycle_source(head)
     stable_tip = UI_STABLE_COMMIT if ui_cycle else None
     ui_paths = set(UI_RUNTIME_BLOBS) | UI_TECHNICAL_PATHS if ui_cycle else set()
+    if ui_cycle and is_q04_source(head):
+        ui_paths |= set(Q04_RUNTIME_BLOBS) | Q04_TECHNICAL_PATHS
     base = SUITES["baseline"]
     git("merge-base", "--is-ancestor", base, "HEAD")
     attested_paths = {path for dossier in dossiers for path in dossier["paths"]}

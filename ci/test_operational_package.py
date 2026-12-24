@@ -25,6 +25,11 @@ UI_ZIP_NAMES = {
     operational.DEFINITIVE: "NIGHTMARES-2.0.1-UI-CYCLE-01-ARTIFICIAL-DEFINITIVE.zip",
 }
 UI_VERSION = "2.0.1 UI Cycle 01 Candidate"
+Q04_ZIP_NAMES = {
+    operational.PROFILE: "NIGHTMARES-2.0.1-UI-CYCLE-01-Q04-DEFINITIVE-FIXTURE.zip",
+    operational.DEFINITIVE: "NIGHTMARES-2.0.1-UI-CYCLE-01-Q04-ARTIFICIAL-DEFINITIVE.zip",
+}
+Q04_VERSION = "2.0.1 UI Cycle 01 Q04 Candidate"
 TABLET_CACHE_BASES = {packager.MASTER: "p0-2-190-candidate-master",
                       packager.PLAYER: "p0-1-190-candidate-player"}
 STABLE_CACHE_BASES = {packager.MASTER: "p0-2-200-stable-master",
@@ -47,6 +52,23 @@ TABLET_ARTIFACTS = {
         "artifact.tar": "fc9cab836f03b5a1bc7fb9a6a8c0b5c6a2aa7f3d769fb7b51277555ae87d5fa0",
         "PAYLOAD-MANIFEST.json": "4e09f49382cc64639b1654f392598ec44b58274dd26cb765213534afa6f08431",
         "PAYLOAD-SHA256SUMS.txt": "c45c43ba299bc00ec6865d080e83ab1d354fe581c4f5fb353ea3f524d55d70d9",
+        "firebase-hosting-config.json": "80a3116912c938a0d29bfbd4fb9c98813d2107fafbf3154f4b0f502d2d309fca",
+    },
+}
+# Q01 artificial deliveries attested at the qualified UI pin.
+UI_ARTIFACTS = {
+    operational.PROFILE: {
+        UI_ZIP_NAMES[operational.PROFILE]: "6f441058ee46549ca0dacb7982ceaaf333df420ff542e13b255939267cfd2414",
+        "artifact.tar": "37b75a220393bf26aa054732b9fe89be79250c840ac7bc930ca7d30172fc05b0",
+        "PAYLOAD-MANIFEST.json": "dd064263e39de4d02fdb7019a56557f7f5b89119b9209bb11a4765d57a0be42b",
+        "PAYLOAD-SHA256SUMS.txt": "e68397177c836f41fd17093f6db5f8f80debb87e4a26190dc18556ce1ad0720a",
+        "firebase-hosting-config.json": "db75fe4ca532317808c4d01d1f0ec78689e3f2436ae368daa67bfbfe941baf32",
+    },
+    operational.DEFINITIVE: {
+        UI_ZIP_NAMES[operational.DEFINITIVE]: "8d47decc007c59775b3537ce55a2b4f13c2ef2cbb6aa282f0571f7673c1487fe",
+        "artifact.tar": "19cf09b7ad07b67618e9d48e38c29e0c5854899a5c7e7afd3f46fefad7a70a18",
+        "PAYLOAD-MANIFEST.json": "f297bdfef803ee37f67e60a860966c92129e8dbdbe666d6da83f9de6fba7ff73",
+        "PAYLOAD-SHA256SUMS.txt": "604a95f10f527a19fad7b4f3dfac8d38a1c3838518679222a5e1a17b922c6370",
         "firebase-hosting-config.json": "80a3116912c938a0d29bfbd4fb9c98813d2107fafbf3154f4b0f502d2d309fca",
     },
 }
@@ -124,8 +146,19 @@ def verify_release_metadata(commit):
             operational.PROFILE: (UI_ZIP_NAMES[operational.PROFILE], "201-ui-cycle-01-definitive-fixture"),
             operational.DEFINITIVE: (UI_ZIP_NAMES[operational.DEFINITIVE], "201-ui-cycle-01-artificial-definitive"),
         }
+        ui_commit = packager.UI_QUALIFIED_COMMIT if packager.is_q04_source(commit) else commit
         for profile, (name, label) in ui.items():
-            assert packager.release_metadata(commit, profile) == (UI_VERSION, name, label)
+            assert packager.release_metadata(ui_commit, profile) == (UI_VERSION, name, label)
+    if packager.is_q04_source(commit):
+        q04 = {
+            "firebase-emulator-loopback": ("NIGHTMARES-2.0.1-UI-CYCLE-01-Q04-LOCAL.zip", "201-ui-cycle-01-q04-local-emulator"),
+            phase.STAGING: ("NIGHTMARES-2.0.1-UI-CYCLE-01-Q04-STAGING.zip", "201-ui-cycle-01-q04-staging"),
+            phase.PROFILE: ("NIGHTMARES-2.0.1-UI-CYCLE-01-Q04-STAGING-FIXTURE.zip", "201-ui-cycle-01-q04-staging-fixture"),
+            operational.PROFILE: (Q04_ZIP_NAMES[operational.PROFILE], "201-ui-cycle-01-q04-definitive-fixture"),
+            operational.DEFINITIVE: (Q04_ZIP_NAMES[operational.DEFINITIVE], "201-ui-cycle-01-q04-artificial-definitive"),
+        }
+        for profile, (name, label) in q04.items():
+            assert packager.release_metadata(commit, profile) == (Q04_VERSION, name, label)
     assert packager.release_metadata(commit, "firebase-emulator-loopback", True) == (
         "0.8.0 RC", "NIGHTMARES-0.8.0-RC-LOCAL-ROLLBACK.zip", "080")
     reject(lambda: packager.release_metadata(commit, operational.DEFINITIVE, True))
@@ -241,6 +274,8 @@ def verify_policy_rejections(commit, tree, out, fixture_args):
     runtime_paths = [".nojekyll", f"{packager.MASTER}/js/app.js"]
     if packager.is_ui_cycle_source(commit):
         runtime_paths.extend(packager.UI_RUNTIME_BLOBS)
+    if packager.is_q04_source(commit):
+        runtime_paths.extend(path for path in packager.Q04_RUNTIME_BLOBS if path not in runtime_paths)
     for path in runtime_paths:
         def blob_override(*args):
             result = original_git(*args)
@@ -258,14 +293,44 @@ def verify_ui_rejections(commit, tree, out, prepared):
     if not packager.is_ui_cycle_source(commit):
         return
     original_git = packager.git
+    checkpoint = packager.Q04_CHECKPOINT if packager.is_q04_source(commit) else packager.UI_CHECKPOINT
     def technical_override(*args):
         data = original_git(*args)
-        if args == ("diff", "--name-status", "--no-renames", "-z", packager.UI_CHECKPOINT, commit):
+        if args == ("diff", "--name-status", "--no-renames", "-z", checkpoint, commit):
             return data + b"M\0player-050-rules-rc/campaign.mjs\0"
         return data
     with patch.object(packager, "git", side_effect=technical_override):
         reject(lambda: packager.verify_ui_cycle_source(commit))
         reject(lambda: packager.inventory(commit, tree, False, phase.PROFILE))
+    if packager.is_q04_source(commit):
+        # Exercise both historical and new pins, the application boundary and the
+        # single-parent requirement independently using test-only Git oracles.
+        original_identity = packager.identity
+        for pin in (packager.UI_QUALIFIED_COMMIT, packager.Q04_CHECKPOINT):
+            with patch.object(packager, "identity", side_effect=lambda ref:
+                              {**original_identity(ref), "tree": "0"*40} if ref == pin else original_identity(ref)):
+                reject(lambda: packager.verify_ui_cycle_source(commit))
+                reject(lambda: packager.inventory(commit, tree, False, phase.PROFILE))
+        application_delta = ("diff", "--name-status", "--no-renames", "-z",
+                             packager.UI_QUALIFIED_COMMIT, packager.Q04_CHECKPOINT)
+        for args, value in (
+            (application_delta, original_git(*application_delta) + b"M\0player-050-rules-rc/sw.js\0"),
+            (("show", "-s", "--format=%P", commit), (packager.Q04_CHECKPOINT+" "+packager.UI_QUALIFIED_COMMIT).encode()),
+        ):
+            with patch.object(packager, "git", side_effect=lambda *query:
+                              value if query == args else original_git(*query)):
+                reject(lambda: packager.verify_ui_cycle_source(commit))
+                reject(lambda: packager.inventory(commit, tree, False, phase.PROFILE))
+        for path in packager.Q04_RUNTIME_BLOBS:
+            args = ("ls-tree", "-z", packager.Q04_CHECKPOINT, "--", path)
+            original = original_git(*args)
+            for value in (original.replace(b"100644", b"100755", 1),
+                          original.replace(packager.Q04_RUNTIME_BLOBS[path].encode(), b"0"*40, 1)):
+                with patch.object(packager, "git", side_effect=lambda *query:
+                                  value if query == args else original_git(*query)):
+                    reject(lambda: packager.verify_ui_cycle_source(commit))
+                    reject(lambda: packager.inventory(commit, tree, False, phase.PROFILE))
+        print("PASS | Q04 rejects altered historical/checkpoint pins, parent, application scope, modes and blobs")
     # A structurally valid but different artificial definitive input is refused
     # for the staging-only UI candidate, even with its own valid digest.
     document, _ = prepared[operational.DEFINITIVE]
@@ -310,10 +375,12 @@ def verify_wip_projection(data, staging):
 def verify_payload(directory, commit, tree, definition):
     tablet = commit == packager.TABLET_COMMIT
     ui_cycle = packager.is_ui_cycle_source(commit)
-    names = TABLET_ZIP_NAMES if tablet else UI_ZIP_NAMES if ui_cycle else STABLE_ZIP_NAMES
+    q04 = packager.is_q04_source(commit)
+    names = TABLET_ZIP_NAMES if tablet else Q04_ZIP_NAMES if q04 else UI_ZIP_NAMES if ui_cycle else STABLE_ZIP_NAMES
+    release = "1.9.0 Candidate" if tablet else Q04_VERSION if q04 else UI_VERSION if ui_cycle else "2.0.0 Stable"
     bases = TABLET_CACHE_BASES if tablet else STABLE_CACHE_BASES
     manifest = json.loads((directory / "PAYLOAD-MANIFEST.json").read_bytes())
-    assert manifest["release"] == ("1.9.0 Candidate" if tablet else UI_VERSION if ui_cycle else "2.0.0 Stable")
+    assert manifest["release"] == release
     assert set(manifest["archives"]) == {names[definition.profile], "artifact.tar"}
     assert (manifest["commit"], manifest["tree"], manifest["profile"]) == (commit, tree, definition.profile)
     assert manifest["release_eligible"] is False and manifest["fixture_only"] is definition.fixture_only
@@ -356,6 +423,8 @@ def verify_payload(directory, commit, tree, definition):
             f"{packager.MASTER}/js/npc-domain.mjs"}
         if ui_cycle:
             expected_direct |= set(packager.UI_RUNTIME_BLOBS) - phase.STAGE_FILES
+        if q04:
+            expected_direct |= set(packager.Q04_RUNTIME_BLOBS) - phase.STAGE_FILES
         assert changed_direct == expected_direct
         assert new_direct == (set() if tablet else packager.STABLE_NEW_PATHS)
         if not tablet:
@@ -371,6 +440,8 @@ def verify_payload(directory, commit, tree, definition):
             label = ("195" if tablet else "200") + ("-definitive-fixture" if definition.fixture_only else "-definitive")
             if ui_cycle:
                 label = "201-ui-cycle-01-definitive-fixture" if definition.fixture_only else "201-ui-cycle-01-artificial-definitive"
+            if q04:
+                label = "201-ui-cycle-01-q04-definitive-fixture" if definition.fixture_only else "201-ui-cycle-01-q04-artificial-definitive"
             verify_projected_cache(archive.read(folder + "sw.js"), role, bases[role], label)
             for filename in ("manifest.webmanifest", "icon-192.png", "icon-512.png"):
                 assert archive.read(folder + filename) == packager.blob(packager.TABLET_COMMIT, f"{role}/{filename}")
@@ -383,9 +454,9 @@ def verify_payload(directory, commit, tree, definition):
         master = archive.read(phase.PREFIX + phase.MASTER_CLOUD)
         assert b"currentUser?.uid === masterUid && navigator.onLine" in master
         assert b"if(!ready()||suspended)" in master
-        version = "2.0.0 RC \u00b7 Nightmares 1.9.0 Candidate" if tablet else UI_VERSION if ui_cycle else "2.0.0 Stable"
+        version = "2.0.0 RC \u00b7 Nightmares 1.9.0 Candidate" if tablet else release
         assert f"const VERSION='{version}'" in player
-        assert ("1.9.0 Candidate" if tablet else UI_VERSION if ui_cycle else "2.0.0 Stable") in archive.read(
+        assert release in archive.read(
             phase.PREFIX + phase.MASTER_HTML).decode()
         for path in (phase.CLOUD_STORE, phase.DEPLOYMENT):
             adapter = archive.read(phase.PREFIX + path)
@@ -514,6 +585,21 @@ def verify_historical_definitive(out, definition, params):
     verify_payload(historical, packager.TABLET_COMMIT, packager.TABLET_TREE, definition)
 
 
+def verify_qualified_ui_definitive(out, definition, params):
+    profile = definition.profile
+    assert definition.input_sha256 == TABLET_INPUT_SHA256[profile]
+    previous = out / f"ui-{profile}"
+    commit, tree = packager.UI_QUALIFIED_COMMIT, packager.UI_QUALIFIED_TREE
+    original_identity = packager.identity
+    with patch.object(packager, "identity", side_effect=lambda ref:
+                      original_identity(commit if ref == "HEAD" else ref)):
+        packager.build(commit, tree, previous, False, profile, *params)
+    for name, expected in UI_ARTIFACTS[profile].items():
+        assert digest((previous / name).read_bytes()) == expected, name
+    verify_payload(previous, commit, tree, definition)
+    print(f"PASS | Q01 artificial {profile} products byte-identical", flush=True)
+
+
 def verify_historical_rollback():
     # The Stable allowlist has two additions; the accepted rollback keeps its original policy and bytes.
     base = json.loads(packager.blob(packager.TABLET_COMMIT, packager.POLICY))["approval_base"]
@@ -536,6 +622,9 @@ def verify_updated_synthetic_zip(commit, tree, profile):
     ui_cycle = packager.is_ui_cycle_source(commit)
     if ui_cycle:
         expected |= set(packager.UI_RUNTIME_BLOBS)
+    q04 = packager.is_q04_source(commit)
+    if q04:
+        expected |= set(packager.Q04_RUNTIME_BLOBS)
     if profile == phase.PROFILE:
         expected.add(phase.DEPLOYMENT)
         verify_wip_projection(first[phase.DEPLOYMENT], True)
@@ -548,6 +637,9 @@ def verify_updated_synthetic_zip(commit, tree, profile):
     if ui_cycle:
         labels = (labels[0], "201-ui-cycle-01-local-emulator" if profile == "firebase-emulator-loopback"
                   else "201-ui-cycle-01-staging-fixture")
+    if q04:
+        labels = (labels[0], "201-ui-cycle-01-q04-local-emulator" if profile == "firebase-emulator-loopback"
+                  else "201-ui-cycle-01-q04-staging-fixture")
     for role in (packager.MASTER, packager.PLAYER):
         path = f"{role}/sw.js"
         verify_projected_cache(historical[path], role, TABLET_CACHE_BASES[role], labels[0])
@@ -578,11 +670,13 @@ def run(out, staging_reference=None):
         verify_input_rejections(commit, tree, out, prepared)
         verify_policy_rejections(commit, tree, out, prepared[operational.PROFILE][1])
         verify_ui_rejections(commit, tree, out, prepared)
-        names = UI_ZIP_NAMES if packager.is_ui_cycle_source(commit) else STABLE_ZIP_NAMES
+        names = Q04_ZIP_NAMES if packager.is_q04_source(commit) else UI_ZIP_NAMES if packager.is_ui_cycle_source(commit) else STABLE_ZIP_NAMES
         for profile, (_, params) in prepared.items():
             definition = operational.load_input(profile, *params, ROOT)
             verify_binding_scan(definition)
             verify_historical_definitive(out, definition, params)
+            if packager.is_q04_source(commit):
+                verify_qualified_ui_definitive(out, definition, params)
             first, second = out / f"{profile}-first", out / f"{profile}-second"
             for directory in (first, second):
                 packager.build(commit, tree, directory, False, profile, *params)

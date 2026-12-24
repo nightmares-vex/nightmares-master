@@ -91,6 +91,23 @@ UI_TECHNICAL_PATHS = {
 UI_RELEASE = "2.0.1 UI Cycle 01 Candidate"
 UI_ARTIFICIAL_DEFINITIVE_INPUT = "6bc714f74028d3ef91bf82b99092744ad98d986cc1c56413d2b34351a191d7f2"
 
+# Q04 extends the qualified UI candidate by one accepted application
+# checkpoint and one qualification-only commit. The previous pins are immutable.
+UI_QUALIFIED_COMMIT = "66dcef248dbb63c390dae1b80ff8ed20c30a0c78"
+UI_QUALIFIED_TREE = "783868b5af4288e84e56af9b4325180f0a45343c"
+Q04_CHECKPOINT = "949a9ef6e024c53e7a4c3299fc64e696bec26eb9"
+Q04_CHECKPOINT_TREE = "cca931179d547f58217ebe32ee4b3a2455a994eb"
+Q04_RUNTIME_BLOBS = {
+    f"{PLAYER}/index.html": "d7c17650de467e64d7f723d5b5f54bfe94c0816a",
+    f"{PLAYER}/campaign.mjs": "a7e2ccd35bdc923ce058f85abb3ef8d3f200be3c",
+    f"{PLAYER}/combat-indicator.mjs": "f107c5772a02245e5bf8339167306f6084d4c6fe",
+}
+Q04_TECHNICAL_PATHS = {
+    "ci/integrity.py", "ci/package_rc.py", "ci/test_operational_package.py",
+    "ci/test_phase_a_package.py", "ci/m0123/test_player_upgrade.py",
+}
+Q04_RELEASE = "2.0.1 UI Cycle 01 Q04 Candidate"
+
 STABLE_NEW_PATHS = {f"{MASTER}/js/dragon-data.mjs", f"{MASTER}/js/dragon-generator.mjs"}
 STAGING_WIP_MODULES = [
     {"id": "spells", "name": "Incantesimi (WIP)", "icon": "spark", "version": "0.5.0",
@@ -126,7 +143,36 @@ def is_ui_cycle_source(commit):
     return git("merge-base", UI_CHECKPOINT, commit).decode().strip() == UI_CHECKPOINT
 
 
+def is_q04_source(commit):
+    return git("merge-base", Q04_CHECKPOINT, commit).decode().strip() == Q04_CHECKPOINT
+
+
+def verify_q04_source(commit):
+    check(identity(UI_QUALIFIED_COMMIT)["tree"] == UI_QUALIFIED_TREE, "Qualified UI baseline tree differs")
+    verify_ui_cycle_source(UI_QUALIFIED_COMMIT)
+    check(identity(Q04_CHECKPOINT)["tree"] == Q04_CHECKPOINT_TREE, "Q04 checkpoint tree differs")
+    check(git("show", "-s", "--format=%P", Q04_CHECKPOINT).decode().strip() == UI_QUALIFIED_COMMIT,
+          "Q04 application checkpoint parent differs")
+    delta = git("diff", "--name-status", "--no-renames", "-z", UI_QUALIFIED_COMMIT, Q04_CHECKPOINT).decode().split("\0")[:-1]
+    check(set(zip(delta[::2], delta[1::2], strict=True)) == {("M", path) for path in Q04_RUNTIME_BLOBS},
+          "Accepted Q04 application delta differs")
+    for path, digest in Q04_RUNTIME_BLOBS.items():
+        check(git("ls-tree", "-z", Q04_CHECKPOINT, "--", path) ==
+              f"100644 blob {digest}\t{path}\0".encode(), "Accepted Q04 runtime blob or mode differs")
+    check(git("show", "-s", "--format=%P", commit).decode().strip() == Q04_CHECKPOINT,
+          "Q04 qualification must directly follow the accepted checkpoint")
+    delta = git("diff", "--name-status", "--no-renames", "-z", Q04_CHECKPOINT, commit).decode().split("\0")[:-1]
+    check(set(zip(delta[::2], delta[1::2], strict=True)) == {("M", path) for path in Q04_TECHNICAL_PATHS},
+          "File outside the Q04 technical qualification scope modified")
+    for path in Q04_TECHNICAL_PATHS:
+        check(git("ls-tree", "-z", commit, "--", path).startswith(b"100644 blob "),
+              "Q04 technical file mode differs")
+
+
 def verify_ui_cycle_source(commit):
+    if is_q04_source(commit):
+        verify_q04_source(commit)
+        return
     check(identity(UI_STABLE_COMMIT)["tree"] == UI_STABLE_TREE, "UI Stable baseline tree differs")
     check(identity(UI_CHECKPOINT)["tree"] == UI_CHECKPOINT_TREE, "UI checkpoint tree differs")
     check(git("show", "-s", "--format=%P", commit).decode().strip() == UI_CHECKPOINT,
@@ -160,6 +206,9 @@ def release_metadata(commit, profile, rollback=False):
         }
         check(profile in variants, "Unsupported UI Cycle 01 profile")
         variant, label = variants[profile]
+        if is_q04_source(commit):
+            return Q04_RELEASE, f"NIGHTMARES-2.0.1-UI-CYCLE-01-Q04-{variant}.zip", label.replace(
+                "201-ui-cycle-01-", "201-ui-cycle-01-q04-", 1)
         return UI_RELEASE, f"NIGHTMARES-2.0.1-UI-CYCLE-01-{variant}.zip", label
     if is_stable_source(commit):
         variants = {
@@ -251,15 +300,15 @@ def project(path, raw, identities):
     return text.encode()
 
 
-def project_ui_release(path, data):
+def project_ui_release(path, data, release=UI_RELEASE):
     text = data.decode("utf-8-sig")
     if path == f"{MASTER}/index.html":
         check(text.count("2.0.0 Stable") == 2, "Unexpected Master release label")
-        text = text.replace("2.0.0 Stable", UI_RELEASE)
+        text = text.replace("2.0.0 Stable", release)
     elif path == f"{PLAYER}/index.html":
         before = script_hash(text)
         check(text.count(before) == 1, "UI Cycle 01 inline CSP differs before version projection")
-        text = substitute(text, r"const VERSION='2\.0\.0 Stable'", f"const VERSION='{UI_RELEASE}'")
+        text = substitute(text, r"const VERSION='2\.0\.0 Stable'", f"const VERSION='{release}'")
         text = text.replace(before, script_hash(text))
     else:
         raise ValueError("Unexpected UI release label projection path")
@@ -352,6 +401,7 @@ def inventory(commit, tree, rollback, profile, profile_input=None, profile_input
     check(not ((staging or operational) and rollback), "Only the local emulator profile has a rollback build")
     stable = not rollback and is_stable_source(commit)
     ui_cycle = not rollback and is_ui_cycle_source(commit)
+    q04 = ui_cycle and is_q04_source(commit)
     if ui_cycle:
         verify_ui_cycle_source(commit)
         if profile == operational_profile.DEFINITIVE:
@@ -430,6 +480,8 @@ def inventory(commit, tree, rollback, profile, profile_input=None, profile_input
             check(identity(R06_COMMIT)["tree"] == R06_TREE, "Qualified R06 runtime tree differs")
             if ui_cycle:
                 expected = {**STABLE_RUNTIME_BLOBS, **UI_RUNTIME_BLOBS}
+                if q04:
+                    expected.update(Q04_RUNTIME_BLOBS)
             else:
                 expected = R06_RUNTIME_BLOBS if commit == R06_COMMIT else STABLE_RUNTIME_BLOBS
         else:
@@ -449,7 +501,7 @@ def inventory(commit, tree, rollback, profile, profile_input=None, profile_input
         if stable and staging and path == DEPLOYMENT:
             files[path] = project_staging_wip(files[path], live)
         if ui_cycle and path in {f"{MASTER}/index.html", f"{PLAYER}/index.html"}:
-            files[path] = project_ui_release(path, files[path])
+            files[path] = project_ui_release(path, files[path], Q04_RELEASE if q04 else UI_RELEASE)
     edges = {path: references(path, files[path]) for path in paths}
     for path, used in edges.items():
         check(used <= files.keys(), f"Runtime references outside the allowlist: {path} -> {sorted(used - files.keys())}")

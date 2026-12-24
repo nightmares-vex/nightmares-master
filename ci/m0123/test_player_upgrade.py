@@ -31,6 +31,12 @@ MASTER_CACHE = 'p0-2-080-ritual-2-m012-2-r1-master'
 TABLET_VERSION = '2.0.0 RC · Nightmares 1.9.0 Candidate'
 STABLE_VERSION = '2.0.0 Stable'
 UI_VERSION = '2.0.1 UI Cycle 01 Candidate'
+Q04_VERSION = '2.0.1 UI Cycle 01 Q04 Candidate'
+UI_QUALIFIED_COMMIT = '66dcef248dbb63c390dae1b80ff8ed20c30a0c78'
+UI_QUALIFIED_TREE = '783868b5af4288e84e56af9b4325180f0a45343c'
+Q04_CHECKPOINT = '949a9ef6e024c53e7a4c3299fc64e696bec26eb9'
+UI_FIXTURE_ZIP = 'ad5704355205009965f48a9799414ba2cb1f805420178d345357acdc3254fd28'
+UI_FIXTURE_MANIFEST = '94f8136a80e5be77f8e16159759079f3502f2f07b703a037484231e2e297bb24'
 UI_CHECKPOINT = 'f6080a03627b5a6f165e9715ad70cd2c2f012154'
 STABLE_COMMIT = '3d3d0ea411b303fab3e5ac6e72af2c4e397bcfe1'
 STABLE_TREE = '5d9a940ac592d99e9637f9d54c80caaf97cbd0e5'
@@ -167,6 +173,11 @@ def run(chrome):
     print(json.dumps({'PASS': 5, 'FAIL': 0}))
 
 
+def is_q04_source(commit):
+    return subprocess.check_output(
+        ['git', 'merge-base', Q04_CHECKPOINT, commit], cwd=ROOT, text=True).strip() == Q04_CHECKPOINT
+
+
 def load_artificial_package(directory, commit, tree, tablet, profile):
     assert profile in {FIXTURE_PROFILE, ARTIFICIAL_DEFINITIVE_PROFILE}
     fixture_only = profile == FIXTURE_PROFILE
@@ -174,14 +185,15 @@ def load_artificial_package(directory, commit, tree, tablet, profile):
     manifest = json.loads(manifest_bytes)
     release_name = '1.9.5' if tablet else '2.0.0-STABLE'
     variant = 'DEFINITIVE-FIXTURE' if fixture_only else 'DEFINITIVE'
-    if not tablet and manifest['release'] == UI_VERSION:
-        release_name = '2.0.1-UI-CYCLE-01'
+    q04 = not tablet and is_q04_source(commit)
+    if not tablet and manifest['release'] in {UI_VERSION, Q04_VERSION}:
+        release_name = '2.0.1-UI-CYCLE-01-Q04' if q04 else '2.0.1-UI-CYCLE-01'
         variant = 'DEFINITIVE-FIXTURE' if fixture_only else 'ARTIFICIAL-DEFINITIVE'
     archive_name = f'NIGHTMARES-{release_name}-{variant}.zip'
     assert (manifest['commit'], manifest['tree'], manifest['profile']) == (commit, tree, profile)
     ui_cycle = not tablet and subprocess.check_output(
         ['git', 'merge-base', UI_CHECKPOINT, commit], cwd=ROOT, text=True).strip() == UI_CHECKPOINT
-    assert manifest['release'] == ('1.9.0 Candidate' if tablet else UI_VERSION if ui_cycle else STABLE_VERSION)
+    assert manifest['release'] == ('1.9.0 Candidate' if tablet else Q04_VERSION if q04 else UI_VERSION if ui_cycle else STABLE_VERSION)
     origin_field = 'fixture_origin' if fixture_only else 'definitive_origin'
     assert manifest[origin_field] == (FIXTURE_ORIGIN if fixture_only else ARTIFICIAL_DEFINITIVE_ORIGIN)
     assert manifest['fixture_only'] is fixture_only
@@ -280,9 +292,12 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
     new_player = STABLE_PLAYER_PROJECTED if fixture_only else STABLE_PLAYER_PROJECTED.removesuffix('-fixture')
     ui_cycle = subprocess.check_output(
         ['git', 'merge-base', UI_CHECKPOINT, head], cwd=ROOT, text=True).strip() == UI_CHECKPOINT
-    release = UI_VERSION if ui_cycle else STABLE_VERSION
+    q04 = is_q04_source(head)
+    release = Q04_VERSION if q04 else UI_VERSION if ui_cycle else STABLE_VERSION
     if ui_cycle:
         label = '201-ui-cycle-01-definitive-fixture' if fixture_only else '201-ui-cycle-01-artificial-definitive'
+        if q04:
+            label = '201-ui-cycle-01-q04-definitive-fixture' if fixture_only else '201-ui-cycle-01-q04-artificial-definitive'
         new_master = 'p0-2-200-stable-master-local-' + label
         new_player = 'p0-1-200-stable-player-login-local-' + label
     master_scope, player_scope = '/nightmares-master' + MASTER, '/nightmares-master' + PLAYER
@@ -293,6 +308,8 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
     if ui_cycle:
         modified |= {master_scope + path for path in ('js/calendar-wheel.js', 'js/ritual-panel.mjs', 'rules.css')}
         modified |= {player_scope + path for path in ('calendar-panel.mjs', 'ritual-notices.mjs')}
+    if q04:
+        modified.add(player_scope + 'combat-indicator.mjs')
     assert set(stable) == set(tablet) | added
     assert {path for path in tablet if tablet[path] != stable[path]} == modified
     for scope in (master_scope, player_scope):
@@ -441,24 +458,42 @@ def run_ui_staging(chrome, profiles, certificate, key, spki):
     assert len(b64decode(spki, validate=True)) == 32
     head, tree = subprocess.check_output(
         ['git', 'rev-parse', 'HEAD', 'HEAD^{tree}'], cwd=ROOT, text=True).splitlines()
-    stable = load_staging_fixture(profiles / 'r07-staging-fixture', STABLE_COMMIT, STABLE_TREE,
-                                  STABLE_VERSION, 'NIGHTMARES-2.0.0-STABLE-STAGING-FIXTURE.zip')
-    candidate = load_staging_fixture(profiles / 'first', head, tree, UI_VERSION,
-                                     'NIGHTMARES-2.0.1-UI-CYCLE-01-STAGING-FIXTURE.zip')
+    q04 = is_q04_source(head)
+    if q04:
+        previous_dir = profiles / 'ui-staging-fixture'
+        previous_name = 'NIGHTMARES-2.0.1-UI-CYCLE-01-STAGING-FIXTURE.zip'
+        assert sha256((previous_dir / previous_name).read_bytes()).hexdigest() == UI_FIXTURE_ZIP
+        assert sha256((previous_dir / 'PAYLOAD-MANIFEST.json').read_bytes()).hexdigest() == UI_FIXTURE_MANIFEST
+        previous = load_staging_fixture(previous_dir, UI_QUALIFIED_COMMIT, UI_QUALIFIED_TREE, UI_VERSION, previous_name)
+        candidate = load_staging_fixture(profiles / 'first', head, tree, Q04_VERSION,
+                                         'NIGHTMARES-2.0.1-UI-CYCLE-01-Q04-STAGING-FIXTURE.zip')
+        previous_version, candidate_version = UI_VERSION, Q04_VERSION
+        old_label, new_label = '201-ui-cycle-01-staging-fixture', '201-ui-cycle-01-q04-staging-fixture'
+    else:
+        previous = load_staging_fixture(profiles / 'r07-staging-fixture', STABLE_COMMIT, STABLE_TREE,
+                                        STABLE_VERSION, 'NIGHTMARES-2.0.0-STABLE-STAGING-FIXTURE.zip')
+        candidate = load_staging_fixture(profiles / 'first', head, tree, UI_VERSION,
+                                         'NIGHTMARES-2.0.1-UI-CYCLE-01-STAGING-FIXTURE.zip')
+        previous_version, candidate_version = STABLE_VERSION, UI_VERSION
+        old_label, new_label = '200-staging-fixture', '201-ui-cycle-01-staging-fixture'
     origin = STAGING_FIXTURE_ORIGIN
     master_scope, player_scope = '/nightmares-master' + MASTER, '/nightmares-master' + PLAYER
-    old_master = 'p0-2-200-stable-master-local-200-staging-fixture'
-    old_player = 'p0-1-200-stable-player-login-local-200-staging-fixture'
-    new_master = 'p0-2-200-stable-master-local-201-ui-cycle-01-staging-fixture'
-    new_player = 'p0-1-200-stable-player-login-local-201-ui-cycle-01-staging-fixture'
-    assert stable.keys() == candidate.keys()
+    old_master = 'p0-2-200-stable-master-local-' + old_label
+    old_player = 'p0-1-200-stable-player-login-local-' + old_label
+    new_master = 'p0-2-200-stable-master-local-' + new_label
+    new_player = 'p0-1-200-stable-player-login-local-' + new_label
+    assert previous.keys() == candidate.keys()
+    if q04:
+        modified = {master_scope + 'index.html', master_scope + 'sw.js'} | {
+            player_scope + path for path in ('index.html', 'campaign.mjs', 'combat-indicator.mjs', 'sw.js')}
+        assert {path for path in previous if previous[path] != candidate[path]} == modified
     for scope in (master_scope, player_scope):
         for name in ('manifest.webmanifest', 'icon-192.png', 'icon-512.png'):
-            assert candidate[scope + name] == stable[scope + name]
+            assert candidate[scope + name] == previous[scope + name]
         metadata = json.loads(candidate[scope + 'manifest.webmanifest'])
         assert (metadata['id'], metadata['scope'], metadata['start_url']) == ('./', './', './index.html')
 
-    with serve_packages(stable, origin, certificate, key) as (port, selected), sync_playwright() as pw:
+    with serve_packages(previous, origin, certificate, key) as (port, selected), sync_playwright() as pw:
         browser = pw.chromium.launch(
             executable_path=chrome, chromium_sandbox=True,
             args=[f'--host-resolver-rules=MAP {urlsplit(origin).hostname} 127.0.0.1:{port}, MAP * ~NOTFOUND',
@@ -493,7 +528,7 @@ def run_ui_staging(chrome, profiles, certificate, key, spki):
             cache_state(master, 'master', master_scope, old_master)
             expect(master.locator('#login')).to_be_visible()
             expect(player.locator('#player-access')).to_be_visible()
-            assert player.evaluate('VERSION') == STABLE_VERSION
+            assert player.evaluate('VERSION') == previous_version
             assert player.evaluate('personalEnvironment') == 'staging'
             # Deliberately artificial offline association, no sign-in or writes
             # to shared state. Import through the existing personal backup UI.
@@ -512,12 +547,15 @@ def run_ui_staging(chrome, profiles, certificate, key, spki):
             assert saved_key == 'twotn-player-personal-document:g3:staging:pg:' + association['uid'] + ':' + character['id']
             assert json.loads(saved)['version'] == 3
             player.evaluate("caches.open('fixture-unrelated-cache')")
-            print('PASS | R07 staging fixture, login gates, synthetic personal v3 backup and original scopes', flush=True)
+            print(f'PASS | {previous_version} staging fixture, login gates, synthetic personal v3 backup and original scopes', flush=True)
+            marker_key = ('nightmares-combat-session:' + player_scope + '::level-notice:' +
+                          association['uid'] + ':' + character['id'])
+            marker_saved = False
 
             for files, master_cache, player_cache, previous_master, previous_player, version in (
-                (candidate, new_master, new_player, old_master, old_player, UI_VERSION),
-                (stable, old_master, old_player, new_master, new_player, STABLE_VERSION),
-                (candidate, new_master, new_player, old_master, old_player, UI_VERSION),
+                (candidate, new_master, new_player, old_master, old_player, candidate_version),
+                (previous, old_master, old_player, new_master, new_player, previous_version),
+                (candidate, new_master, new_player, old_master, old_player, candidate_version),
             ):
                 old_version = player.evaluate('VERSION')
                 selected['files'] = files
@@ -554,6 +592,19 @@ def run_ui_staging(chrome, profiles, certificate, key, spki):
                     assert page.evaluate('async prefix => (await caches.keys()).filter(key => key.startsWith(prefix))',
                                          prefix) == [prefix + expected]
                 assert player.evaluate("caches.has('fixture-unrelated-cache')")
+                if q04:
+                    # Synthetic presentation-only marker in the actual namespace.
+                    # Its behavior was qualified in the Q04 application dossier;
+                    # this check only exercises persistence through PWA versions.
+                    if not marker_saved:
+                        assert version == candidate_version
+                        assert player.evaluate('key=>sessionStorage.getItem(key)', marker_key) is None
+                        player.evaluate('key=>sessionStorage.setItem(key,"2")', marker_key)
+                        marker_saved = True
+                    assert player.evaluate('key=>sessionStorage.getItem(key)', marker_key) == '2'
+                    assert player.evaluate('localStorage.getItem(KEY)') == saved
+                    if version == candidate_version:
+                        expect(player.locator('#level-notification-dialog')).not_to_be_visible()
                 ctx.set_offline(False)
                 print(f'PASS | {version}: separate update and offline reload, v3 bytes and cache scope preserved', flush=True)
             assert not blocked, blocked
@@ -567,7 +618,7 @@ if __name__ == '__main__':
     parser.add_argument('--packaged-fixtures', type=Path,
                         help='Output directory of both artificial operational packaging qualifications')
     parser.add_argument('--ui-cycle-staging-fixtures', type=Path,
-                        help='Offline Phase A staging fixture and exact R07 fixture for UI Cycle 01')
+                        help='Offline Phase A staging fixture and exact predecessor fixture (R07 or qualified UI Cycle 01)')
     parser.add_argument('--tls-certificate', type=Path)
     parser.add_argument('--tls-key', type=Path)
     parser.add_argument('--tls-spki-sha256', help='Base64 SHA-256 SPKI pin of the artificial loopback certificate')
