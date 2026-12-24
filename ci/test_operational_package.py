@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 from unittest.mock import patch
 from zipfile import ZipFile
 
@@ -14,6 +15,7 @@ import operational_profile as operational
 import phase_a_profile as phase
 from common import FIXTURES, ROOT
 from project_deployment import script_hash
+from verify_po_201 import verify as verify_po
 
 
 TABLET_ZIP_NAMES = {operational.PROFILE: "NIGHTMARES-1.9.5-DEFINITIVE-FIXTURE.zip",
@@ -71,6 +73,20 @@ UI_ARTIFACTS = {
         "PAYLOAD-SHA256SUMS.txt": "604a95f10f527a19fad7b4f3dfac8d38a1c3838518679222a5e1a17b922c6370",
         "firebase-hosting-config.json": "80a3116912c938a0d29bfbd4fb9c98813d2107fafbf3154f4b0f502d2d309fca",
     },
+}
+# Existing Q04 artificial delivery and the R07-D artificial reference.
+Q04_DEFINITIVE_DIGESTS = {
+    Q04_ZIP_NAMES[operational.DEFINITIVE]: "5efc6d0c894c14e8c733d53d146068423adb58128dffe0037802fef9678b4732",
+    "artifact.tar": "3dc97e12fbb425b089109d9357366f10619da601ca5036a20a0e2c2e45ca9595",
+    "PAYLOAD-MANIFEST.json": "e77e82bbb251c6507e1418b58e8a41fbfa85e2980630f47632848c3b10a6fd89",
+    "PAYLOAD-SHA256SUMS.txt": "baa04ad3982fac2f93dcbdad7361d19f50238f08f14d8150a0e72dbe018c262b",
+    "firebase-hosting-config.json": "80a3116912c938a0d29bfbd4fb9c98813d2107fafbf3154f4b0f502d2d309fca",
+}
+R07_DEFINITIVE_DIGESTS = {
+    STABLE_ZIP_NAMES[operational.DEFINITIVE]: "33f5d70fdc4161f5fff4defb9bb092129f1d29fe6ff726f4575d876fb99b9de4",
+    "artifact.tar": "804c783eb93d558c84c64fe8c0cca6cc73dd41b2f2abb45af3952bfac9732a81",
+    "PAYLOAD-MANIFEST.json": "c2fae9696f6a19def8b771bfcf8fb577d1e9da88469e6d6ef7930f00e17def24",
+    "firebase-hosting-config.json": "80a3116912c938a0d29bfbd4fb9c98813d2107fafbf3154f4b0f502d2d309fca",
 }
 PRODUCTS = ("artifact.tar", "PAYLOAD-MANIFEST.json", "PAYLOAD-SHA256SUMS.txt", "firebase-hosting-config.json")
 REFERENCE_ZIPS = {
@@ -157,8 +173,14 @@ def verify_release_metadata(commit):
             operational.PROFILE: (Q04_ZIP_NAMES[operational.PROFILE], "201-ui-cycle-01-q04-definitive-fixture"),
             operational.DEFINITIVE: (Q04_ZIP_NAMES[operational.DEFINITIVE], "201-ui-cycle-01-q04-artificial-definitive"),
         }
+        parent = packager.STABLE_201_PARENT if packager.is_stable_201_source(commit) else commit
         for profile, (name, label) in q04.items():
-            assert packager.release_metadata(commit, profile) == (Q04_VERSION, name, label)
+            assert packager.release_metadata(parent, profile) == (Q04_VERSION, name, label)
+            if parent == commit or profile != operational.DEFINITIVE:
+                assert packager.release_metadata(commit, profile) == (Q04_VERSION, name, label)
+        if parent != commit:
+            assert packager.release_metadata(commit, operational.DEFINITIVE) == (
+                "2.0.1 Stable", "NIGHTMARES-2.0.1-STABLE-DEFINITIVE.zip", "201-definitive")
     assert packager.release_metadata(commit, "firebase-emulator-loopback", True) == (
         "0.8.0 RC", "NIGHTMARES-0.8.0-RC-LOCAL-ROLLBACK.zip", "080")
     reject(lambda: packager.release_metadata(commit, operational.DEFINITIVE, True))
@@ -377,7 +399,11 @@ def verify_payload(directory, commit, tree, definition):
     ui_cycle = packager.is_ui_cycle_source(commit)
     q04 = packager.is_q04_source(commit)
     names = TABLET_ZIP_NAMES if tablet else Q04_ZIP_NAMES if q04 else UI_ZIP_NAMES if ui_cycle else STABLE_ZIP_NAMES
+    stable_201 = q04 and definition.profile == operational.DEFINITIVE and packager.is_stable_201_source(commit)
     release = "1.9.0 Candidate" if tablet else Q04_VERSION if q04 else UI_VERSION if ui_cycle else "2.0.0 Stable"
+    if stable_201:
+        names = {operational.DEFINITIVE: "NIGHTMARES-2.0.1-STABLE-DEFINITIVE.zip"}
+        release = "2.0.1 Stable"
     bases = TABLET_CACHE_BASES if tablet else STABLE_CACHE_BASES
     manifest = json.loads((directory / "PAYLOAD-MANIFEST.json").read_bytes())
     assert manifest["release"] == release
@@ -442,6 +468,8 @@ def verify_payload(directory, commit, tree, definition):
                 label = "201-ui-cycle-01-definitive-fixture" if definition.fixture_only else "201-ui-cycle-01-artificial-definitive"
             if q04:
                 label = "201-ui-cycle-01-q04-definitive-fixture" if definition.fixture_only else "201-ui-cycle-01-q04-artificial-definitive"
+            if stable_201:
+                label = "201-definitive"
             verify_projected_cache(archive.read(folder + "sw.js"), role, bases[role], label)
             for filename in ("manifest.webmanifest", "icon-192.png", "icon-512.png"):
                 assert archive.read(folder + filename) == packager.blob(packager.TABLET_COMMIT, f"{role}/{filename}")
@@ -661,6 +689,71 @@ def verify_staging_reference(reference):
         verify_projected_cache(historical[f"{role}/sw.js"], role, TABLET_CACHE_BASES[role], "190-phase-a-staging")
 
 
+def verify_stable_201_gate(commit, tree, out, prepared):
+    parent = packager.STABLE_201_PARENT
+    original_identity, original_git = packager.identity, packager.git
+    with patch.object(packager, "identity", side_effect=lambda ref:
+                      original_identity(parent if ref == "HEAD" else ref)):
+        verify_ui_rejections(parent, packager.STABLE_201_PARENT_TREE, out, prepared)
+    queries = [
+        (("show", "-s", "--format=%P", commit), (parent + " " + packager.Q04_CHECKPOINT).encode()),
+        (("show", "-s", "--format=%P", commit), packager.Q04_CHECKPOINT.encode()),
+        (("diff", "--name-status", "--no-renames", "-z", parent, commit),
+         original_git("diff", "--name-status", "--no-renames", "-z", parent, commit)
+         + b"M\0player-050-rules-rc/campaign.mjs\0"),
+        (("ls-tree", "-z", commit, "--", "ci/verify_po_201.py"), b"120000 blob "),
+    ]
+    for query, altered in queries:
+        with patch.object(packager, "git", side_effect=lambda *args: altered if args == query else original_git(*args)):
+            reject(lambda: packager.verify_ui_cycle_source(commit))
+    with patch.object(packager, "identity", side_effect=lambda ref:
+                      {**original_identity(ref), "tree": "0"*40} if ref == parent else original_identity(ref)):
+        reject(lambda: packager.verify_ui_cycle_source(commit))
+    # The historic pin rejects this distinct approved artificial input. The
+    # definitive branch accepts it through the same independent input checks.
+    alternate = out / "different-artificial-definitive.json"
+    params = alternate, digest(alternate.read_bytes())
+    reject(lambda: packager.inventory(commit, tree, False, operational.DEFINITIVE, alternate, "0"*64))
+    packager.inventory(commit, tree, False, operational.DEFINITIVE, *params)
+    print("PASS | 2.0.1 rejects wrong parent/tree/scope/mode and requires the approved input digest", flush=True)
+
+
+def verify_stable_201_deliveries(commit, tree, out, definition, params, first, second):
+    original_identity = packager.identity
+    profile = operational.DEFINITIVE
+    for name, old_commit, old_tree, pins in (
+        ("r07", packager.UI_STABLE_COMMIT, packager.UI_STABLE_TREE, R07_DEFINITIVE_DIGESTS),
+        ("q04", packager.STABLE_201_PARENT, packager.STABLE_201_PARENT_TREE, Q04_DEFINITIVE_DIGESTS),
+    ):
+        previous = out / f"{name}-{profile}"
+        with patch.object(packager, "identity", side_effect=lambda ref:
+                          original_identity(old_commit if ref == "HEAD" else ref)):
+            packager.build(old_commit, old_tree, previous, False, profile, *params)
+        for product, pin in pins.items():
+            assert digest((previous / product).read_bytes()) == pin, product
+        verify_payload(previous, old_commit, old_tree, definition)
+    target = definition.site, definition.project_id, definition.origin
+    report = out / "verificatore-po-lab.json"
+    subprocess.run([
+        sys.executable, "-B", "ci/verify_po_201.py",
+        "--commit", commit, "--tree", tree, "--artifact", str(first), "--second-artifact", str(second),
+        "--profile-input", str(params[0]), "--profile-input-sha256", params[1],
+        "--expected-site", target[0], "--expected-project", target[1], "--expected-origin", target[2],
+        "--report", str(report),
+    ], cwd=ROOT, timeout=60, check=True)
+    assert json.loads(report.read_bytes())["status"] == "PASS"
+    reject(lambda: verify_po(commit, tree, first, second, *params, ("unexpected-target", *target[1:])))
+    reject(lambda: verify_po(commit, tree, first, first, *params, target))
+    path = second / "PAYLOAD-MANIFEST.json"
+    original = path.read_bytes()
+    try:
+        path.write_bytes(packager.json_bytes({**json.loads(original), "release_eligible": True}))
+        reject(lambda: verify_po(commit, tree, first, second, *params, target))
+    finally:
+        path.write_bytes(original)
+    print("PASS | R07 and Q04 definitive artificial references, offline PO verifier and rejection of altered delivery", flush=True)
+
+
 def run(out, staging_reference=None):
     commit, tree = packager.git("rev-parse", "HEAD", "HEAD^{tree}").decode().splitlines()
     out.mkdir(parents=True, exist_ok=False)
@@ -669,7 +762,11 @@ def run(out, staging_reference=None):
     with patch.object(phase, "read_attested_master", side_effect=AssertionError("Unexpected Hosting access")):
         verify_input_rejections(commit, tree, out, prepared)
         verify_policy_rejections(commit, tree, out, prepared[operational.PROFILE][1])
-        verify_ui_rejections(commit, tree, out, prepared)
+        stable_201 = packager.is_q04_source(commit) and packager.is_stable_201_source(commit)
+        if stable_201:
+            verify_stable_201_gate(commit, tree, out, prepared)
+        else:
+            verify_ui_rejections(commit, tree, out, prepared)
         names = Q04_ZIP_NAMES if packager.is_q04_source(commit) else UI_ZIP_NAMES if packager.is_ui_cycle_source(commit) else STABLE_ZIP_NAMES
         for profile, (_, params) in prepared.items():
             definition = operational.load_input(profile, *params, ROOT)
@@ -680,10 +777,14 @@ def run(out, staging_reference=None):
             first, second = out / f"{profile}-first", out / f"{profile}-second"
             for directory in (first, second):
                 packager.build(commit, tree, directory, False, profile, *params)
-            for name in (*PRODUCTS, names[profile]):
+            stable_definitive = stable_201 and profile == operational.DEFINITIVE
+            archive_name = "NIGHTMARES-2.0.1-STABLE-DEFINITIVE.zip" if stable_definitive else names[profile]
+            for name in (*PRODUCTS, archive_name):
                 assert (first / name).read_bytes() == (second / name).read_bytes(), name
             verify_payload(first, commit, tree, definition)
             verify_runtime(first, definition)
+            if stable_definitive:
+                verify_stable_201_deliveries(commit, tree, out, definition, params, first, second)
         verify_updated_synthetic_zip(commit, tree, "firebase-emulator-loopback")
         verify_updated_synthetic_zip(commit, tree, phase.PROFILE)
         verify_historical_rollback()

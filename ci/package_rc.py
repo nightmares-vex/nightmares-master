@@ -108,6 +108,18 @@ Q04_TECHNICAL_PATHS = {
 }
 Q04_RELEASE = "2.0.1 UI Cycle 01 Q04 Candidate"
 
+STABLE_201_PARENT = "724a796a84b52d486f1fede85feeee223df873f5"
+STABLE_201_PARENT_TREE = "70c35ac2489ad95a088dd2d8d4888cc84a4dc51c"
+STABLE_201_RELEASE = "2.0.1 Stable"
+STABLE_201_ARCHIVE = "NIGHTMARES-2.0.1-STABLE-DEFINITIVE.zip"
+STABLE_201_TECHNICAL_DELTA = {
+    "ci/integrity.py": "M",
+    "ci/package_rc.py": "M",
+    "ci/test_operational_package.py": "M",
+    "ci/m0123/test_player_upgrade.py": "M",
+    "ci/verify_po_201.py": "A",
+}
+
 STABLE_NEW_PATHS = {f"{MASTER}/js/dragon-data.mjs", f"{MASTER}/js/dragon-generator.mjs"}
 STAGING_WIP_MODULES = [
     {"id": "spells", "name": "Incantesimi (WIP)", "icon": "spark", "version": "0.5.0",
@@ -169,8 +181,29 @@ def verify_q04_source(commit):
               "Q04 technical file mode differs")
 
 
+def is_stable_201_source(commit):
+    return commit != STABLE_201_PARENT and git("merge-base", STABLE_201_PARENT, commit).decode().strip() == STABLE_201_PARENT
+
+
+def verify_stable_201_source(commit):
+    check(identity(STABLE_201_PARENT)["tree"] == STABLE_201_PARENT_TREE, "Accepted Q04 tree differs")
+    verify_q04_source(STABLE_201_PARENT)
+    check(git("show", "-s", "--format=%P", commit).decode().strip() == STABLE_201_PARENT,
+          "Stable 2.0.1 qualification must directly follow the accepted Q04 pin")
+    delta = git("diff", "--name-status", "--no-renames", "-z", STABLE_201_PARENT, commit).decode().split("\0")[:-1]
+    expected = {(status, path) for path, status in STABLE_201_TECHNICAL_DELTA.items()}
+    check(len(delta) == 2 * len(expected) and set(zip(delta[::2], delta[1::2], strict=True)) == expected,
+          "Stable 2.0.1 technical delta differs")
+    for path in STABLE_201_TECHNICAL_DELTA:
+        check(git("ls-tree", "-z", commit, "--", path).startswith(b"100644 blob "),
+              "Stable 2.0.1 technical file mode differs")
+
+
 def verify_ui_cycle_source(commit):
     if is_q04_source(commit):
+        if is_stable_201_source(commit):
+            verify_stable_201_source(commit)
+            return
         verify_q04_source(commit)
         return
     check(identity(UI_STABLE_COMMIT)["tree"] == UI_STABLE_TREE, "UI Stable baseline tree differs")
@@ -207,6 +240,8 @@ def release_metadata(commit, profile, rollback=False):
         check(profile in variants, "Unsupported UI Cycle 01 profile")
         variant, label = variants[profile]
         if is_q04_source(commit):
+            if profile == operational_profile.DEFINITIVE and is_stable_201_source(commit):
+                return STABLE_201_RELEASE, STABLE_201_ARCHIVE, "201-definitive"
             return Q04_RELEASE, f"NIGHTMARES-2.0.1-UI-CYCLE-01-Q04-{variant}.zip", label.replace(
                 "201-ui-cycle-01-", "201-ui-cycle-01-q04-", 1)
         return UI_RELEASE, f"NIGHTMARES-2.0.1-UI-CYCLE-01-{variant}.zip", label
@@ -404,7 +439,7 @@ def inventory(commit, tree, rollback, profile, profile_input=None, profile_input
     q04 = ui_cycle and is_q04_source(commit)
     if ui_cycle:
         verify_ui_cycle_source(commit)
-        if profile == operational_profile.DEFINITIVE:
+        if profile == operational_profile.DEFINITIVE and not (q04 and is_stable_201_source(commit)):
             check(profile_input_sha256 == UI_ARTIFICIAL_DEFINITIVE_INPUT,
                   "UI Cycle 01 definitive profile is restricted to the qualified artificial input")
     if rollback and is_stable_source(actor["commit"]):
@@ -490,6 +525,7 @@ def inventory(commit, tree, rollback, profile, profile_input=None, profile_input
     if live:
         ids = {**ids, "master": phase_a_profile.read_attested_master()}
     files = {}
+    release, _, label = release_metadata(commit, profile, rollback)
     for path in paths:
         raw = b"" if path == CONFIG else git("cat-file", "blob", track[path][2])
         if path not in projected_paths or path.endswith("/sw.js"):
@@ -501,12 +537,11 @@ def inventory(commit, tree, rollback, profile, profile_input=None, profile_input
         if stable and staging and path == DEPLOYMENT:
             files[path] = project_staging_wip(files[path], live)
         if ui_cycle and path in {f"{MASTER}/index.html", f"{PLAYER}/index.html"}:
-            files[path] = project_ui_release(path, files[path], Q04_RELEASE if q04 else UI_RELEASE)
+            files[path] = project_ui_release(path, files[path], release)
     edges = {path: references(path, files[path]) for path in paths}
     for path, used in edges.items():
         check(used <= files.keys(), f"Runtime references outside the allowlist: {path} -> {sorted(used - files.keys())}")
     role_closure = {}
-    _, _, label = release_metadata(commit, profile, rollback)
     for role, entry in zip((MASTER, PLAYER), entries):
         sw = f"{role}/sw.js"
         closure = static_closure((entry, sw), edges)

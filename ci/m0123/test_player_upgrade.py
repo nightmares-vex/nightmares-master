@@ -30,6 +30,9 @@ NEW = 'p0-1-200-stable-player-login'
 MASTER_CACHE = 'p0-2-080-ritual-2-m012-2-r1-master'
 TABLET_VERSION = '2.0.0 RC · Nightmares 1.9.0 Candidate'
 STABLE_VERSION = '2.0.0 Stable'
+STABLE_201_VERSION = '2.0.1 Stable'
+R07_ARTIFICIAL_DEFINITIVE_ZIP = '33f5d70fdc4161f5fff4defb9bb092129f1d29fe6ff726f4575d876fb99b9de4'
+R07_ARTIFICIAL_DEFINITIVE_MANIFEST = 'c2fae9696f6a19def8b771bfcf8fb577d1e9da88469e6d6ef7930f00e17def24'
 UI_VERSION = '2.0.1 UI Cycle 01 Candidate'
 Q04_VERSION = '2.0.1 UI Cycle 01 Q04 Candidate'
 UI_QUALIFIED_COMMIT = '66dcef248dbb63c390dae1b80ff8ed20c30a0c78'
@@ -178,7 +181,7 @@ def is_q04_source(commit):
         ['git', 'merge-base', Q04_CHECKPOINT, commit], cwd=ROOT, text=True).strip() == Q04_CHECKPOINT
 
 
-def load_artificial_package(directory, commit, tree, tablet, profile):
+def load_artificial_package(directory, commit, tree, tablet, profile, stable_201=False):
     assert profile in {FIXTURE_PROFILE, ARTIFICIAL_DEFINITIVE_PROFILE}
     fixture_only = profile == FIXTURE_PROFILE
     manifest_bytes = (directory / 'PAYLOAD-MANIFEST.json').read_bytes()
@@ -186,14 +189,18 @@ def load_artificial_package(directory, commit, tree, tablet, profile):
     release_name = '1.9.5' if tablet else '2.0.0-STABLE'
     variant = 'DEFINITIVE-FIXTURE' if fixture_only else 'DEFINITIVE'
     q04 = not tablet and is_q04_source(commit)
-    if not tablet and manifest['release'] in {UI_VERSION, Q04_VERSION}:
+    if stable_201:
+        assert not tablet and not fixture_only
+        release_name = '2.0.1-STABLE'
+    elif not tablet and manifest['release'] in {UI_VERSION, Q04_VERSION}:
         release_name = '2.0.1-UI-CYCLE-01-Q04' if q04 else '2.0.1-UI-CYCLE-01'
         variant = 'DEFINITIVE-FIXTURE' if fixture_only else 'ARTIFICIAL-DEFINITIVE'
     archive_name = f'NIGHTMARES-{release_name}-{variant}.zip'
     assert (manifest['commit'], manifest['tree'], manifest['profile']) == (commit, tree, profile)
     ui_cycle = not tablet and subprocess.check_output(
         ['git', 'merge-base', UI_CHECKPOINT, commit], cwd=ROOT, text=True).strip() == UI_CHECKPOINT
-    assert manifest['release'] == ('1.9.0 Candidate' if tablet else Q04_VERSION if q04 else UI_VERSION if ui_cycle else STABLE_VERSION)
+    expected = '1.9.0 Candidate' if tablet else Q04_VERSION if q04 else UI_VERSION if ui_cycle else STABLE_VERSION
+    assert manifest['release'] == (STABLE_201_VERSION if stable_201 else expected)
     origin_field = 'fixture_origin' if fixture_only else 'definitive_origin'
     assert manifest[origin_field] == (FIXTURE_ORIGIN if fixture_only else ARTIFICIAL_DEFINITIVE_ORIGIN)
     assert manifest['fixture_only'] is fixture_only
@@ -211,6 +218,9 @@ def load_artificial_package(directory, commit, tree, tablet, profile):
             TABLET_FIXTURE_MANIFEST if fixture_only else TABLET_ARTIFICIAL_DEFINITIVE_MANIFEST)
         assert sha256(archive_bytes).hexdigest() == (
             TABLET_FIXTURE_ZIP if fixture_only else TABLET_ARTIFICIAL_DEFINITIVE_ZIP)
+    if commit == STABLE_COMMIT and not fixture_only:
+        assert sha256(manifest_bytes).hexdigest() == R07_ARTIFICIAL_DEFINITIVE_MANIFEST
+        assert sha256(archive_bytes).hexdigest() == R07_ARTIFICIAL_DEFINITIVE_ZIP
     rows = manifest['files']
     path_count = 72 if tablet else 74
     assert len(rows) == path_count and len({row['path'] for row in rows}) == path_count
@@ -276,12 +286,18 @@ def serve_packages(tablet, origin, certificate, key):
             worker.join()
 
 
-def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
+def run_packaged_profile(chrome, profiles, certificate, key, spki, profile, stable_201=False):
     assert len(b64decode(spki, validate=True)) == 32, 'An artificial TLS SPKI SHA-256 pin is required'
     head, tree = subprocess.check_output(
         ['git', 'rev-parse', 'HEAD', 'HEAD^{tree}'], cwd=ROOT, text=True).splitlines()
-    tablet = load_artificial_package(profiles / f'tablet-{profile}', TABLET_COMMIT, TABLET_TREE, True, profile)
-    stable = load_artificial_package(profiles / f'{profile}-first', head, tree, False, profile)
+    if stable_201:
+        sys.path.insert(0, str(ROOT / 'ci'))
+        from package_rc import verify_stable_201_source
+        verify_stable_201_source(head)
+        previous = load_artificial_package(profiles / f'r07-{profile}', STABLE_COMMIT, STABLE_TREE, False, profile)
+    else:
+        previous = load_artificial_package(profiles / f'tablet-{profile}', TABLET_COMMIT, TABLET_TREE, True, profile)
+    stable = load_artificial_package(profiles / f'{profile}-first', head, tree, False, profile, stable_201)
     fixture_only = profile == FIXTURE_PROFILE
     origin = FIXTURE_ORIGIN if fixture_only else ARTIFICIAL_DEFINITIVE_ORIGIN
     # In the live-shaped artificial profile the local server deliberately has
@@ -300,6 +316,15 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
             label = '201-ui-cycle-01-q04-definitive-fixture' if fixture_only else '201-ui-cycle-01-q04-artificial-definitive'
         new_master = 'p0-2-200-stable-master-local-' + label
         new_player = 'p0-1-200-stable-player-login-local-' + label
+    previous_version = TABLET_VERSION
+    previous_master_version = '1.9.0 Candidate · Rituali cooperativi'
+    if stable_201:
+        previous_version = previous_master_version = STABLE_VERSION
+        old_master = STABLE_MASTER_PROJECTED.removesuffix('-fixture')
+        old_player = STABLE_PLAYER_PROJECTED.removesuffix('-fixture')
+        new_master = 'p0-2-200-stable-master-local-201-definitive'
+        new_player = 'p0-1-200-stable-player-login-local-201-definitive'
+        release = STABLE_201_VERSION
     master_scope, player_scope = '/nightmares-master' + MASTER, '/nightmares-master' + PLAYER
     added = {master_scope + 'js/dragon-data.mjs', master_scope + 'js/dragon-generator.mjs'}
     modified = {master_scope + path for path in ('index.html', 'sw.js', 'js/app.js',
@@ -310,15 +335,18 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
         modified |= {player_scope + path for path in ('calendar-panel.mjs', 'ritual-notices.mjs')}
     if q04:
         modified.add(player_scope + 'combat-indicator.mjs')
-    assert set(stable) == set(tablet) | added
-    assert {path for path in tablet if tablet[path] != stable[path]} == modified
+    if stable_201:
+        added.clear()
+        modified -= {master_scope + 'js/' + name for name in ('app.js', 'utility-panel.mjs', 'npc-domain.mjs')}
+    assert set(stable) == set(previous) | added
+    assert {path for path in previous if previous[path] != stable[path]} == modified
     for scope in (master_scope, player_scope):
         for file in ('manifest.webmanifest', 'icon-192.png', 'icon-512.png'):
-            assert tablet[scope + file] == stable[scope + file]
-        metadata = json.loads(tablet[scope + 'manifest.webmanifest'])
+            assert previous[scope + file] == stable[scope + file]
+        metadata = json.loads(previous[scope + 'manifest.webmanifest'])
         assert (metadata['id'], metadata['scope'], metadata['start_url']) == ('./', './', './index.html')
 
-    with serve_packages(tablet, origin, certificate, key) as (port, selected), sync_playwright() as pw:
+    with serve_packages(previous, origin, certificate, key) as (port, selected), sync_playwright() as pw:
         browser = pw.chromium.launch(
             executable_path=chrome, chromium_sandbox=True,
             args=[f'--host-resolver-rules=MAP {urlsplit(origin).hostname} 127.0.0.1:{port}, MAP * ~NOTFOUND',
@@ -352,14 +380,20 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
             wait_controller(master, master_scope)
             cache_state(master, 'master', master_scope, old_master)
             expect(master.locator('#login')).to_be_visible()
-            assert player.evaluate('VERSION') == TABLET_VERSION
-            assert player.evaluate('KEY') == 'twotn-player-personal-document:g3:definitive:local'
-            backup(player, fixture(player, 'Viandante sintetico Tablet', stress=4))
-            button(player, 'Conferma importazione').click()
-            expect(player.locator('.header .name')).to_have_text('Viandante sintetico Tablet')
-            local_key = player.evaluate('KEY')
-            local_saved = player.evaluate('localStorage.getItem(KEY)')
-            assert local_saved
+            assert player.evaluate('VERSION') == previous_version
+            expect(master.locator('.brand .version')).to_have_text(previous_master_version)
+            local_key = 'twotn-player-personal-document:g3:definitive:local'
+            if stable_201:
+                expect(player.locator('#player-access')).to_be_visible()
+                expect(player.locator('#app')).to_be_hidden()
+                local_saved = None
+            else:
+                assert player.evaluate('KEY') == local_key
+                backup(player, fixture(player, 'Viandante sintetico Tablet', stress=4))
+                button(player, 'Conferma importazione').click()
+                expect(player.locator('.header .name')).to_have_text('Viandante sintetico Tablet')
+                local_saved = player.evaluate('localStorage.getItem(KEY)')
+                assert local_saved
             # The historical Tablet permits a local document before sign-in.
             # Seed a separate artificial association and its session-scoped
             # offline receipt to exercise the existing offline recovery contract.
@@ -375,12 +409,15 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
             expect(player.locator('.header .name')).to_have_text(character["name"])
             saved_key = player.evaluate('KEY')
             saved = player.evaluate('localStorage.getItem(KEY)')
-            assert saved and saved_key != local_key
+            assert saved and saved_key != local_key and json.loads(saved)['version'] == 3
+            if stable_201:
+                assert saved_key.startswith('twotn-player-personal-document:g3:definitive:pg:')
+                print('PASS | 2.0.0 Stable installed at the artificial definitive origin', flush=True)
             player.evaluate("caches.open('fixture-unrelated-cache')")
 
             for files, master_cache, player_cache, previous_master, previous_player, version in (
                 (stable, new_master, new_player, old_master, old_player, release),
-                (tablet, old_master, old_player, new_master, new_player, TABLET_VERSION),
+                (previous, old_master, old_player, new_master, new_player, previous_version),
                 (stable, new_master, new_player, old_master, old_player, release),
             ):
                 old_version = player.evaluate('VERSION')
@@ -390,7 +427,7 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
                 wait_controller(master, master_scope)
                 cache_state(master, 'master', master_scope, master_cache, previous_master)
                 expect(master.locator('.brand .version')).to_have_text(
-                    release if version == release else '1.9.0 Candidate · Rituali cooperativi')
+                    release if version == release else previous_master_version)
                 cache_state(player, 'player', player_scope, previous_player)
                 assert player.evaluate('VERSION') == old_version
                 with player.expect_navigation():
@@ -398,7 +435,7 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
                 wait_controller(player, player_scope)
                 cache_state(player, 'player', player_scope, player_cache, previous_player)
                 assert player.evaluate('VERSION') == version
-                if version == release:
+                if stable_201 or version == release:
                     expect(player.locator('#player-access')).to_be_visible()
                     expect(player.locator('#app')).to_be_hidden()
                     expect(player.locator('#profileForm')).to_have_count(0)
@@ -412,7 +449,7 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
                 player.reload()
                 expect(master.locator('#login')).to_be_visible()
                 expect(player.locator('.header .name')).to_have_text(character["name"])
-                if version == release:
+                if stable_201 or version == release:
                     expect(player.locator('#player-access')).to_be_hidden()
                 assert player.evaluate('KEY') == saved_key
                 assert player.evaluate('key => localStorage.getItem(key)', local_key) == local_saved
@@ -430,9 +467,12 @@ def run_packaged_profile(chrome, profiles, certificate, key, spki, profile):
                                          prefix)
                     assert keys == [prefix + expected]
                 ctx.set_offline(False)
+                if stable_201:
+                    print(f'PASS | {old_version} to {version}, separate caches and unchanged offline v3 bytes', flush=True)
             assert not blocked, blocked
         browser.close()
-    print(f'PASS | Projected artificial {profile}: Tablet/Stable, rollback, roll-forward, scoped caches and local v3 document', flush=True)
+    transition = '2.0.0 / 2.0.1 Stable' if stable_201 else 'Tablet/Stable'
+    print(f'PASS | Projected artificial {profile}: {transition}, rollback, roll-forward, scoped caches and local v3 document', flush=True)
 
 
 def load_staging_fixture(directory, commit, tree, version, name):
@@ -615,14 +655,23 @@ def run_ui_staging(chrome, profiles, certificate, key, spki):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--chrome', required=True)
-    parser.add_argument('--packaged-fixtures', type=Path,
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument('--stable-201-fixtures', type=Path,
+                        help='Artificial 2.0.0 and 2.0.1 definitive packages for only the Stable transition')
+    source.add_argument('--packaged-fixtures', type=Path,
                         help='Output directory of both artificial operational packaging qualifications')
-    parser.add_argument('--ui-cycle-staging-fixtures', type=Path,
+    source.add_argument('--ui-cycle-staging-fixtures', type=Path,
                         help='Offline Phase A staging fixture and exact predecessor fixture (R07 or qualified UI Cycle 01)')
     parser.add_argument('--tls-certificate', type=Path)
     parser.add_argument('--tls-key', type=Path)
     parser.add_argument('--tls-spki-sha256', help='Base64 SHA-256 SPKI pin of the artificial loopback certificate')
     args = parser.parse_args()
+    if args.stable_201_fixtures:
+        if not all((args.tls_certificate, args.tls_key, args.tls_spki_sha256)):
+            parser.error('Stable 2.0.1 qualification requires artificial TLS inputs')
+        run_packaged_profile(args.chrome, args.stable_201_fixtures, args.tls_certificate,
+                             args.tls_key, args.tls_spki_sha256, ARTIFICIAL_DEFINITIVE_PROFILE, stable_201=True)
+        sys.exit(0)
     if args.ui_cycle_staging_fixtures:
         if args.packaged_fixtures or not all((args.tls_certificate, args.tls_key, args.tls_spki_sha256)):
             parser.error('UI staging qualification requires its fixture directory and artificial TLS inputs')
