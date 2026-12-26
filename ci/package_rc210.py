@@ -113,13 +113,16 @@ def materialize(output, descriptor=None, digest=None, source_commit=None, source
         destination.write_bytes(data)
     encoded = (json.dumps(inventory, ensure_ascii=True, indent=2) + "\n").encode()
     (output / "INVENTARIO-PAYLOAD.json").write_bytes(encoded)
-    with zipfile.ZipFile(output / "NIGHTMARES-2.1.0-RC1-LOCAL.zip", "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        for record in records:
-            name = record["path"]
-            member = zipfile.ZipInfo("nightmares-master/" + name, (2026, 1, 1, 0, 0, 0))
-            archive.writestr(member, files[name], compress_type=zipfile.ZIP_DEFLATED)
-        archive.writestr(zipfile.ZipInfo("INVENTARIO-PAYLOAD.json", (2026, 1, 1, 0, 0, 0)), encoded,
-                         compress_type=zipfile.ZIP_DEFLATED)
+    # DOS timestamp, Unix mode and stored entries keep the container independent
+    # of the builder OS and bundled deflate implementation.
+    with zipfile.ZipFile(output / "NIGHTMARES-2.1.0-RC1-LOCAL.zip", "w") as archive:
+        members = {**{f"nightmares-master/{name}": data for name, data in files.items()},
+                   "INVENTARIO-PAYLOAD.json": encoded}
+        for name, data in members.items():
+            member = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
+            member.create_system = 3
+            member.external_attr = 0o100644 << 16
+            archive.writestr(member, data)
     print(f"{RELEASE}: {len(records)} payload entries; clock disabled; local qualification")
 
 if __name__ == "__main__":

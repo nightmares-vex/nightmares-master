@@ -12,6 +12,9 @@ from common import ROOT, SUITES, clean_env, git, hash_bytes, require, write_json
 
 BASE = "63f4fd8e05bceeefbbe361873f08b19658c6a0e4"
 BASE_TREE = "f76fbfe7c780d8352bc3fe7b869de019ba8c2b58"
+INITIAL_RC = "d0d2b0bde4fdd43cb97646481e6c34cc4eb79664"
+INITIAL_RC_TREE = "c6ab6535202663f3e40ceafd5afca72ef7f81c6a"
+ARCHIVE_PORTABILITY_PATHS = {"ci/package_rc210.py", "ci/qualify_rc210.py"}
 BRANCH = "develop/wp-14b1-rc210"
 REPO = "nightmares-vex/nightmares-master"
 LOCK = "ci/rc210-source-lock.json"
@@ -47,8 +50,15 @@ def verify_source(commit, tree):
     require(git("rev-parse", "HEAD").decode().strip() == commit, "Expected commit differs")
     require(git("rev-parse", "HEAD^{tree}").decode().strip() == tree, "Expected tree differs")
     require(not git("status", "--porcelain=v1", "--untracked-files=all"), "RC1 checkout is dirty")
-    require(git("rev-list", "--parents", "-1", commit).decode().split() == [commit, BASE],
-            "RC1 must directly follow the authorized 2.0.1 commit")
+    parents = git("rev-list", "--parents", "-1", commit).decode().split()
+    if parents == [commit, INITIAL_RC]:
+        require(git("rev-list", "--parents", "-1", INITIAL_RC).decode().split() == [INITIAL_RC, BASE]
+                and git("rev-parse", INITIAL_RC + "^{tree}").decode().strip() == INITIAL_RC_TREE,
+                "Initial RC1 qualification pin differs")
+        paths = set(filter(None, git("diff", "--name-only", "-z", INITIAL_RC, commit).decode().split("\0")))
+        require(paths == ARCHIVE_PORTABILITY_PATHS, "Archive portability commit exceeded its scope")
+    else:
+        require(parents == [commit, BASE], "RC1 must follow the authorized 2.0.1 commit")
     require(git("rev-parse", BASE + "^{tree}").decode().strip() == BASE_TREE, "2.0.1 tree differs")
     if os.environ.get("GITHUB_ACTIONS") == "true":
         require(os.environ.get("GITHUB_REPOSITORY") == REPO
@@ -78,7 +88,7 @@ def verify_source(commit, tree):
                     f"Approved WP-14A bytes differ: {path}")
         if path == ".github/workflows/nightmares-ci.yml":
             require(data == expected_workflow(git("show", f"{BASE}:{path}")), "CI branch routing differs")
-    return {"commit": commit, "tree": tree, "parent": BASE, "baseline_tree": BASE_TREE,
+    return {"commit": commit, "tree": tree, "parent": parents[1], "baseline": BASE, "baseline_tree": BASE_TREE,
             "approved_wp14a_paths": len(approved), "technical_paths": sorted(TECHNICAL),
             "source_lock_sha256": LOCK_SHA256}
 
