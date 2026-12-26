@@ -34,7 +34,7 @@ jobs:
       - name: Run Repository Integrity
         id: check
         run: |
-          if [ "$GITHUB_REPOSITORY" = "nightmares-vex/nightmares-master" ] && { [ "$GITHUB_REF" = "refs/heads/develop/wp-14b1-rc210" ] || [ "$GITHUB_REF" = "refs/heads/develop/wp-14b2-q01-clock-resilience" ] || [ "$GITHUB_REF" = "refs/heads/develop/wp-14c-q01-final-ui" ]; }; then
+          if [ "$GITHUB_REPOSITORY" = "nightmares-vex/nightmares-master" ] && { [ "$GITHUB_REF" = "refs/heads/develop/wp-14b1-rc210" ] || [ "$GITHUB_REF" = "refs/heads/develop/wp-14b2-q01-clock-resilience" ] || [ "$GITHUB_REF" = "refs/heads/develop/wp-14c-q01-final-ui" ] || [ "$GITHUB_REF" = "refs/heads/develop/wp-14e-q01-definitive-packaging" ]; }; then
             python -B ci/qualify_rc210.py integrity --out "$RUNNER_TEMP/nightmares-integrity"
           else
             python -B ci/run.py integrity --out "$RUNNER_TEMP/nightmares-integrity"
@@ -95,12 +95,15 @@ jobs:
           package-manager-cache: false
       - name: Qualify definitive synthetic fixture
         run: |
-          if [ "$GITHUB_REPOSITORY" = "nightmares-vex/nightmares-master" ] && { [ "$GITHUB_REF" = "refs/heads/develop/wp-14b1-rc210" ] || [ "$GITHUB_REF" = "refs/heads/develop/wp-14b2-q01-clock-resilience" ] || [ "$GITHUB_REF" = "refs/heads/develop/wp-14c-q01-final-ui" ]; }; then
+          if [ "$GITHUB_REPOSITORY" = "nightmares-vex/nightmares-master" ] && { [ "$GITHUB_REF" = "refs/heads/develop/wp-14b1-rc210" ] || [ "$GITHUB_REF" = "refs/heads/develop/wp-14b2-q01-clock-resilience" ] || [ "$GITHUB_REF" = "refs/heads/develop/wp-14c-q01-final-ui" ] || [ "$GITHUB_REF" = "refs/heads/develop/wp-14e-q01-definitive-packaging" ]; }; then
             python -B ci/qualify_rc210.py package --out "$RUNNER_TEMP/nightmares-definitive-fixture"
             mkdir -p ci-results
             cp "$RUNNER_TEMP/nightmares-definitive-fixture/package-result.json" ci-results/rc210-package.json
             cp "$RUNNER_TEMP/nightmares-definitive-fixture/rc210-first/INVENTARIO-PAYLOAD.json" ci-results/rc210-inventory.json
             cp "$RUNNER_TEMP/nightmares-definitive-fixture/rc210-first/NIGHTMARES-2.1.0-RC1-LOCAL.zip" ci-results/
+            if [ -d "$RUNNER_TEMP/nightmares-definitive-fixture/definitive" ]; then
+              cp -R "$RUNNER_TEMP/nightmares-definitive-fixture/definitive" ci-results/
+            fi
           else
             python -B ci/test_operational_package.py --out "$RUNNER_TEMP/nightmares-definitive-fixture"
           fi

@@ -107,6 +107,9 @@ def verify_source(commit, tree):
     require(git("rev-parse", "HEAD^{tree}").decode().strip() == tree, "Expected tree differs")
     require(not git("status", "--porcelain=v1", "--untracked-files=all"), "RC1 checkout is dirty")
     parents = git("rev-list", "--parents", "-1", commit).decode().split()
+    from definitive_rc210 import PARENT as DEFINITIVE_PARENT, verify_technical_commit
+    if parents == [commit, DEFINITIVE_PARENT]:
+        return verify_technical_commit(commit, tree)
     if parents == [commit, FINAL_BASE]:
         return verify_followup(commit, tree, final=True)
     if parents == [commit, Q01_BASE]:
@@ -204,6 +207,9 @@ def main():
     historical(args.job,logs)
     if args.job == "package":
         qualify_payload(logs,commit,tree)
+        if details.get("accepted_tree"):
+            from test_definitive_rc210 import qualify
+            qualify(logs / "definitive", commit, tree)
         return
     require(SUITES["required_jobs"]["integrity"] == [], "Unexpected historical gate contract")
     result = {"status":"PASS","job":"integrity","counts":{},
