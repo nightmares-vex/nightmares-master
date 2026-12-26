@@ -60,6 +60,7 @@ function participantNames(order) {
 export function createCombatPanel({ realm, campaign, present, ready, openModule }) {
     const store = browserCombat(realm);
     let send;
+    let clock;
     let stopAnswers;
     let sharing = '';
     let notice = '';
@@ -122,7 +123,8 @@ export function createCombatPanel({ realm, campaign, present, ready, openModule 
 
     async function change(action, success = '') {
         try {
-            await store.save(action);
+            await store.save(action, clock?.roundIntents);
+            clock?.wake();
             notice = success;
             repaint();
             sync();
@@ -478,5 +480,5 @@ export function createCombatPanel({ realm, campaign, present, ready, openModule 
     }
 
     store.watch(() => { refreshResponses(); sync(); });
-    return { connect, sync, repaint };
+    return { connect, sync, repaint, journal: store, connectClock(next) { clock = next; } };
 }

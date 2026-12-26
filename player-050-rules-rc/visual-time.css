@@ -1,0 +1,83 @@
+@import url('./clock-card.css');
+
+.sheet-cover:has(.sacra-scene[data-phase]) {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: clamp(173px, 17vw, 220px);
+    border-color: #8f805f;
+}
+.sacra-scene,
+.sacra-scene img,
+.sacra-scene::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.sacra-scene {
+    z-index: -1;
+}
+.sacra-scene:empty {
+    display: none;
+}
+.sacra-scene img {
+    object-fit: cover;
+    object-position: center 40%;
+}
+.sacra-scene img[data-phase="Notte"] {
+    object-position: center top;
+}
+.sacra-scene::after {
+    content: "";
+    background: linear-gradient(90deg, #151618d9 0%, #151618b3 30%, #15161812 68%);
+}
+.sheet-cover:has(.sacra-scene[data-phase]) > .sheet-cover-copy {
+    justify-self: start;
+    max-width: min(100%, 33rem);
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #17191bec;
+    color: #f5f1ea;
+    --text: #f5f1ea;
+    --muted: #d3cac0;
+    --accent: #edd4a1;
+}
+.campaign-overview--visual {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+}
+.campaign-overview--visual #campaign-session {
+    grid-column: 1 / -1;
+}
+.campaign-overview--visual #campaign-session:not(:has(> :not([hidden], [data-campaign-exp-total]))),
+.campaign-overview--visual [data-campaign-exp-total],
+.campaign-overview--visual #campaign-calendar[hidden] + .campaign-time-card {
+    display: none;
+}
+.campaign-overview--visual > .campaign-time-card {
+    background: #262827;
+    border-color: #474945;
+    padding: 1rem;
+}
+@media (max-width: 650px) {
+    .sacra-scene img {
+        object-position: 64% 40%;
+    }
+    .campaign-overview--visual {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+@media (max-width: 500px) {
+    .sheet-cover:has(.sacra-scene[data-phase]) {
+        padding-top: 36px;
+    }
+    .sacra-scene img[data-phase="Notte"] {
+        object-position: 84% top;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .sacra-scene img {
+        animation: none;
+    }
+}

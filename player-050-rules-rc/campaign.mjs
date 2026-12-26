@@ -3,7 +3,7 @@ import { createMailDialog } from './mail-dialog.mjs';
 import { cloudRitualNotices, createRitualNotices, previewRitualNotices } from './ritual-notices.mjs';
 
 import { cloudPlayerCalendar, playerCalendar, previewPlayerCalendar } from './calendar-panel.mjs';
-import { DEPLOYMENT, assertFirebaseConfig, configureEmulators, emulatorDatabaseURL, loadCompanionSdk,
+import { DEPLOYMENT, assertFirebaseConfig, campaignTimeFeatures, configureEmulators, emulatorDatabaseURL, loadCompanionSdk,
     readEmulatorProfile, resolveDeployment } from './deployment.mjs';
 
 import { cloudCombatIndicator, combatIndicator, previewCombatIndicator } from './combat-indicator.mjs';
@@ -526,8 +526,9 @@ function renderSession(state) {
         return;
     }
     if (state.progress) {
-        const { xp } = state.progress;
-        session.append(paragraph(`${xp.toLocaleString('it-IT')} EXP totali`));
+        const total = paragraph(`${state.progress.xp.toLocaleString('it-IT')} EXP totali`);
+        total.dataset.campaignExpTotal = '';
+        session.append(total);
     } else session.append(paragraph('EXP non ancora sincronizzati.'));
     const entries = Object.entries(state.invites);
     const active = entries.find(([, invite]) => invite.state === 'active' && invite.joined);
@@ -656,7 +657,19 @@ async function setupCloud() {
     if (emulator) configureEmulators(authSdk, dbSdk, auth, db, config.firebaseConfig, location, 'player');
     const restURL = emulator ? emulatorDatabaseURL(config.firebaseConfig, location, 'player') : config.firebaseConfig.databaseURL;
     rituals.connect(cloudRitualNotices(dbSdk, db, auth, restURL));
-    calendarSource = cloudPlayerCalendar(dbSdk, db);
+    const features = campaignTimeFeatures(environment, config);
+    const time = features.clock ? await import('./campaign-time.mjs') : null;
+    if (time) {
+        const { narrativeLight } = await import('./narrative-light.mjs');
+        calendar.enableCampaignTime(time.clockText, time.shown, narrativeLight);
+        if (features.visual) {
+            void import('./visual-time.mjs')
+                .then(({ mountVisualTime }) => mountVisualTime(byId('app'), byId('campaign-calendar')))
+                .then(calendar.useCampaignPresentation)
+                .catch(() => { /* Keep the calendar and text clock if presentation cannot load. */ });
+        }
+    }
+    calendarSource = cloudPlayerCalendar(dbSdk, db, time);
     placeSource=receive=>{
         let stopLabel;
         let generation=0;

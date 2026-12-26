@@ -63,10 +63,11 @@ const messages = {
     CALENDAR_DATE: 'Data o avanzamento fuori dall’intervallo consentito.',
     CALENDAR_NOT_READY: 'Calendario non disponibile in scrittura.',
     CALENDAR_BACKUP: 'Backup del calendario non valido o appartenente a un altro ambiente.',
+    CLOCK_CALENDAR_RESTORE: 'Il backup non contiene una data. Il clock condiviso richiede una data valida.',
     CALENDAR_RESTORE_READBACK: 'Risultato del ripristino da verificare. Rileggi il calendario.',
 };
 
-export function createCalendarPanel({ canWrite, players, realm }) {
+export function createCalendarPanel({ canWrite, players, realm, mountClock }) {
     let store, state, stop, busy, notice, manifest, epoch = 0;
 
     function repaint() {
@@ -128,9 +129,9 @@ export function createCalendarPanel({ canWrite, players, realm }) {
         }
     }
 
-    function write(mutate, success) {
+    function write(mutate, success, operation) {
         return task(async (adapter, expected, live) => {
-            const updated = await adapter.write(expected, mutate);
+            const updated = await adapter.write(expected, mutate, operation);
             if (live() && (state?.revision ?? -1) <= updated.revision) state = updated;
         }, success);
     }
@@ -180,7 +181,7 @@ export function createCalendarPanel({ canWrite, players, realm }) {
         management.append(current);
         if (date !== undefined) {
             const controls = element('div', '', 'calendar-actions');
-            const move = days => write(value => ({ ...value, clock: advance(value.clock, days) }), 'Data avanzata.');
+            const move = days => write(value => ({ ...value, clock: advance(value.clock, days) }), 'Data avanzata.', 'days');
             for (const days of [1, 5, 10]) {
                 const quick = button('+' + days + (days === 1 ? ' giorno' : ' giorni'), () => move(days), disabled, 'primary');
                 quick.dataset.calendarAction = String(days);
@@ -195,20 +196,22 @@ export function createCalendarPanel({ canWrite, players, realm }) {
             other.onsubmit = event => { event.preventDefault(); void move(amount.valueAsNumber); };
             current.append(controls, other);
         }
-        const openingYear = date === undefined ? parts(START_DATE).year : undefined;
-        const form = dateForm(date === undefined ? 'Imposta data iniziale' : 'Correggi data', date ?? START_DATE, disabled, next => {
-            if (next < START_DATE) { notice = 'La data minima è il 94 della Veglia, 400 d.C.'; repaint(); return; }
-            if (date !== undefined && !confirm('Correggere la data in ' + formatDate(next) + '?')) return;
-            void write(value => ({ ...value, clock: { date: next } }), 'Data salvata.');
-        }, openingYear);
-        if (date === undefined) {
-            current.append(element('p', 'Data iniziale dal 94 della Veglia, 400 d.C.', 'muted'), form);
-        } else {
-            const edit = element('details');
-            edit.dataset.calendarCorrection = '';
-            edit.open = Boolean(correctionOpen);
-            edit.append(element('summary', 'Correggi la data'), form);
-            current.append(edit);
+        if (!store?.narrativeDate) {
+            const openingYear = date === undefined ? parts(START_DATE).year : undefined;
+            const form = dateForm(date === undefined ? 'Imposta data iniziale' : 'Correggi data', date ?? START_DATE, disabled, next => {
+                if (next < START_DATE) { notice = 'La data minima è il 94 della Veglia, 400 d.C.'; repaint(); return; }
+                if (date !== undefined && !confirm('Correggere la data in ' + formatDate(next) + '?')) return;
+                void write(value => ({ ...value, clock: { date: next } }), 'Data salvata.');
+            }, openingYear);
+            if (date === undefined) {
+                current.append(element('p', 'Data iniziale dal 94 della Veglia, 400 d.C.', 'muted'), form);
+            } else {
+                const edit = element('details');
+                edit.dataset.calendarCorrection = '';
+                edit.open = Boolean(correctionOpen);
+                edit.append(element('summary', 'Correggi la data'), form);
+                current.append(edit);
+            }
         }
         const feedback = status();
         if (!busy && !notice && disabled) feedback.textContent = 'Scrittura calendariale non disponibile.';
@@ -251,6 +254,7 @@ export function createCalendarPanel({ canWrite, players, realm }) {
         if (!Object.keys(roster).length) birthPanel.append(element('p', 'Nessun personaggio nel registro.', 'muted'));
         management.append(birthPanel);
         target.replaceChildren(management, reference);
+        mountClock?.(management, reference);
         if (focus) {
             const restore = target.querySelector('button[data-calendar-action="' + focus + '"]:enabled');
             if (restore) restore.focus({ preventScroll: true });
@@ -298,7 +302,7 @@ export function createCalendarPanel({ canWrite, players, realm }) {
                 }
                 if (!live() || !canWrite()) throw Error('CALENDAR_NOT_READY');
                 const updated = await adapter.write(expected,
-                    () => ({ ...restored, clock: restored.clock && { date: restored.clock.date } }));
+                    () => ({ ...restored, clock: restored.clock && { date: restored.clock.date } }), 'restore');
                 if (!live()) return false;
                 if (updated.clock?.date !== restored.clock?.date ||
                     Object.keys(updated.births).length !== Object.keys(restored.births).length ||

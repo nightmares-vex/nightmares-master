@@ -48,13 +48,34 @@ export function browserCombat(realm) {
 
     return {
         read,
-        save(change) {
+        readClock: () => read().clockJournal ?? { pending: [], conflicts: [] },
+        changeClock(fn) {
+            return update(value => {
+                const earlier = value.clockJournal ?? { pending: [], conflicts: [] };
+                const clockJournal = fn(earlier);
+                return clockJournal === earlier ? value : { ...value, clockJournal };
+            });
+        },
+        clockLock: key + ':campaign-clock',
+        async clockWriter() {
+            return (await update(value => value.device ? value : { ...value, device: crypto.randomUUID() })).device;
+        },
+        save(change, clockIntents) {
             return update(value => {
                 let state = change(value.state);
+                if (clockIntents && state?.round && !value.state?.round) {
+                    state = { ...state, clockBattle: crypto.randomUUID() };
+                }
                 const assigned = turnKey(state);
                 if (state) state = { ...state, turn: assigned ?
                     (assigned === turnKey(value.state) && value.state.turn || crypto.randomUUID()) : null };
-                return { ...value, state, device: value.device ?? crypto.randomUUID() };
+                const intents = clockIntents?.(value.state, state);
+                const next = { ...value, state, device: value.device ?? crypto.randomUUID() };
+                if (intents?.length) {
+                    const clockJournal = value.clockJournal ?? { pending: [], conflicts: [] };
+                    next.clockJournal = { ...clockJournal, pending: [...clockJournal.pending, ...intents] };
+                }
+                return next;
             });
         },
         accept(answers, campaign) {

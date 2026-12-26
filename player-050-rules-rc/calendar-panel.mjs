@@ -85,10 +85,53 @@ export function playerCalendar(target) {
     target.querySelector('[data-calendar-year]').textContent = calendarLegend();
     target.querySelector('[data-calendar-week]').textContent = '72 settimane ordinarie · ' + WEEK.join(', ');
     let clock, born, key, activeSource, stop, crossed, epoch = 0;
+    let clockText, clockPosition, lightAt, timeLabel, presentation, snapshot, estimate, timeTick;
+
+    function enableCampaignTime(format, position, light) {
+        clockText = format;
+        clockPosition = position;
+        lightAt = light;
+        timeLabel = document.createElement('p');
+        timeLabel.dataset.campaignTime = '';
+        timeLabel.hidden = true;
+        date.after(timeLabel);
+    }
+
+    function useCampaignPresentation(view) {
+        presentation = view;
+        timeLabel.remove();
+        renderTime();
+    }
+
+    function renderTime() {
+        if (!clockText) return;
+        const at = estimate ? estimate.server + (performance.now() - estimate.monotonic) : null;
+        const hour = clockText(snapshot, clock, at);
+        const expired = hour && ['ordinary', 'combat'].includes(snapshot.mode) && at >= snapshot.leaseUntil;
+        const light = hour ? lightAt(clockPosition(snapshot, at)) : null;
+        if (presentation) presentation({ hour, light, expired });
+        else {
+            const next = hour ? 'Ora di campagna · ' + hour + (light ? ' · ' + light.phase : '') +
+                (expired ? ' · in attesa di ripresa' : '') : '';
+            if (timeLabel.textContent !== next) timeLabel.textContent = next;
+            timeLabel.hidden = !hour;
+        }
+        if (hour && !timeTick) timeTick = setInterval(renderTime, 1000);
+        if (!hour && timeTick) {
+            clearInterval(timeTick);
+            timeTick = undefined;
+        }
+    }
+
+    function clearTime() {
+        snapshot = estimate = null;
+        renderTime();
+    }
 
     function render() {
         date.textContent = clock ? formatDate(clock.date) : 'Data della campagna non disponibile.';
         progress(clock?.date ?? null);
+        renderTime();
         const years = born == null || !clock ? null : ageOn(born, clock.date);
         birth.textContent = born == null ? 'Data di nascita da impostare dal Master.'
             : 'Nascita · ' + formatDate(born) + (years === null ? '' : ` · ${years} ${years === 1 ? 'anno' : 'anni'}`);
@@ -109,6 +152,7 @@ export function playerCalendar(target) {
         activeSource = nextSource;
         target.hidden = !next;
         clock = born = null;
+        clearTime();
         crossed = false;
         render();
         if (!next) return;
@@ -136,16 +180,28 @@ export function playerCalendar(target) {
                 born = value;
                 render();
             },
+            campaignTime(value) {
+                if (current !== epoch) return;
+                if (value && snapshot && value.revision < snapshot.revision) return;
+                snapshot = value;
+                renderTime();
+            },
+            timeOffset(value) {
+                if (current !== epoch) return;
+                estimate = Number.isFinite(value) ? { server: Date.now() + value, monotonic: performance.now() } : null;
+                renderTime();
+            },
             denied() {
                 if (current !== epoch) return;
                 clock = born = lastAdvance = null;
+                clearTime();
                 crossed = false;
                 sawClock = false;
                 render();
             },
         });
     }
-    return { setIdentity };
+    return { setIdentity, enableCampaignTime, useCampaignPresentation };
 }
 
 export function previewPlayerCalendar(id, consumer) {
@@ -155,7 +211,7 @@ export function previewPlayerCalendar(id, consumer) {
     }, consumer.denied);
 }
 
-export function cloudPlayerCalendar(sdk, db) {
+export function cloudPlayerCalendar(sdk, db, time) {
     return (id, consumer) => {
         let stops = [];
         let generation = 0;
@@ -189,6 +245,17 @@ export function cloudPlayerCalendar(sdk, db) {
                 watch('/clock', value => consumer.clock(value && validateClock(value))),
                 watch('/births/' + id, consumer.birth),
             ];
+            if (time) {
+                const listen = (path, receive, unavailable) => sdk.onValue(sdk.ref(db, path), snap => {
+                    if (active && current === generation && !blocked) receive(snap.val());
+                }, () => {
+                    if (active && current === generation) unavailable(null);
+                });
+                stops.push(
+                    listen(time.CLOCK_PATH + '/snapshot', value => consumer.campaignTime(time.readSnapshot(value)), consumer.campaignTime),
+                    listen('.info/serverTimeOffset', consumer.timeOffset, consumer.timeOffset),
+                );
+            }
         }, unavailable);
         return () => {
             active = false;

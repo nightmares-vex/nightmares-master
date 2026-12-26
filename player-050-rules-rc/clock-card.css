@@ -1,0 +1,54 @@
+.narrative-clock-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+    min-block-size: 13rem;
+    padding: 1rem;
+    text-align: center;
+    color: #f0ece4;
+    background: #262827;
+    border: 1px solid #474945;
+    border-radius: 9px;
+}
+.narrative-clock-card > :is(h2,h3,p) { margin: 0; }
+#page .narrative-clock-card > #campaign-clock-title,
+.narrative-clock-card > #campaign-time-title {
+    font: 500 .9rem/1.35 system-ui, sans-serif;
+    letter-spacing: normal;
+}
+.narrative-clock-card > svg {
+    display: block;
+    inline-size: 22px;
+    block-size: 22px;
+    fill: none;
+    stroke: #efc579;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.narrative-clock-hour {
+    color: #efc579;
+    font: 700 clamp(1.75rem, 5vw, 2.4rem)/1.12 Georgia, serif;
+    font-variant-numeric: lining-nums tabular-nums;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+}
+.narrative-clock-daylight { font-size: .83rem; }
+.narrative-clock-card > p:empty { display: none; }
+.campaign-clock-hours {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px;
+    margin-block: 8px;
+}
+.campaign-clock-hours > label {
+    flex: 1 1 9rem;
+    min-inline-size: 0;
+    display: grid;
+    gap: 4px;
+}
+.campaign-clock-hours input { width: 100%; }

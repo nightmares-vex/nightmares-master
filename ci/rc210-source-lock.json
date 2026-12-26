@@ -1,0 +1,170 @@
+{
+  "schema": 1,
+  "baseline": "63f4fd8e05bceeefbbe361873f08b19658c6a0e4",
+  "baseline_tree": "f76fbfe7c780d8352bc3fe7b869de019ba8c2b58",
+  "approved_wp14a_patch_sha256": "49372d3fa5877e547779734b57c0dc77e450dc75265ca7abc1d91e3e7b855906",
+  "files": [
+    {
+      "path": "alpha-050-rules-rc/index.html",
+      "blob": "2df2dc0d6b28b5224bf17407c6b9ca60d1aaedfa",
+      "sha256": "c41bffbeb63fa511d6b14812a8fc5cf47e9c780ec5a06c60407d17b867beea8f",
+      "mode": "100644"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/app.js",
+      "blob": "1e9cb3609020fde56837351636877245e4e309cb",
+      "sha256": "a1f78734bbb74a9a39dfb91a4df4445a6dac8e3340734b0fc1c42a28a7bc6533",
+      "mode": "100644"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/calendar-panel.js",
+      "blob": "e72aa6ea7e29dd3d91bab821ad95012ca9406929",
+      "sha256": "ce376056104aadfa754c5986cd6648d1263b4f2fbc1964a95dcbb0bdcf356fe8",
+      "mode": "100644"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/campaign-clock-domain.mjs",
+      "blob": "44ab87eac67ecb5534e7cc1dd9e087925bf9b4d0",
+      "sha256": "2421e3fe366be31074193fe570d037968b00e995f70c3f56a41064e6b61b4729",
+      "mode": "100644"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/campaign-clock.mjs",
+      "blob": "7f6eabd03fd3452bfb5a6ea2f4a4440c6c1cb399",
+      "sha256": "e9c863380e078dc27276038d6dc0441f42a71ff52100fd7deeba8b47aa029eaa",
+      "mode": "100644"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/candidate-cloud.js",
+      "blob": "ea2f2f6f8ceb4eb0bb542cd30f8486b8682bed91",
+      "sha256": "71b4a664db135313f8ccc2033795dd08f04414fbbbd1df199ab7058f4e6cb2fe",
+      "mode": "100644"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/combat-panel.mjs",
+      "blob": "42f8790042271841f871077001eb105dd87982ba",
+      "sha256": "4610ba8ac6cde8d8a0cc62c998a84d2a00b719faf48854e15a0c3030ac826e52",
+      "mode": "100644"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/combat-store.mjs",
+      "blob": "1df33cb8fb542030fb3f032c2c22eb0d5ff2a67b",
+      "sha256": "31544dbe235439d955524704f739447e410f4a8f5cbb484bf90d7e9e9eff7edb",
+      "mode": "100644"
+    },
+    {
+      "path": "alpha-050-rules-rc/js/narrative-calendar-form.mjs",
+      "blob": "3ec8087cbadb76d55cad9ea9fa46c4ffff10bc83",
+      "sha256": "6f396b7924637285be109e9b3ee910004d80f5d7ca81175c73e297b86cf02c39",
+      "mode": "100644"
+    },
+    {
+      "path": "alpha-050-rules-rc/sw.js",
+      "blob": "270109d6c21c59ee830b683bb482d2e5ca497bf0",
+      "sha256": "386a54a5c0241f8c207be3d42af7e129470ac91348b35a99cd94eb74ae9e1851",
+      "mode": "100644"
+    },
+    {
+      "path": "ci/package_rc210.py",
+      "blob": "ed5a4b4424517ff6005126a8e65e9aff118145cf",
+      "sha256": "e35d50dcf97437115103a0b09ff22e697f4cea95e0699a7795cac4fd0e02594f",
+      "mode": "100644"
+    },
+    {
+      "path": "ci/rules/rc210-candidate.rules.json",
+      "blob": "3249de47e05b025af180bfcb18c516b9a4a375d7",
+      "sha256": "105a6bc593e0b07f5a5f434f474e7a53faccfccd24de14f74b0fbd81ebb843c5",
+      "mode": "100644"
+    },
+    {
+      "path": "player-050-rules-rc/assets/sacra/mattino-v1.webp",
+      "blob": "98fbb5fd0c20ab66c954750181d839ea1148d71b",
+      "sha256": "e29ed9a2bb4550540f43544f77d6904bd242b9c68fa0c7d9abc90f1be67a3050",
+      "mode": "100644"
+    },
+    {
+      "path": "player-050-rules-rc/assets/sacra/notte-v1.webp",
+      "blob": "5fbc65b7fc2b497c64e2a7668821cf43b6188856",
+      "sha256": "5d39f415cd84196a4789421b56fd5b3c92337cd2f3cc7b8d36ee77b048254460",
+      "mode": "100644"
+    },
+    {
+      "path": "player-050-rules-rc/assets/sacra/pomeriggio-v1.webp",
+      "blob": "eb4c2ba8cdfb69444029938c467031756caa099d",
+      "sha256": "067d57c7e63958a59d1b848f7d84027926f50ca1f0bb85e0ceb6fbbdabc65acf",
+      "mode": "100644"
+    },
+    {
+      "path": "player-050-rules-rc/assets/sacra/sera-v1.webp",
+      "blob": "fdc6d792ad279abcdea9d9533940f87d91873959",
+      "sha256": "93b6699a0935fee43e9855b77976e2d6c160a1adb2a24f58f80ff4dab370cf5d",
+      "mode": "100644"
+    },
+    {
+      "path": "player-050-rules-rc/calendar-panel.mjs",
+      "blob": "88102c4b67f3cb059ece8001eba33aada5c5d57f",
+      "sha256": "3736ee9d11458af390a7ddb764bab9a0c48aeae849de62d6bb6be0913cc3ef30",
+      "mode": "100644"
+    },
+    {
+      "path": "player-050-rules-rc/campaign-time.mjs",
+      "blob": "0622cf99fc6e288cfe5943a922d5c64b39822dbe",
+      "sha256": "9544b7ee383ae4095403ec694fdf1c0979878ba8872ff5619c0ebee38b860b21",
+      "mode": "100644"
+    },
+    {
+      "path": "player-050-rules-rc/campaign.mjs",
+      "blob": "4226127f7d03f6a80800f4c1f3146934b2befb3e",
+      "sha256": "6b4370e1c5132d14af11baebd08b369d3c4d6d5bf7138eb0f25fac6be4cfcdbd",
+      "mode": "100644"
+    },
+    {
+      "path": "player-050-rules-rc/clock-card.css",
+      "blob": "24ea4825dc02c76848839b3d55457afd2228b6c4",
+      "sha256": "f19b34654287bb47f5aea40709dd32eb2349a76caa93706e5ffc05aad03ee1b3",
+      "mode": "100644"
+    },
+    {
+      "path": "player-050-rules-rc/clock-card.mjs",
+      "blob": "df0bdc9fb406ea01f565d9a48440ef5633f4d24a",
+      "sha256": "f24308257ec4cc8f5f4b5e3a2eb4b415d9f5554a891edb0c6d3d1046a9137e59",
+      "mode": "100644"
+    },
+    {
+      "path": "player-050-rules-rc/deployment.mjs",
+      "blob": "951edd89a2189dfbfccfbd085c710c356dd0cb4d",
+      "sha256": "72b035774ac7e7b8ad19e90b0bfdfc9e94453764974b7b3e82e7d00bf7c20e38",
+      "mode": "100644"
+    },
+    {
+      "path": "player-050-rules-rc/index.html",
+      "blob": "108733147b1d35e7c9a028aa766ee59be9bae5b1",
+      "sha256": "1a217388c20125f6d89e961c4f74dfdef17c23d5719c609534249486c3cce2ac",
+      "mode": "100644"
+    },
+    {
+      "path": "player-050-rules-rc/narrative-light.mjs",
+      "blob": "cd2fb2e7b288bbcfd2aa16d9f5b6ac44f47a7f72",
+      "sha256": "36008ed934d2e773a7b4488796de04b9433eda30ab825efd4e5ed990e8acea1a",
+      "mode": "100644"
+    },
+    {
+      "path": "player-050-rules-rc/sw.js",
+      "blob": "4caa957b74cf8109b6b8f6b29fc88d8d7e84da4f",
+      "sha256": "fbc4b8235687e2782eeb30a03cb6673356a027185d03d3e3d0153e94290bf9fb",
+      "mode": "100644"
+    },
+    {
+      "path": "player-050-rules-rc/visual-time.css",
+      "blob": "c911011d77a9152200f0be573936cd15963dfa5f",
+      "sha256": "9be950a6e1a70e0faf9d7e69db767dc5ffd33517b10771c9cdc653b254764c4b",
+      "mode": "100644"
+    },
+    {
+      "path": "player-050-rules-rc/visual-time.mjs",
+      "blob": "cb82d4712ed148b7d6fc67ffa673c552d283dffc",
+      "sha256": "ff19a6c499036655a057f89ffe5e3b448abb2d84982710151559d45a1054e47d",
+      "mode": "100644"
+    }
+  ]
+}

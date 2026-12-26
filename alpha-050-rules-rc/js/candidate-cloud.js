@@ -3,18 +3,21 @@ import { firebaseConfig as productionConfig, masterUid as productionMaster } fro
 import { CLOUD_APP_NAME, resolveEnvironment } from './environment.js';
 import { cloudCombat } from './combat-store.mjs';
 import { cloudCalendar } from './calendar-store.js';
-import { assertFirebaseConfig, emulatorDatabaseURL, loadCompanionSdk, readEmulatorProfile } from '../../player-050-rules-rc/deployment.mjs';
+import { assertFirebaseConfig, campaignTimeFeatures, emulatorDatabaseURL, loadCompanionSdk, readEmulatorProfile } from '../../player-050-rules-rc/deployment.mjs';
 import { watchPrivateSession } from './private-session.mjs';
 
 export async function connect(onSession, onState, onConnection, onError, onPrivate) {
     const mode = resolveEnvironment(location);
     if (mode !== 'campaign' && mode !== 'emulator') throw Error('Origine non autorizzata');
     const emulator = mode === 'emulator';
-    const { firebaseConfig, masterUid } = emulator ? await readEmulatorProfile(location, 'master') :
+    const profile = emulator ? await readEmulatorProfile(location, 'master') :
         { firebaseConfig: productionConfig, masterUid: productionMaster };
+    const { firebaseConfig, masterUid } = profile;
     if (!emulator) assertFirebaseConfig(firebaseConfig);
     const restURL = emulator ? emulatorDatabaseURL(firebaseConfig, location, 'master') : firebaseConfig.databaseURL;
     const [app, auth, database] = await loadCompanionSdk(mode);
+    const features = campaignTimeFeatures(mode, profile);
+    const clockModule = features.clock ? await import('./campaign-clock.mjs') : null;
     let instance;
     let connected = false;
     let suspended=false;
@@ -33,7 +36,10 @@ export async function connect(onSession, onState, onConnection, onError, onPriva
     const session = ok => {
         if (!ok) { stopPrivate?.();stopPrivate=undefined;onSession(false); return; }
         const db = database.getDatabase(instance);
-        onSession(true, cloudCalendar(database, db, ready), cloudCombat(database, db, ready));
+        const createClock = clockModule ? options => clockModule.createCampaignClock({
+            ...options, io: clockModule.clockTransport(database, db, ready), visual: features.visual,
+        }) : undefined;
+        onSession(true, cloudCalendar(database, db, ready), cloudCombat(database, db, ready), createClock);
     };
     const connection = ok => {
         connected = ok;

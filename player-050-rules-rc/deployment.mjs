@@ -1,4 +1,4 @@
-// Staging replaces this profile at build time. Browser inputs only decide whether to activate it.
+// The Hosting projection pins this profile to its approved environment.
 export const DEPLOYMENT = Object.freeze({
     name: 'production',
     origin: 'https://mickylink7.github.io',
@@ -6,6 +6,15 @@ export const DEPLOYMENT = Object.freeze({
     authDomain: 'nightmares-companion.firebaseapp.com',
     databaseURL: 'https://nightmares-companion-default-rtdb.europe-west1.firebasedatabase.app',
 });
+
+// Replace this literal only in an explicitly authorized release projection.
+export const RELEASE_CAMPAIGN_TIME = false;
+
+export function campaignTimeFeatures(mode, local) {
+    if (mode === 'campaign') return { clock: RELEASE_CAMPAIGN_TIME, visual: RELEASE_CAMPAIGN_TIME };
+    const clock = mode === 'emulator' && local?.campaignClockLab === true;
+    return { clock, visual: clock && local?.campaignVisualLab === true };
+}
 
 const folders = { master: 'alpha-050-rules-rc', player: 'player-050-rules-rc' };
 
@@ -43,10 +52,10 @@ export function assertEmulatorConfig(config, location, role) {
 
 export async function readEmulatorProfile(location, role) {
     if (resolveDeployment(location, role) !== 'emulator') throw Error('FIREBASE_EMULATOR_ORIGIN');
-    const { firebaseConfig, masterUid } = await import(localRoot + 'profile.mjs');
+    const { firebaseConfig, masterUid, campaignClockLab, campaignVisualLab } = await import(localRoot + 'profile.mjs');
     assertEmulatorConfig(firebaseConfig, location, role);
     if (typeof masterUid !== 'string' || !/^[A-Za-z0-9]{28}$/.test(masterUid)) throw Error('FIREBASE_EMULATOR_MASTER');
-    return { firebaseConfig, masterUid };
+    return { firebaseConfig, masterUid, campaignClockLab, campaignVisualLab };
 }
 
 export function loadCompanionSdk(mode) {
