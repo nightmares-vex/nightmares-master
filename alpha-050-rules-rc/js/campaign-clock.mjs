@@ -37,7 +37,7 @@ export function createCampaignClock({ io, journal, session, archived, now, visua
     let processing = false;
     let cutoff;
     let notice = '';
-    let elements;
+    let elements, homeCard;
     let renderedRevision;
     const label = seconds => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
         .map(n => String(n).padStart(2, '0')).join(':');
@@ -176,7 +176,9 @@ export function createCampaignClock({ io, journal, session, archived, now, visua
     }
 
     function paint() {
-        if (!elements?.root.isConnected) return;
+        const controlsMounted = elements?.root.isConnected;
+        const homeMounted = homeCard?.root.isConnected;
+        if (!controlsMounted && !homeMounted) return;
         const snapshot = confirmed?.snapshot;
         const expired = snapshot && ['ordinary', 'combat'].includes(snapshot.mode) && now() >= snapshot.leaseUntil;
         let state, device;
@@ -184,6 +186,8 @@ export function createCampaignClock({ io, journal, session, archived, now, visua
             state = journal.readClock();
             device = journal.read().device;
         } catch {
+            if (homeMounted) homeCard.render(null, null);
+            if (!controlsMounted) return;
             elements.status.textContent = 'Archivio locale orologio non leggibile.';
             for (const control of [elements.pause, elements.add, elements.start, elements.recover]) control.disabled = true;
             elements.setup.enabled(false);
@@ -195,6 +199,9 @@ export function createCampaignClock({ io, journal, session, archived, now, visua
         const position = snapshot ? shown(snapshot, at) : undefined;
         const light = narrativeLight(position);
         const hourText = position === undefined ? '—' : label(Math.floor(position % DAY / 1000));
+        if (homeMounted) homeCard.render(position === undefined ? null : hourText, light,
+            expired ? 'In attesa di ripresa.' : '');
+        if (!controlsMounted) return;
         if (elements.card) elements.card.render(position === undefined ? null : hourText, light);
         else {
             if (elements.output.textContent !== hourText) elements.output.textContent = hourText;
@@ -271,6 +278,23 @@ export function createCampaignClock({ io, journal, session, archived, now, visua
         return element;
     }
 
+    function ensureClockStyle() {
+        if (document.getElementById('campaign-clock-style')) return;
+        const style = document.createElement('link');
+        style.id = 'campaign-clock-style';
+        style.rel = 'stylesheet';
+        style.href = new URL('../../player-050-rules-rc/clock-card.css', import.meta.url).href;
+        document.head.append(style);
+    }
+
+    function mountHome(target) {
+        ensureClockStyle();
+        homeCard = clockCard({ titleId: 'home-campaign-clock-title' });
+        homeCard.root.classList.add('home-campaign-clock');
+        target.append(homeCard.root);
+        paint();
+    }
+
     function mount(parent, reference) {
         const root = document.createElement('section');
         root.className = 'panel work-panel';
@@ -309,13 +333,7 @@ export function createCampaignClock({ io, journal, session, archived, now, visua
         root.append(title);
         let card;
         if (visual) {
-            if (!document.getElementById('campaign-clock-style')) {
-                const style = document.createElement('link');
-                style.id = 'campaign-clock-style';
-                style.rel = 'stylesheet';
-                style.href = new URL('../../player-050-rules-rc/clock-card.css', import.meta.url).href;
-                document.head.append(style);
-            }
+            ensureClockStyle();
             card = clockCard({ headingTag: 'h2', titleId: 'campaign-clock-title' });
             card.root.id = 'campaign-clock-reference';
         }
@@ -387,7 +405,7 @@ export function createCampaignClock({ io, journal, session, archived, now, visua
     }, 1000);
 
     return {
-        visual, mount, wake, review, roundIntents, calendarWrite,
+        visual, mount, mountHome, wake, review, roundIntents, calendarWrite,
         startSession() {
             if (confirmed?.snapshot.mode === 'stopped') void queue('start');
         },

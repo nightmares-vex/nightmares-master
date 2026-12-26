@@ -34,7 +34,7 @@ jobs:
       - name: Run Repository Integrity
         id: check
         run: |
-          if [ "$GITHUB_REPOSITORY" = "nightmares-vex/nightmares-master" ] && { [ "$GITHUB_REF" = "refs/heads/develop/wp-14b1-rc210" ] || [ "$GITHUB_REF" = "refs/heads/develop/wp-14b2-q01-clock-resilience" ]; }; then
+          if [ "$GITHUB_REPOSITORY" = "nightmares-vex/nightmares-master" ] && { [ "$GITHUB_REF" = "refs/heads/develop/wp-14b1-rc210" ] || [ "$GITHUB_REF" = "refs/heads/develop/wp-14b2-q01-clock-resilience" ] || [ "$GITHUB_REF" = "refs/heads/develop/wp-14c-q01-final-ui" ]; }; then
             python -B ci/qualify_rc210.py integrity --out "$RUNNER_TEMP/nightmares-integrity"
           else
             python -B ci/run.py integrity --out "$RUNNER_TEMP/nightmares-integrity"
@@ -95,7 +95,7 @@ jobs:
           package-manager-cache: false
       - name: Qualify definitive synthetic fixture
         run: |
-          if [ "$GITHUB_REPOSITORY" = "nightmares-vex/nightmares-master" ] && { [ "$GITHUB_REF" = "refs/heads/develop/wp-14b1-rc210" ] || [ "$GITHUB_REF" = "refs/heads/develop/wp-14b2-q01-clock-resilience" ]; }; then
+          if [ "$GITHUB_REPOSITORY" = "nightmares-vex/nightmares-master" ] && { [ "$GITHUB_REF" = "refs/heads/develop/wp-14b1-rc210" ] || [ "$GITHUB_REF" = "refs/heads/develop/wp-14b2-q01-clock-resilience" ] || [ "$GITHUB_REF" = "refs/heads/develop/wp-14c-q01-final-ui" ]; }; then
             python -B ci/qualify_rc210.py package --out "$RUNNER_TEMP/nightmares-definitive-fixture"
             mkdir -p ci-results
             cp "$RUNNER_TEMP/nightmares-definitive-fixture/package-result.json" ci-results/rc210-package.json

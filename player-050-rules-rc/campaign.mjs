@@ -165,17 +165,20 @@ function levelState() {
         state.detail = 'Livello confermato dal Master non disponibile.';
         return state;
     }
+    const confirmedXp = levelProgress?.level === local.confirmed && Number.isSafeInteger(levelProgress.xp) &&
+        levelProgress.xp >= 0 ? levelProgress.xp : null;
+    const xpDetail = confirmedXp === null ? '' : ` · ${number(confirmedXp)} EXP totali`;
     if (local.available && local.local < local.confirmed) {
         const scope = offlineKey + ':level-notice:' + encodeURIComponent(uid) + ':' + encodeURIComponent(identity.id);
         const remaining = local.confirmed - local.local;
         return { ...state, kind: 'authorized', scope, remaining, title: 'Avanzamento autorizzato',
-            detail: `Scheda locale ${local.local} · Master ${local.confirmed}. ${nextStep(local.local, remaining)}` };
+            detail: `Scheda locale ${local.local} · Master ${local.confirmed}. ${nextStep(local.local, remaining)}${xpDetail}`, showsXp: confirmedXp !== null };
     }
     if (local.local !== local.confirmed) {
         state.detail = 'Verifica il livello della scheda e quello confermato dal Master.';
         return state;
     }
-    if (local.local === 20) return { ...state, kind: 'maximum', title: 'Livello massimo raggiunto', detail: 'Livello 20.' };
+    if (local.local === 20) return { ...state, kind: 'maximum', title: 'Livello massimo raggiunto', detail: 'Livello 20' + xpDetail + '.', showsXp: confirmedXp !== null };
     if (levelProgress?.level !== local.confirmed || !Number.isSafeInteger(levelProgress.xp) ||
         levelProgress.xp < 0 || !eligibility || !nextLevelXp) {
         state.detail = 'EXP in verifica. Attendi la sincronizzazione.';
@@ -187,7 +190,7 @@ function levelState() {
     const eligible = eligibility(local.confirmed, xp);
     return { ...state, kind: eligible ? 'waiting' : 'insufficient',
         title: eligible ? 'In attesa della conferma del Master' : 'EXP insufficienti',
-        detail: `${number(xp)} / ${number(threshold)} EXP${eligible ? '.' : ' · Mancano ' + number(threshold - xp) + ' EXP.'}` };
+        showsXp: true, detail: `${number(xp)} / ${number(threshold)} EXP${eligible ? '.' : ' · Mancano ' + number(threshold - xp) + ' EXP.'}` };
 }
 
 function nextStep(local, remaining) {
@@ -208,6 +211,8 @@ function updateLevelCard(state) {
     setText(levelIcon, ({ authorized: '↑', waiting: '◷', insufficient: '–', maximum: '✓', unknown: '?' })[state?.kind] ?? '');
     setText(levelStatus, state?.title ?? '');
     setText(levelDetail, state?.detail ?? '');
+    const sessionTotal = session.querySelector('[data-campaign-exp-total]');
+    if (sessionTotal) sessionTotal.hidden = Boolean(state?.home && state.showsXp);
     const authorized = state?.kind === 'authorized';
     const busy = authorized && (levelBusy(state) || levelHandoff);
     levelAdvance.hidden = !authorized;

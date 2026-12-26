@@ -1,0 +1,30 @@
+[
+  {
+    "path": "alpha-050-rules-rc/js/app.js",
+    "sha256": "452a9f6aecb2833c0dd158517301bfc9dd5f44556b47abbea41f6e5774e45fe3"
+  },
+  {
+    "path": "alpha-050-rules-rc/js/campaign-clock.mjs",
+    "sha256": "9f9e0c22d41db3862cdc88ac5dbf084bca078fb6c0eb97bf8b496de25f08f5c0"
+  },
+  {
+    "path": "alpha-050-rules-rc/rules.css",
+    "sha256": "019f143173aa1be400a5c1cd18a6a93f646d82c06888a9af774205764dc8be03"
+  },
+  {
+    "path": "alpha-050-rules-rc/sw.js",
+    "sha256": "9da4db7a1dd25ae1191fa5c2991d918b64409e26c05a8e81fc9f0850dc52ac19"
+  },
+  {
+    "path": "player-050-rules-rc/campaign.mjs",
+    "sha256": "c4d9e3528475d348b5250561af4f68d655c3f1988b4d5c0915fba33c60f71737"
+  },
+  {
+    "path": "player-050-rules-rc/sw.js",
+    "sha256": "c282952b9374ba885d50c5cd1427bd91e6b4536242fa6b01d4671951df45dd43"
+  },
+  {
+    "path": "player-050-rules-rc/visual-time.css",
+    "sha256": "6c83c6e5ecc9346a0884d82bcd6bad5b807d84d9fa530b39c47dd4da30428c18"
+  }
+]

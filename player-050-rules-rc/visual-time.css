@@ -26,9 +26,6 @@
     object-fit: cover;
     object-position: center 40%;
 }
-.sacra-scene img[data-phase="Notte"] {
-    object-position: center top;
-}
 .sacra-scene::after {
     content: "";
     background: linear-gradient(90deg, #151618d9 0%, #151618b3 30%, #15161812 68%);
@@ -71,9 +68,6 @@
 @media (max-width: 500px) {
     .sheet-cover:has(.sacra-scene[data-phase]) {
         padding-top: 36px;
-    }
-    .sacra-scene img[data-phase="Notte"] {
-        object-position: 84% top;
     }
 }
 @media (prefers-reduced-motion: reduce) {

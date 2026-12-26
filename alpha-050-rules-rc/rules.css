@@ -707,3 +707,11 @@ main { padding: 14px clamp(14px, 2.4vw, 36px) 32px; }
     .ritual-draft-total strong { font-size: 19px; }
     .ritual-form-actions button { flex: 1 1 100%; }
 }
+
+.home-facts .home-campaign-clock {
+    gap: 2px;
+    min-height: 0;
+    padding: 6px 8px;
+}
+.home-facts .home-campaign-clock .narrative-clock-hour { font-size: 1.5rem; }
+.home-facts .home-campaign-clock svg { width: 18px; height: 18px; }
