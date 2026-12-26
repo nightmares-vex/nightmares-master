@@ -16,12 +16,19 @@ INITIAL_RC = "d0d2b0bde4fdd43cb97646481e6c34cc4eb79664"
 INITIAL_RC_TREE = "c6ab6535202663f3e40ceafd5afca72ef7f81c6a"
 ARCHIVE_PORTABILITY_PATHS = {"ci/package_rc210.py", "ci/qualify_rc210.py"}
 BRANCH = "develop/wp-14b1-rc210"
+Q01_BRANCH = "develop/wp-14b2-q01-clock-resilience"
+Q01_BASE = "3ada45a54eb57911314a5a9569d034fb9ac3022f"
+Q01_BASE_TREE = "5d51b51c07b246b84a229e83b7186292892c71c0"
 REPO = "nightmares-vex/nightmares-master"
 LOCK = "ci/rc210-source-lock.json"
 LOCK_SHA256 = "38bbe5e5776cb91965ddea2fb2bc3d0a601692d3c346dbf71170e34a9d5ab155"
 TECHNICAL = {
     ".github/workflows/nightmares-ci.yml", "ci/package_rc210.py", "ci/qualify_rc210.py", LOCK,
 }
+Q01_LOCK = "ci/rc210-q01-source-lock.json"
+Q01_LOCK_SHA256 = "b864e911c28fff97117de8cfa52f5702fcd658c08579d38987db8da4aad3133d"
+WORKFLOW = ".github/workflows/nightmares-ci.yml"
+Q01_TECHNICAL = {WORKFLOW, "ci/qualify_rc210.py", Q01_LOCK}
 
 def expected_workflow(baseline):
     checks = [
@@ -46,11 +53,50 @@ def expected_workflow(baseline):
           fi''')
     return text.encode()
 
+def verify_context(commit, branch):
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        require(os.environ.get("GITHUB_REPOSITORY") == REPO
+                and os.environ.get("GITHUB_REF") == "refs/heads/" + branch
+                and os.environ.get("GITHUB_SHA") == commit, "Unexpected CI context")
+    else:
+        local = git("branch", "--show-current").decode().strip()
+        require(not local or local == branch, "Unexpected local branch")
+
+
+def verify_q01(commit, tree):
+    verify_context(commit, Q01_BRANCH)
+    require(git("rev-parse", Q01_BASE + "^{tree}").decode().strip() == Q01_BASE_TREE, "Qualified RC1 tree differs")
+    require(git("rev-parse", BASE + "^{tree}").decode().strip() == BASE_TREE, "2.0.1 tree differs")
+    raw = git("show", f"{commit}:{Q01_LOCK}")
+    require(hash_bytes(raw) == Q01_LOCK_SHA256, "Q01 source lock differs")
+    rows = json.loads(raw)
+    expected = {row["path"]: row["sha256"] for row in rows}
+    changed = set(filter(None, git("diff", "--name-only", "-z", Q01_BASE, commit).decode().split("\0")))
+    require(len(expected) == len(rows) == 8 and changed == expected.keys() | Q01_TECHNICAL, "Unexpected Q01 delta")
+    for path in sorted(changed):
+        entry = git("ls-tree", commit, "--", path).decode().strip()
+        meta, entry_path = entry.split("\t")
+        mode, kind, oid = meta.split()
+        require((entry_path, mode, kind) == (path, "100644", "blob"), f"Unexpected mode or path: {path}")
+        if path in expected:
+            require(hash_bytes(git("cat-file", "blob", oid)) == expected[path], f"Q01 source differs: {path}")
+    workflow = git("show", f"{Q01_BASE}:{WORKFLOW}")
+    check = f'[ "$GITHUB_REF" = "refs/heads/{BRANCH}" ]'.encode()
+    route = b'{ ' + check + f' || [ "$GITHUB_REF" = "refs/heads/{Q01_BRANCH}" ]; }}'.encode()
+    require(workflow.count(check) == 2 and git("show", f"{commit}:{WORKFLOW}") == workflow.replace(check, route),
+            "Q01 CI branch routing differs")
+    return {"commit": commit, "tree": tree, "parent": Q01_BASE, "baseline": BASE,
+            "baseline_tree": BASE_TREE, "approved_q01_paths": len(expected),
+            "technical_paths": sorted(Q01_TECHNICAL), "source_lock_sha256": Q01_LOCK_SHA256}
+
+
 def verify_source(commit, tree):
     require(git("rev-parse", "HEAD").decode().strip() == commit, "Expected commit differs")
     require(git("rev-parse", "HEAD^{tree}").decode().strip() == tree, "Expected tree differs")
     require(not git("status", "--porcelain=v1", "--untracked-files=all"), "RC1 checkout is dirty")
     parents = git("rev-list", "--parents", "-1", commit).decode().split()
+    if parents == [commit, Q01_BASE]:
+        return verify_q01(commit, tree)
     if parents == [commit, INITIAL_RC]:
         require(git("rev-list", "--parents", "-1", INITIAL_RC).decode().split() == [INITIAL_RC, BASE]
                 and git("rev-parse", INITIAL_RC + "^{tree}").decode().strip() == INITIAL_RC_TREE,
@@ -60,13 +106,7 @@ def verify_source(commit, tree):
     else:
         require(parents == [commit, BASE], "RC1 must follow the authorized 2.0.1 commit")
     require(git("rev-parse", BASE + "^{tree}").decode().strip() == BASE_TREE, "2.0.1 tree differs")
-    if os.environ.get("GITHUB_ACTIONS") == "true":
-        require(os.environ.get("GITHUB_REPOSITORY") == REPO
-                and os.environ.get("GITHUB_REF") == "refs/heads/" + BRANCH
-                and os.environ.get("GITHUB_SHA") == commit, "Unexpected CI context")
-    else:
-        require(git("branch", "--show-current").decode().strip() == BRANCH
-                or not git("branch", "--show-current").strip(), "Unexpected local branch")
+    verify_context(commit, BRANCH)
     raw = git("show", f"{commit}:{LOCK}")
     require(hash_bytes(raw) == LOCK_SHA256, "WP-14A source lock differs")
     lock = json.loads(raw)

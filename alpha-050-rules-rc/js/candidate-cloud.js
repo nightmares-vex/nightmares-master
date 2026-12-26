@@ -17,7 +17,7 @@ export async function connect(onSession, onState, onConnection, onError, onPriva
     const restURL = emulator ? emulatorDatabaseURL(firebaseConfig, location, 'master') : firebaseConfig.databaseURL;
     const [app, auth, database] = await loadCompanionSdk(mode);
     const features = campaignTimeFeatures(mode, profile);
-    const clockModule = features.clock ? await import('./campaign-clock.mjs') : null;
+    const clockModule = features.clock ? import('./campaign-clock.mjs').catch(() => null) : null;
     let instance;
     let connected = false;
     let suspended=false;
@@ -36,9 +36,9 @@ export async function connect(onSession, onState, onConnection, onError, onPriva
     const session = ok => {
         if (!ok) { stopPrivate?.();stopPrivate=undefined;onSession(false); return; }
         const db = database.getDatabase(instance);
-        const createClock = clockModule ? options => clockModule.createCampaignClock({
-            ...options, io: clockModule.clockTransport(database, db, ready), visual: features.visual,
-        }) : undefined;
+        const createClock = clockModule?.then(module => module && (options => module.createCampaignClock({
+            ...options, io: module.clockTransport(database, db, ready), visual: features.visual,
+        })));
         onSession(true, cloudCalendar(database, db, ready), cloudCombat(database, db, ready), createClock);
     };
     const connection = ok => {

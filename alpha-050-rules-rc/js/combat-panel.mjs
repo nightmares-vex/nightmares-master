@@ -9,6 +9,7 @@ const errors = {
     ROSTER_LIMIT: `Lo scontro può contenere fino a ${MAX_PARTICIPANTS} partecipanti.`,
     HP: 'Verifica i valori dei PF.', HP_UNSET: 'Imposta i PF attuali per applicare danni o cure.',
     COMBAT_OTHER_DEVICE: 'Un altro browser Master gestisce il combattimento condiviso.',
+    CLOCK_UNAVAILABLE: 'Orologio di campagna non disponibile. Riapri il Companion prima di cambiare round.',
 };
 
 function el(tag, value = '', className = '') {
@@ -60,7 +61,7 @@ function participantNames(order) {
 export function createCombatPanel({ realm, campaign, present, ready, openModule }) {
     const store = browserCombat(realm);
     let send;
-    let clock;
+    let clock, clockBlocked;
     let stopAnswers;
     let sharing = '';
     let notice = '';
@@ -123,7 +124,15 @@ export function createCombatPanel({ realm, campaign, present, ready, openModule 
 
     async function change(action, success = '') {
         try {
-            await store.save(action, clock?.roundIntents);
+            const currentClock = clock;
+            await store.save(before => {
+                const after = action(before);
+                if ((clockBlocked || currentClock !== clock) && campaign().current?.state === 'active' &&
+                    (before?.round ?? 0) !== (after?.round ?? 0)) {
+                    throw Error('CLOCK_UNAVAILABLE');
+                }
+                return after;
+            }, currentClock?.roundIntents);
             clock?.wake();
             notice = success;
             repaint();
@@ -480,5 +489,5 @@ export function createCombatPanel({ realm, campaign, present, ready, openModule 
     }
 
     store.watch(() => { refreshResponses(); sync(); });
-    return { connect, sync, repaint, journal: store, connectClock(next) { clock = next; } };
+    return { connect, sync, repaint, journal: store, connectClock(next, blocked = false) { clock = next; clockBlocked = blocked; } };
 }

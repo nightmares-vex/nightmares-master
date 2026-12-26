@@ -64,6 +64,7 @@ const messages = {
     CALENDAR_NOT_READY: 'Calendario non disponibile in scrittura.',
     CALENDAR_BACKUP: 'Backup del calendario non valido o appartenente a un altro ambiente.',
     CLOCK_CALENDAR_RESTORE: 'Il backup non contiene una data. Il clock condiviso richiede una data valida.',
+    CLOCK_UNAVAILABLE: 'Orologio di campagna non disponibile. Riapri il Companion per riprovare.',
     CALENDAR_RESTORE_READBACK: 'Risultato del ripristino da verificare. Rileggi il calendario.',
 };
 
@@ -167,6 +168,7 @@ export function createCalendarPanel({ canWrite, players, realm, mountClock }) {
     function renderCalendar(target) {
         const date = state?.clock?.date;
         const disabled = !enabled();
+        const dateDisabled = disabled || store?.narrativeBlocked;
         const focus = target.contains(document.activeElement) ? document.activeElement.dataset.calendarAction : undefined;
         const correctionOpen = target.querySelector('[data-calendar-correction]')?.open;
         const management = element('div', undefined, 'calendar-management');
@@ -183,13 +185,13 @@ export function createCalendarPanel({ canWrite, players, realm, mountClock }) {
             const controls = element('div', '', 'calendar-actions');
             const move = days => write(value => ({ ...value, clock: advance(value.clock, days) }), 'Data avanzata.', 'days');
             for (const days of [1, 5, 10]) {
-                const quick = button('+' + days + (days === 1 ? ' giorno' : ' giorni'), () => move(days), disabled, 'primary');
+                const quick = button('+' + days + (days === 1 ? ' giorno' : ' giorni'), () => move(days), dateDisabled, 'primary');
                 quick.dataset.calendarAction = String(days);
                 controls.append(quick);
             }
             const other = element('form', '', 'calendar-actions');
-            const [label, amount] = input('Altri giorni', '', disabled, 3650000, 1);
-            const submit = button('Avanza', null, disabled);
+            const [label, amount] = input('Altri giorni', '', dateDisabled, 3650000, 1);
+            const submit = button('Avanza', null, dateDisabled);
             submit.type = 'submit';
             submit.dataset.calendarAction = 'advance';
             other.append(label, submit);
@@ -269,7 +271,7 @@ export function createCalendarPanel({ canWrite, players, realm, mountClock }) {
     function renderArchive(target) {
         const disabled = !enabled();
         const file = element('input');
-        Object.assign(file, { type: 'file', accept: '.json,application/json', disabled });
+        Object.assign(file, { type: 'file', accept: '.json,application/json', disabled: disabled || store?.narrativeBlocked });
         target.replaceChildren(section('Backup del Calendario della Ferita',
             element('p', 'Esporta anche questo file per salvare la data e le nascite. Puoi importarlo dopo aver ripristinato il registro dei personaggi dello stesso ambiente.', 'muted'),
             button('Esporta backup calendario', () => task(async (_adapter, expected, live) => {

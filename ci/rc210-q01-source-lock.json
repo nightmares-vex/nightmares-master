@@ -1,0 +1,34 @@
+[
+  {
+    "path": "alpha-050-rules-rc/js/app.js",
+    "sha256": "ff5638ea72318a1ec579adda70670a802a1a579a4ae0d447b93e850f3c1167db"
+  },
+  {
+    "path": "alpha-050-rules-rc/js/calendar-panel.js",
+    "sha256": "96f66c1bae9d4e2e8dc689a9798a8108b967d67228c6f52bf6d7f5ad20034aa5"
+  },
+  {
+    "path": "alpha-050-rules-rc/js/candidate-cloud.js",
+    "sha256": "9a0dcfb44e1ccac5db70cd608889388619c8fa9521fdde87fb10c95d20f35159"
+  },
+  {
+    "path": "alpha-050-rules-rc/js/combat-panel.mjs",
+    "sha256": "e72e3ceb0eb836be8ff229f2c565b6ef9fec7d6d6382cae297a0f3f3019f60f2"
+  },
+  {
+    "path": "alpha-050-rules-rc/sw.js",
+    "sha256": "1e40344142849254da2aadf9f5c6d9da6810426981aa87a59d7c62a939eb86a6"
+  },
+  {
+    "path": "player-050-rules-rc/calendar-panel.mjs",
+    "sha256": "2e52f169150568f81aa8e80376b5bf438a34cd34fbdc403139f27b45cee95b3a"
+  },
+  {
+    "path": "player-050-rules-rc/campaign.mjs",
+    "sha256": "148fb5db423da554f255155d79b12f5acefd9c5c84aeec03c54307cf657ac3db"
+  },
+  {
+    "path": "player-050-rules-rc/sw.js",
+    "sha256": "868225ddaeb22a1333b3cf7f0cc3f51b6dc80adb16a5a5c90552a54090a5058a"
+  }
+]

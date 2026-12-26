@@ -87,14 +87,18 @@ export function playerCalendar(target) {
     let clock, born, key, activeSource, stop, crossed, epoch = 0;
     let clockText, clockPosition, lightAt, timeLabel, presentation, snapshot, estimate, timeTick;
 
-    function enableCampaignTime(format, position, light) {
+    function enableCampaignTime(format) {
         clockText = format;
-        clockPosition = position;
-        lightAt = light;
         timeLabel = document.createElement('p');
         timeLabel.dataset.campaignTime = '';
         timeLabel.hidden = true;
         date.after(timeLabel);
+    }
+
+    function useCampaignLight(position, light) {
+        clockPosition = position;
+        lightAt = light;
+        renderTime();
     }
 
     function useCampaignPresentation(view) {
@@ -108,7 +112,7 @@ export function playerCalendar(target) {
         const at = estimate ? estimate.server + (performance.now() - estimate.monotonic) : null;
         const hour = clockText(snapshot, clock, at);
         const expired = hour && ['ordinary', 'combat'].includes(snapshot.mode) && at >= snapshot.leaseUntil;
-        const light = hour ? lightAt(clockPosition(snapshot, at)) : null;
+        const light = hour ? lightAt?.(clockPosition(snapshot, at)) : null;
         if (presentation) presentation({ hour, light, expired });
         else {
             const next = hour ? 'Ora di campagna · ' + hour + (light ? ' · ' + light.phase : '') +
@@ -201,7 +205,7 @@ export function playerCalendar(target) {
             },
         });
     }
-    return { setIdentity, enableCampaignTime, useCampaignPresentation };
+    return { setIdentity, enableCampaignTime, useCampaignLight, useCampaignPresentation };
 }
 
 export function previewPlayerCalendar(id, consumer) {

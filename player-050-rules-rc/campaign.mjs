@@ -658,18 +658,7 @@ async function setupCloud() {
     const restURL = emulator ? emulatorDatabaseURL(config.firebaseConfig, location, 'player') : config.firebaseConfig.databaseURL;
     rituals.connect(cloudRitualNotices(dbSdk, db, auth, restURL));
     const features = campaignTimeFeatures(environment, config);
-    const time = features.clock ? await import('./campaign-time.mjs') : null;
-    if (time) {
-        const { narrativeLight } = await import('./narrative-light.mjs');
-        calendar.enableCampaignTime(time.clockText, time.shown, narrativeLight);
-        if (features.visual) {
-            void import('./visual-time.mjs')
-                .then(({ mountVisualTime }) => mountVisualTime(byId('app'), byId('campaign-calendar')))
-                .then(calendar.useCampaignPresentation)
-                .catch(() => { /* Keep the calendar and text clock if presentation cannot load. */ });
-        }
-    }
-    calendarSource = cloudPlayerCalendar(dbSdk, db, time);
+    calendarSource = cloudPlayerCalendar(dbSdk, db);
     placeSource=receive=>{
         let stopLabel;
         let generation=0;
@@ -767,6 +756,20 @@ async function setupCloud() {
             logout.disabled = false;
         }
     };
+
+    if (features.clock) {
+        void import('./campaign-time.mjs').then(async time => {
+            calendar.enableCampaignTime(time.clockText);
+            calendarSource = cloudPlayerCalendar(dbSdk, db, time);
+            calendar.setIdentity(uid, live ? identity : null, calendarSource);
+            const { narrativeLight } = await import('./narrative-light.mjs');
+            calendar.useCampaignLight(time.shown, narrativeLight);
+            if (features.visual) {
+                const { mountVisualTime } = await import('./visual-time.mjs');
+                calendar.useCampaignPresentation(await mountVisualTime(byId('app'), byId('campaign-calendar')));
+            }
+        }).catch(() => { /* Keep the calendar, and the text clock if its core loaded. */ });
+    }
 }
 
 function unavailable() {
