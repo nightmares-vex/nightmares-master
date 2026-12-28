@@ -19,12 +19,13 @@
     "javascript_world": 15, "firebase_world": 6, "browser_world": 5,
     "travel_engine": 11, "travel_ui": 3, "utility_engine": 39, "utility_ui": 9,
     "npc_domain": 20, "firebase_npcs": 15, "npc_ui": 9, "ritual_domain": 12, "firebase_rituals": 12,
-    "firebase_assisted_rituals": 7, "browser_assisted_rituals": 5
+    "firebase_assisted_rituals": 7, "browser_assisted_rituals": 5,
+    "st_domain": 9, "st_firebase": 6, "st_browser": 1
   },
   "required_jobs": {
-    "integrity": [], "javascript": ["javascript", "javascript_calendar", "javascript_combat", "javascript_world", "travel_engine", "utility_engine", "npc_domain", "ritual_domain"], "python": ["python"],
-    "firebase": ["firebase", "firebase_b06d3", "firebase_invite_ack", "firebase_calendar", "firebase_combat", "firebase_world", "firebase_npcs", "firebase_rituals", "firebase_assisted_rituals"],
-    "playwright": ["browser_packaged", "browser_extended", "browser_migration", "browser_b06d3", "browser_ux_0052", "browser_ux_009", "browser_calendar", "browser_calendar_wheel", "browser_calendar_deployment", "browser_combat", "browser_combat_ergonomics", "browser_combat_invitation", "browser_world", "travel_ui", "utility_ui", "npc_ui", "browser_assisted_rituals"],
+    "integrity": [], "javascript": ["javascript", "javascript_calendar", "javascript_combat", "javascript_world", "travel_engine", "utility_engine", "npc_domain", "ritual_domain", "st_domain"], "python": ["python"],
+    "firebase": ["firebase", "firebase_b06d3", "firebase_invite_ack", "firebase_calendar", "firebase_combat", "firebase_world", "firebase_npcs", "firebase_rituals", "firebase_assisted_rituals", "st_firebase"],
+    "playwright": ["browser_packaged", "browser_extended", "browser_migration", "browser_b06d3", "browser_ux_0052", "browser_ux_009", "browser_calendar", "browser_calendar_wheel", "browser_calendar_deployment", "browser_combat", "browser_combat_ergonomics", "browser_combat_invitation", "browser_world", "travel_ui", "utility_ui", "npc_ui", "browser_assisted_rituals", "st_browser"],
     "audit": []
   }
 }

@@ -35,10 +35,12 @@ export function createCampaignClock({ io, journal, session, archived, now, visua
     let confirmed, legacy;
     let active = true;
     let processing = false;
+    let inFlight;
     let cutoff;
     let notice = '';
     let elements, homeCard;
     let renderedRevision;
+    const manual = new Set(['date', 'set-time', 'days', 'hours', 'restore']);
     const label = seconds => [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
         .map(n => String(n).padStart(2, '0')).join(':');
 
@@ -47,15 +49,18 @@ export function createCampaignClock({ io, journal, session, archived, now, visua
             at: now(), session: session(), type, ...fields };
     }
 
-    async function queue(type, fields) {
+    async function queue(type, fields, schedule = true) {
         try {
             await journal.changeClock(state => fields?.resolves && state.pending.some(item => item.resolves === fields.resolves)
                 ? state : { ...state, pending: [...state.pending, intent(type, fields)] });
-            wake();
+            if (schedule) wake();
+            return true;
         } catch {
             notice = 'Intento orologio non salvato nel browser.';
+            return false;
+        } finally {
+            paint();
         }
-        paint();
     }
 
     function review(open, at) {
@@ -110,6 +115,7 @@ export function createCampaignClock({ io, journal, session, archived, now, visua
         }
         if (!prepared) {
             try {
+                if (manual.has(entry.type)) requireScope(clock, session());
                 prepared = { expected: revision, next: transition(clock, entry, await journal.clockWriter(),
                     now(), calendar, session()) };
             } catch (error) {
@@ -147,7 +153,7 @@ export function createCampaignClock({ io, journal, session, archived, now, visua
             const completed = archived(control.session);
             const closingCutoff = completed?.state === 'closed' ? completed.endedAt : undefined;
             if (!Number.isSafeInteger(closingCutoff) || closingCutoff < snapshot.anchor) return;
-            await queue('close', { session: control.session, at: closingCutoff });
+            await queue('close', { session: control.session, at: closingCutoff }, false);
             if (active && io.ready() && head()) await send(head());
             return;
         }
@@ -155,15 +161,15 @@ export function createCampaignClock({ io, journal, session, archived, now, visua
         if (scope && ['ordinary', 'combat'].includes(snapshot.mode) &&
             at < snapshot.leaseUntil && snapshot.leaseUntil - at <= RENEW_AFTER &&
             control.writer === await journal.clockWriter()) {
-            await queue('renew');
+            await queue('renew', undefined, false);
             if (active && io.ready() && head()) await send(head());
         }
     }
 
     function wake() {
-        if (!active || processing || !io.ready()) return;
+        if (!active || !io.ready() || processing) return inFlight;
         processing = true;
-        navigator.locks.request(journal.clockLock, async () => {
+        inFlight = navigator.locks.request(journal.clockLock, async () => {
             // Recover only from the latest acknowledged snapshot before choosing a lifecycle operation.
             if (active && io.ready()) {
                 const remote = await io.read();
@@ -172,7 +178,8 @@ export function createCampaignClock({ io, journal, session, archived, now, visua
                 await flush();
             }
         }).catch(() => { notice = 'Conferma orologio in attesa. Conservati gli intenti locali.'; })
-            .finally(() => { processing = false; paint(); });
+            .finally(() => { processing = false; inFlight = undefined; paint(); });
+        return inFlight;
     }
 
     function paint() {
@@ -359,6 +366,44 @@ export function createCampaignClock({ io, journal, session, archived, now, visua
         paint();
     }
 
+    function requireScope(clock, scope) {
+        if (clock && (clock.control.session !== scope ||
+            (scope ? clock.snapshot.mode === 'stopped' : clock.snapshot.mode !== 'stopped'))) {
+            throw Error('CLOCK_SESSION_PENDING');
+        }
+    }
+
+    async function settled(scope) {
+        if (!active || !io.ready()) throw Error('CLOCK_SESSION_PENDING');
+        const remote = await io.read();
+        if (!active || !io.ready()) throw Error('CLOCK_SESSION_PENDING');
+        confirmed = remote.clock;
+        legacy = remote.calendar;
+        const { pending, conflicts } = journal.readClock();
+        if (pending.length || conflicts.length ||
+            (confirmed && confirmed.snapshot.day !== legacy.clock?.date)) throw Error('CLOCK_SESSION_PENDING');
+        requireScope(confirmed, scope);
+        return remote;
+    }
+
+    function guardSession(scope, action) {
+        return navigator.locks.request(journal.clockLock, async () => {
+            await settled(scope);
+            return action();
+        });
+    }
+
+    async function startSession(scope) {
+        return navigator.locks.request(journal.clockLock, async () => {
+            if (session() !== scope) throw Error('CLOCK_SESSION_PENDING');
+            await settled('');
+            if (!confirmed) return;
+            if (!await queue('start', { session: scope }, false)) throw Error('CLOCK_SESSION_PENDING');
+            await flush();
+            await settled(scope);
+        });
+    }
+
     async function calendarWrite(baseStore, expected, mutate, operation) {
         const changed = mutate(structuredClone(expected));
         if (!operation && canonical(changed.clock ?? null) === canonical(expected.clock ?? null)) {
@@ -367,8 +412,8 @@ export function createCampaignClock({ io, journal, session, archived, now, visua
             return updated;
         }
         return navigator.locks.request(journal.clockLock, async () => {
-            const remote = await io.read();
-            if (canonical(remote.calendar) !== canonical(expected) || head()) throw Error('CALENDAR_CONFLICT');
+            const remote = await settled(session());
+            if (canonical(remote.calendar) !== canonical(expected)) throw Error('CALENDAR_CONFLICT');
             if (!remote.clock) return baseStore.write(expected, mutate);
             if (!changed.clock) throw Error('CLOCK_CALENDAR_RESTORE');
             const next = transition(remote.clock, intent(operation ?? 'date', {
@@ -405,10 +450,7 @@ export function createCampaignClock({ io, journal, session, archived, now, visua
     }, 1000);
 
     return {
-        visual, mount, mountHome, wake, review, roundIntents, calendarWrite,
-        startSession() {
-            if (confirmed?.snapshot.mode === 'stopped') void queue('start');
-        },
+        visual, mount, mountHome, wake, review, roundIntents, calendarWrite, guardSession, startSession,
         destroy() {
             active = false;
             clearInterval(display);

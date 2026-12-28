@@ -95,7 +95,11 @@ def javascript(logs):
     ritual_log = logs / "javascript-rituals.tap"
     capture([node, "--import", NETWORK_GUARD.as_uri(), "--test", "--test-reporter=tap",
              CI / "rules/test-rituals.mjs"], ritual_log)
-    return {"javascript": tap(log, SUITES["expected"]["javascript"]),
+    st_log = logs / "javascript-st.tap"
+    capture([node, "--import", NETWORK_GUARD.as_uri(), "--test", "--test-reporter=tap",
+             ROOT / SUITES["tools"] / "test_st01_sessions.mjs"], st_log)
+    return {"st_domain": tap(st_log, SUITES["expected"]["st_domain"]),
+            "javascript": tap(log, SUITES["expected"]["javascript"]),
             "javascript_calendar": tap(calendar_log, SUITES["expected"]["javascript_calendar"]),
             "javascript_combat": tap(combat_log, SUITES["expected"]["javascript_combat"]),
             "javascript_world": tap(world_log, SUITES["expected"]["javascript_world"]),
@@ -247,7 +251,31 @@ def firebase(logs, lab=None, chrome=None):
         shutil.copyfile(CI / "b06d3/firebase.json", config)
         capture([node, executable, "emulators:exec", "--project", FIXTURES["demo_project"], "--only",
                  "auth,database", "--config", config, command], auth_log, cwd=work, env=env, timeout=210)
-    return {"firebase": tap(log, SUITES["expected"]["firebase"]),
+        from package_st01 import package
+        package(work / "st03-package")
+        artifact = logs / "st03-packages"
+        for variant in ("ON", "OFF"):
+            target = artifact / variant
+            target.mkdir(parents=True)
+            for name in ("PAYLOAD-MANIFEST.json", "NIGHTMARES-2.2.0-CANDIDATE-FIXTURE.zip", "artifact.tar"):
+                shutil.copyfile(work / "st03-package" / variant / name, target / name)
+        shutil.copyfile(CI / "rules/st01-candidate.rules.json", work / "st.rules.json")
+        st_config = json.loads((work / "firebase.json").read_bytes())
+        st_config["database"]["rules"] = "st.rules.json"
+        write_json(work / "st-firebase.json", st_config)
+        st_env = dict(env, ST02_PORT="9000", ST02_PACKAGE_ROOT=str(work), ST02_EVIDENCE=str(logs),
+                      ST02_PAYLOAD=str(work / "st03-package/ON/payload/nightmares-master"))
+        args = ["node", str(CI / "rules/test-st01-rules.mjs")]
+        command = subprocess.list2cmdline(args) if os.name == "nt" else shlex.join(args)
+        capture([node, executable, "emulators:exec", "--project", "demo-nightmares-st02a", "--only",
+                 "database", "--config", work / "st-firebase.json", command],
+                logs / "firebase-st.log", cwd=work, env=st_env, timeout=180)
+        results = json.loads((logs / "integration-results.json").read_bytes())
+        expected_st = {f"I{i:02d}": "PASS" for i in range(1, SUITES["expected"]["st_firebase"] + 1)}
+        expected_st["I03"] = "PASS_CLIENT_GUARD"
+        require(len(results) == len(expected_st) and {r["id"]: r["status"] for r in results} == expected_st,
+                "Incomplete ST emulator results")
+    return {"st_firebase": len(results), "firebase": tap(log, SUITES["expected"]["firebase"]),
             **player_checks(auth_log, "firebase_b06d3", "firebase_invite_ack"),
             "firebase_calendar": tap(calendar_log, SUITES["expected"]["firebase_calendar"]),
             "firebase_combat": tap(combat_log, SUITES["expected"]["firebase_combat"]),
@@ -343,7 +371,10 @@ def browser(logs, executable):
     ritual_log = logs / "playwright-assisted-rituals.log"
     capture([sys.executable, "-B", CI / "rules/test_assisted_ritual_ui.py", "--chrome", chrome,
              "--screens", logs / "screens" / "rituals"], ritual_log, env=env)
-    counts = {"browser_packaged": 9, "browser_extended": extended["PASS"], "browser_migration": 1,
+    st_log = logs / "playwright-st.log"
+    capture([sys.executable, "-B", CI / "rules/test_st01_session_ui.py", "--chrome", chrome], st_log, env=env)
+    require(st_log.read_text(encoding="utf-8").count("PASS UI Master:") == 1, "Incomplete ST browser results")
+    counts = {"st_browser": 1, "browser_packaged": 9, "browser_extended": extended["PASS"], "browser_migration": 1,
             **player_checks(player_log, "browser_b06d3"), **player_checks(ux_log, "browser_ux_0052"),
             **player_checks(mail_log, "browser_ux_009"), **player_checks(calendar_log, "browser_calendar"),
             **player_checks(wheel_log, "browser_calendar_wheel"),
@@ -409,8 +440,8 @@ def main():
     if args.job == "gate":
         return gate(logs)
     if args.job == "integrity":
-        from integrity import verify
-        counts, details = {}, verify()
+        from qualify_st01 import integrity
+        counts, details = {}, integrity(logs)
     elif args.job == "audit":
         if lab:
             from offline_audit import audit_offline

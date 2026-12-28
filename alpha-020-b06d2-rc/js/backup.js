@@ -1,10 +1,10 @@
 import {validateShared,projectProgress} from './shared-session.js';
 // Versioned Master aggregate backups. No network, auth credentials or storage here.
 import {validateInboxes,deliveryCount} from './messages.js';
-import {initialState} from './session-domain.js';
+import {activePlayerCount,initialState,MAX_CAPACITY,MIN_CAPACITY,sessionPolicy} from './session-domain.js';
 import {validateBindings,validateOwners,campaignBindings} from './bindings.js';
 export const MAX_BACKUP_BYTES=4*1024*1024;
-export const BACKUP_VERSION=4;
+export const BACKUP_VERSION=5;
 const format='nightmares-master-archive';
 const envs=['preview','campaign'];
 const fail=code=>{throw Error(code);};
@@ -21,26 +21,48 @@ function stamp(x){if(!int(x,1))fail('INVALID_TIME');return x;}
 export function validateArchive(raw){
  // Firebase omits empty maps. Normalize only the explicitly known optional maps.
  if(raw==null)return {...initialState(),revision:0};
- keys(raw,['schemaVersion','revision'],['players','sessions','current','bindings','owners','inboxes','invites','progress']);
- if(raw.schemaVersion!==1||!int(raw.revision))fail('INVALID_REVISION');
+ const modern=raw.schemaVersion===2;
+ keys(raw,['schemaVersion','revision',...(modern?['config']:[])],['players','sessions','current','bindings','owners','inboxes','invites','progress']);
+ if((raw.schemaVersion!==1&&!modern)||!int(raw.revision,modern?1:0))fail('INVALID_REVISION');
+ const effective=sessionPolicy(raw);
  const s=structuredClone(raw);if(!own(s,'players'))s.players={};if(!own(s,'sessions'))s.sessions={};
  map(s.players,(_,p)=>{keys(p,['name','active','baseXp','level'],['archiveReason']);if(own(p,'archiveReason')&&(p.active!==false||!['retired','deceased'].includes(p.archiveReason)))fail('INVALID_ARCHIVE_REASON');if(!str(p.name,80)||typeof p.active!=='boolean'||!int(p.baseXp)||!int(p.level,1))fail('INVALID_PLAYER');});
  if(own(s,'bindings')||own(s,'owners')){validateBindings(s.bindings??{},s.players);validateOwners(s.owners??{},s.bindings??{});if(!Object.keys(s.bindings??{}).length){delete s.bindings;delete s.owners;}}
  if(own(s,'inboxes')){validateInboxes(s.inboxes,s.players);if(!Object.keys(s.inboxes).length)delete s.inboxes;}
- if(Object.values(s.players).filter(p=>p.active).length>7)fail('ROSTER_FULL');
+ if(activePlayerCount(s)>effective.capacity)fail('ROSTER_FULL');
  const totals=new Map(Object.entries(s.players).map(([k,p])=>[k,p.baseXp]));
  function session(a,k,isCurrent){
   if(!obj(a)||!id(k)||a.id!==k||!str(a.title,120)||!['lobby','active','cancelled','closed'].includes(a.state))fail('INVALID_SESSION');
   if(isCurrent!==['lobby','active'].includes(a.state))fail('INVALID_SESSION_STATE');
   const common=['id','title','state','openedAt'];const active=['startedAt','startedWith'];
   const extra=a.state==='closed'?[...active,'endedAt','durationMs','totalXp','awards','remainder']:a.state==='active'?active:a.state==='cancelled'?['cancelledAt']:[];
-  keys(a,[...common,...extra],['attendance']);stamp(a.openedAt);
+  const hasPolicy=modern&&(isCurrent||own(a,'sessionPolicy'));
+  const startedSession=a.state==='active'||a.state==='closed';
+  keys(a,[...common,...extra,...(hasPolicy?['sessionPolicy']:[])],
+       ['attendance',...(hasPolicy&&startedSession?['quorumException']:[])]);
+  stamp(a.openedAt);
+  let {capacity,quorum}=sessionPolicy({schemaVersion:1});
+  if(hasPolicy){
+   keys(a.sessionPolicy,['capacity','quorum']);
+   ({capacity,quorum}=a.sessionPolicy);
+   if(!int(capacity,MIN_CAPACITY)||capacity>MAX_CAPACITY||!int(quorum,1)||quorum>capacity||
+      (isCurrent&&(capacity!==effective.capacity||quorum!==effective.quorum)))fail('INVALID_SESSION_POLICY');
+  }
   if(!own(a,'attendance'))a.attendance={};
   const attendance=rosterMap(a.attendance,s.players);const attendees=Object.keys(attendance);
-  if(attendees.length>7||(isCurrent&&attendees.some(k=>!s.players[k].active)))fail('INVALID_ATTENDANCE');
-  if(a.state==='active'||a.state==='closed'){
+  if(attendees.length>capacity||(isCurrent&&attendees.some(k=>!s.players[k].active))||
+     (hasPolicy&&a.state==='lobby'&&attendees.length))fail('INVALID_ATTENDANCE');
+  if(startedSession){
    stamp(a.startedAt);if(a.startedAt<a.openedAt)fail('INVALID_TIME_ORDER');
-   const started=Object.keys(rosterMap(a.startedWith,s.players));if(started.length<5||started.length>7)fail('QUORUM_NOT_MET');
+   const started=Object.keys(rosterMap(a.startedWith,s.players));
+   if(started.length>capacity||!started.length)fail('QUORUM_NOT_MET');
+   if(hasPolicy&&(started.length!==attendees.length||started.some(pg=>!own(attendance,pg))))fail('INVALID_ATTENDANCE');
+   if(own(a,'quorumException')){
+    const trace=a.quorumException;
+    keys(trace,['mode','required','present','confirmedAt','commandId']);
+    if(trace.mode!=='master-confirmed'||!id(trace.commandId)||trace.confirmedAt!==a.startedAt||
+       trace.required!==quorum||trace.present!==started.length||started.length>=quorum)fail('INVALID_QUORUM_EXCEPTION');
+   }else if(started.length<quorum)fail('QUORUM_NOT_MET');
   }
   if(a.state==='cancelled'){stamp(a.cancelledAt);if(a.cancelledAt<a.openedAt)fail('INVALID_TIME_ORDER');}
   if(a.state==='closed'){
@@ -65,15 +87,18 @@ async function digest(value){const data=canonical(value);sizeCheck(data);const h
 function environment(e){if(!envs.includes(e))fail('INVALID_ENVIRONMENT');}
 export async function makeBackup(raw,env,now=Date.now()){
  environment(env);stamp(now);const exportedAt=new Date(now).toISOString();
- const payload={format,backupVersion:BACKUP_VERSION,environment:env,scope:'master',exportedAt,archive:env==='campaign'?campaignBindings(validateArchive(raw)):validateArchive(raw)};
+ const archive=validateArchive(raw);
+ if(env==='campaign')campaignBindings(archive);
+ const payload={format,backupVersion:archive.schemaVersion===2?BACKUP_VERSION:4,environment:env,scope:'master',exportedAt,archive};
  const result={...payload,sha256:await digest(payload)};sizeCheck(JSON.stringify(result,null,2)+'\n');return result;
 }
 export async function verifyBackup(raw,env){
  environment(env);keys(raw,['format','backupVersion','environment','scope','exportedAt','archive','sha256']);
- if(raw.format!==format||![1,2,3,BACKUP_VERSION].includes(raw.backupVersion)||raw.scope!=='master')fail('BACKUP_VERSION');
+ if(raw.format!==format||![1,2,3,4,BACKUP_VERSION].includes(raw.backupVersion)||raw.scope!=='master')fail('BACKUP_VERSION');
  if(raw.environment!==env)fail('ENVIRONMENT_MISMATCH');
  if(typeof raw.exportedAt!=='string'||!Number.isFinite(Date.parse(raw.exportedAt))||new Date(raw.exportedAt).toISOString()!==raw.exportedAt)fail('INVALID_DATE');
  if(!obj(raw.archive))fail('INVALID_SCHEMA');
+ if((raw.backupVersion===BACKUP_VERSION)!==(raw.archive.schemaVersion===2))fail('BACKUP_VERSION');
  if(typeof raw.sha256!=='string'||! /^[0-9a-f]{64}$/.test(raw.sha256))fail('INVALID_DIGEST');
  const archive=validateArchive(raw.archive);
  if(raw.backupVersion<4&&(own(raw.archive,'invites')||own(raw.archive,'progress')))fail('BACKUP_VERSION');
@@ -87,6 +112,12 @@ export async function verifyBackup(raw,env){
 }
 export async function parseBackup(text,env){sizeCheck(text);let raw;try{raw=JSON.parse(text);}catch{fail('INVALID_JSON');}return verifyBackup(raw,env);}
 export function archiveSummary(raw){const s=validateArchive(raw);return {revision:s.revision,players:Object.keys(s.players).length,activePlayers:Object.values(s.players).filter(p=>p.active).length,sessions:Object.keys(s.sessions).length,closed:Object.values(s.sessions).filter(a=>a.state==='closed').length,current:s.current?.state??null};}
+export function ordinaryCloudRestore(raw,expected,backup){
+ if(backup.archive.current)fail('RESTORE_SOURCE_SESSION_OPEN');
+ const next=restoreTransition(raw,expected,backup.archive,backup.backupVersion);
+ if(next.schemaVersion===2&&canonical(next.sessions)!==canonical(expected.sessions))fail('RESTORE_PROTECTED_HISTORY');
+ return next;
+}
 // Restore is replacement, not merge. Revision belongs to destination, never to imported history.
 // This pure function is called inside the same lock/transaction used by the adapter.
 export function restoreTransition(raw,expected,incoming,backupVersion=BACKUP_VERSION){
@@ -98,5 +129,7 @@ export function restoreTransition(raw,expected,incoming,backupVersion=BACKUP_VER
  if(backupVersion===1&&Object.keys(current.bindings??{}).length)fail('LEGACY_BINDINGS_MISSING');
  if(backupVersion===1&&Object.values(current.players).some(p=>own(p,'archiveReason')))fail('LEGACY_LIFECYCLE_MISSING');
  if(!int(current.revision+1,1))fail('REVISION_OVERFLOW');
- return {...next,revision:current.revision+1};
+ if(current.schemaVersion===1&&next.schemaVersion===2)fail('RESTORE_MIGRATION_REQUIRED');
+ const keepConfig=current.schemaVersion===2&&next.schemaVersion===1?{schemaVersion:2,config:current.config}:{};
+ return validateArchive({...next,...keepConfig,revision:current.revision+1});
 }

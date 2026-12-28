@@ -1,0 +1,1027 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "poc": {
+      "stress": {
+        ".read": "auth != null && (auth.uid == 'ST02LABMASTER000000000000000' || auth.uid == 'ST02LABLEGACY000000000000000')",
+        ".write": "(auth != null && (auth.uid == 'ST02LABMASTER000000000000000' || auth.uid == 'ST02LABLEGACY000000000000000')) && newData.exists()",
+        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10 && newData.val() % 1 == 0"
+      },
+      "messages": {
+        ".read": "auth != null && (auth.uid == 'ST02LABMASTER000000000000000' || auth.uid == 'ST02LABLEGACY000000000000000')",
+        "$messageId": {
+          ".write": "(auth != null && auth.uid == 'ST02LABMASTER000000000000000') && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['text', 'createdAt', 'read'])",
+          "text": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= now + 60000"
+          },
+          "read": {
+            ".write": "(auth != null && auth.uid == 'ST02LABLEGACY000000000000000') && data.exists() && data.val() == false && newData.val() == true",
+            ".validate": "newData.isBoolean() && ((auth != null && auth.uid == 'ST02LABMASTER000000000000000') && !data.exists() && newData.val() == false || (auth != null && auth.uid == 'ST02LABLEGACY000000000000000') && data.exists() && newData.val() == true)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "masterPrivate": {
+        ".read": "auth != null && auth.uid == 'ST02LABMASTER000000000000000'",
+        ".write": "auth != null && auth.uid == 'ST02LABMASTER000000000000000'"
+      }
+    },
+    "campaignTest": {
+      "v1": {
+        "master": {
+          ".read": "auth != null && auth.uid == 'ST02LABMASTER000000000000000'",
+          ".write": "auth != null && auth.uid == 'ST02LABMASTER000000000000000' && newData.exists()",
+          ".validate": "newData.hasChildren(['schemaVersion', 'revision']) && newData.child('schemaVersion').val() == 1 && newData.child('revision').isNumber() && newData.child('revision').val() % 1 == 0 && newData.child('revision').val() >= 1 && newData.child('revision').val() <= 9007199254740991 && ((!data.exists() && newData.child('revision').val() == 1) || (data.exists() && newData.child('revision').val() == data.child('revision').val() + 1))",
+          "schemaVersion": {
+            ".validate": "newData.isNumber() && newData.val() == 1"
+          },
+          "revision": {
+            ".validate": "newData.isNumber()"
+          },
+          "players": {
+            ".validate": "newData.hasChildren()",
+            "$pg": {
+              ".validate": "newData.hasChildren(['name','active','baseXp','level'])",
+              "name": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+              },
+              "active": {
+                ".validate": "newData.isBoolean()"
+              },
+              "baseXp": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 == 0"
+              },
+              "level": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 9007199254740991 && newData.val() % 1 == 0"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "sessions": {
+            ".validate": "newData.hasChildren()"
+          },
+          "current": {
+            ".validate": "newData.hasChildren(['id','title','state','openedAt']) && (newData.child('state').val() == 'lobby' || newData.child('state').val() == 'active')"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "inboxes": {
+          "demo-1": {
+            ".read": "(auth != null && auth.uid == 'ST02LABMASTER000000000000000') || (auth != null && auth.uid == 'ST02LABLEGACY000000000000000')",
+            "$messageId": {
+              ".write": "(auth != null && auth.uid == 'ST02LABMASTER000000000000000') && !data.exists() && newData.exists()",
+              ".validate": "newData.hasChildren(['text','createdAt','read']) && (data.exists() || newData.child('read').val() == false)",
+              "text": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"
+              },
+              "createdAt": {
+                ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() > 0 && newData.val() <= now + 60000 && (data.exists() || newData.val() >= now - 60000)"
+              },
+              "read": {
+                ".validate": "newData.isBoolean()",
+                ".write": "(auth != null && auth.uid == 'ST02LABLEGACY000000000000000') && data.exists() && data.val() == false && newData.val() == true"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "demo-2": {
+            ".read": "auth != null && auth.uid == 'ST02LABMASTER000000000000000'",
+            "$messageId": {
+              ".write": "(auth != null && auth.uid == 'ST02LABMASTER000000000000000') && !data.exists() && newData.exists()",
+              ".validate": "newData.hasChildren(['text','createdAt','read']) && (data.exists() || newData.child('read').val() == false)",
+              "text": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"
+              },
+              "createdAt": {
+                ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() > 0 && newData.val() <= now + 60000 && (data.exists() || newData.val() >= now - 60000)"
+              },
+              "read": {
+                ".validate": "newData.isBoolean()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "campaign": {
+      "v1": {
+        ".read": "auth != null && auth.uid === 'ST02LABMASTER000000000000000'",
+        ".write": false,
+        "master": {
+          ".write": "(auth != null && auth.uid === 'ST02LABMASTER000000000000000' && newData.exists()) && !(data.child('schemaVersion').val() === 1 && newData.child('schemaVersion').val() === 2)",
+          ".validate": "newData.hasChildren(['schemaVersion', 'revision']) && ((newData.child('schemaVersion').val() === 1 && data.child('schemaVersion').val() !== 2 && !newData.child('config').exists()) || (newData.child('schemaVersion').val() === 2 && newData.child('config').exists() && ((data.child('schemaVersion').val() === 1 && (!data.child('current').exists() && !newData.child('current').exists()) && data.child('players').exists() === newData.child('players').exists() && data.child('sessions').exists() === newData.child('sessions').exists() && data.child('bindings').exists() === newData.child('bindings').exists() && data.child('owners').exists() === newData.child('owners').exists() && data.child('inboxes').exists() === newData.child('inboxes').exists() && data.child('progress').exists() === newData.child('progress').exists()) || (data.child('schemaVersion').val() === 2 && ((!data.child('current').exists() && !newData.child('current').exists()) || (data.child('config/capacity').val() === newData.child('config/capacity').val() && data.child('config/quorumMode').val() === newData.child('config/quorumMode').val() && data.child('config/quorum').val() === newData.child('config/quorum').val())))))) && newData.child('revision').isNumber() && newData.child('revision').val() % 1 == 0 && newData.child('revision').val() >= 1 && newData.child('revision').val() <= 9007199254740991 && (auth != null && ((auth.uid === 'ST02LABMASTER000000000000000' && ((!data.exists() && newData.child('revision').val() == 1) || (data.exists() && newData.child('revision').val() == data.child('revision').val() + 1))) || (auth.uid !== 'ST02LABMASTER000000000000000' && data.exists() && newData.child('revision').val() === data.child('revision').val()))) && newData.child('bindings').exists() === newData.child('owners').exists() && newData.child('current').exists() === newData.child('invites').exists() && (!newData.child('current').exists() || newData.child('progress').exists()) && (newData.child('schemaVersion').val() === 1 || !data.child('current').exists() || ((newData.child('current').exists() && data.child('current').child('id').val() === newData.child('current').child('id').val() && (data.child('current').child('state').val() !== 'active' || (newData.child('current').child('state').val() === 'active' && (data.child('current').child('quorumException/mode').val() === newData.child('current').child('quorumException/mode').val() && data.child('current').child('quorumException/required').val() === newData.child('current').child('quorumException/required').val() && data.child('current').child('quorumException/present').val() === newData.child('current').child('quorumException/present').val() && data.child('current').child('quorumException/confirmedAt').val() === newData.child('current').child('quorumException/confirmedAt').val() && data.child('current').child('quorumException/commandId').val() === newData.child('current').child('quorumException/commandId').val())))) || (!newData.child('current').exists() && newData.child('sessions').child(data.child('current').child('id').val()).exists() && !data.child('sessions').child(data.child('current').child('id').val()).exists())))",
+          "schemaVersion": {
+            ".validate": "newData.isNumber() && (newData.val() === 1 || newData.val() === 2)",
+            ".write": "auth != null && auth.uid === 'ST02LABMASTER000000000000000' && data.parent().child('schemaVersion').val() === 1 && newData.parent().child('schemaVersion').val() === 2 && !data.parent().child('current').exists() && !newData.parent().child('current').exists() && newData.parent().child('config').exists() && newData.parent().child('revision').val() === data.parent().child('revision').val() + 1"
+          },
+          "revision": {
+            ".validate": "newData.isNumber()",
+            ".write": "auth != null && auth.uid === 'ST02LABMASTER000000000000000' && data.parent().child('schemaVersion').val() === 1 && newData.parent().child('schemaVersion').val() === 2 && !data.parent().child('current').exists() && !newData.parent().child('current').exists() && newData.parent().child('config').exists() && newData.parent().child('revision').val() === data.parent().child('revision').val() + 1"
+          },
+          "players": {
+            ".validate": "newData.hasChildren()",
+            "$pg": {
+              ".validate": "newData.hasChildren(['name','active','baseXp','level']) && (!newData.child('archiveReason').exists() || (newData.child('active').val() === false && (newData.child('archiveReason').val() === 'retired' || newData.child('archiveReason').val() === 'deceased'))) && (newData.child('active').val() === true || !newData.parent().parent().child('owners').child($pg).exists())",
+              "name": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+              },
+              "active": {
+                ".validate": "newData.isBoolean()"
+              },
+              "baseXp": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9007199254740991 && newData.val() % 1 == 0"
+              },
+              "level": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 9007199254740991 && newData.val() % 1 == 0"
+              },
+              "$other": {
+                ".validate": false
+              },
+              ".read": "auth != null && root.child('campaign/v1/master').child('bindings').child(auth.uid).val() === $pg && root.child('campaign/v1/master').child('owners').child($pg).val() === auth.uid && data.child('active').val() === true",
+              "archiveReason": {
+                ".validate": "newData.isString() && (newData.val() === 'retired' || newData.val() === 'deceased')"
+              }
+            }
+          },
+          "sessions": {
+            ".validate": "newData.hasChildren()",
+            "$session": {
+              ".validate": "(newData.hasChildren(['id','title','state','openedAt']) && newData.child('id').val() == $session && (newData.child('state').val() == 'closed' || newData.child('state').val() == 'cancelled')) && ((newData.parent().parent().child('schemaVersion').val() === 1 || root.child('campaign/v1/master').child('schemaVersion').val() === 1) || (data.exists() ? (data.child('id').val() === newData.child('id').val() && data.child('title').val() === newData.child('title').val() && data.child('state').val() === newData.child('state').val() && data.child('openedAt').val() === newData.child('openedAt').val() && data.child('startedAt').val() === newData.child('startedAt').val() && data.child('endedAt').val() === newData.child('endedAt').val() && data.child('cancelledAt').val() === newData.child('cancelledAt').val() && data.child('totalXp').val() === newData.child('totalXp').val() && data.child('remainder').val() === newData.child('remainder').val() && data.child('durationMs').val() === newData.child('durationMs').val() && data.child('sessionPolicy/capacity').val() === newData.child('sessionPolicy/capacity').val() && data.child('sessionPolicy/quorum').val() === newData.child('sessionPolicy/quorum').val() && data.child('quorumException/mode').val() === newData.child('quorumException/mode').val() && data.child('quorumException/required').val() === newData.child('quorumException/required').val() && data.child('quorumException/present').val() === newData.child('quorumException/present').val() && data.child('quorumException/confirmedAt').val() === newData.child('quorumException/confirmedAt').val() && data.child('quorumException/commandId').val() === newData.child('quorumException/commandId').val()) : (root.child('campaign/v1/master').child('current').child('id').val() === $session && newData.child('sessionPolicy').exists() && (root.child('campaign/v1/master').child('current').child('sessionPolicy/capacity').val() === newData.child('sessionPolicy/capacity').val() && root.child('campaign/v1/master').child('current').child('sessionPolicy/quorum').val() === newData.child('sessionPolicy/quorum').val()) && (root.child('campaign/v1/master').child('current').child('quorumException/mode').val() === newData.child('quorumException/mode').val() && root.child('campaign/v1/master').child('current').child('quorumException/required').val() === newData.child('quorumException/required').val() && root.child('campaign/v1/master').child('current').child('quorumException/present').val() === newData.child('quorumException/present').val() && root.child('campaign/v1/master').child('current').child('quorumException/confirmedAt').val() === newData.child('quorumException/confirmedAt').val() && root.child('campaign/v1/master').child('current').child('quorumException/commandId').val() === newData.child('quorumException/commandId').val()) && ((root.child('campaign/v1/master').child('current').child('state').val() === 'active' && newData.child('state').val() === 'closed') || (root.child('campaign/v1/master').child('current').child('state').val() === 'lobby' && newData.child('state').val() === 'cancelled')))))",
+              "sessionPolicy": {
+                ".validate": "newData.getPriority() === null && newData.hasChildren(['capacity','quorum'])",
+                "capacity": {
+                  ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 3 && newData.val() <= 9"
+                },
+                "quorum": {
+                  ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= newData.parent().child('capacity').val()"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              },
+              "quorumException": {
+                ".validate": "newData.getPriority() === null && newData.hasChildren(['mode','required','present','confirmedAt','commandId'])",
+                "mode": {
+                  ".validate": "newData.val() === 'master-confirmed'"
+                },
+                "required": {
+                  ".validate": "newData.val() === newData.parent().parent().child('sessionPolicy/quorum').val()"
+                },
+                "present": {
+                  ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= newData.parent().child('required').val() - 1"
+                },
+                "confirmedAt": {
+                  ".validate": "newData.val() === newData.parent().parent().child('startedAt').val()"
+                },
+                "commandId": {
+                  ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/)"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          },
+          "bindings": {
+            ".validate": "newData.hasChildren()",
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid",
+              ".validate": "$uid.matches(/^[A-Za-z0-9_-]{1,128}$/) && !$uid.matches(/^[0-9]+$/) && !$uid.matches(/^local-test-/) && $uid !== '__proto__' && $uid !== 'prototype' && $uid !== 'constructor' && $uid !== 'ST02LABMASTER000000000000000' && $uid !== 'ST02LABLEGACY000000000000000' && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/) && !newData.val().matches(/^[0-9]+$/) && newData.val() !== '__proto__' && newData.val() !== 'prototype' && newData.val() !== 'constructor' && newData.parent().parent().child('players').child(newData.val()).child('active').val() === true && newData.parent().parent().child('owners').child(newData.val()).val() === $uid"
+            }
+          },
+          "owners": {
+            ".validate": "newData.hasChildren()",
+            "$pg": {
+              ".validate": "$pg.matches(/^[A-Za-z0-9_-]{1,80}$/) && !$pg.matches(/^[0-9]+$/) && $pg !== '__proto__' && $pg !== 'prototype' && $pg !== 'constructor' && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,128}$/) && !newData.val().matches(/^[0-9]+$/) && !newData.val().matches(/^local-test-/) && newData.val() !== '__proto__' && newData.val() !== 'prototype' && newData.val() !== 'constructor' && newData.val() !== 'ST02LABMASTER000000000000000' && newData.val() !== 'ST02LABLEGACY000000000000000' && newData.parent().parent().child('players').child($pg).child('active').val() === true && newData.parent().parent().child('bindings').child(newData.val()).val() === $pg"
+            }
+          },
+          "inboxes": {
+            ".validate": "newData.hasChildren()",
+            "$pg": {
+              ".read": "auth != null && root.child('campaign/v1/master').child('bindings').child(auth.uid).val() === $pg && root.child('campaign/v1/master').child('owners').child($pg).val() === auth.uid && root.child('campaign/v1/master').child('players').child($pg).child('active').val() === true",
+              ".validate": "$pg.matches(/^[A-Za-z0-9_-]{1,80}$/) && !$pg.matches(/^[0-9]+$/) && $pg !== '__proto__' && $pg !== 'prototype' && $pg !== 'constructor' && newData.hasChildren() && newData.parent().parent().child('players').child($pg).exists()",
+              "$msg": {
+                ".validate": "$msg.matches(/^[A-Za-z0-9_-]{1,80}$/) && !$msg.matches(/^[0-9]+$/) && $msg !== '__proto__' && $msg !== 'prototype' && $msg !== 'constructor' && newData.hasChildren(['text','createdAt','read'])",
+                "text": {
+                  ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"
+                },
+                "createdAt": {
+                  ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
+                },
+                "read": {
+                  ".write": "auth != null && root.child('campaign/v1/master').child('bindings').child(auth.uid).val() === $pg && root.child('campaign/v1/master').child('owners').child($pg).val() === auth.uid && root.child('campaign/v1/master').child('players').child($pg).child('active').val() === true && data.exists() && data.val() === false && newData.val() === true",
+                  ".validate": "newData.isBoolean()"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            }
+          },
+          "current": {
+            ".validate": "(newData.hasChildren(['id','title','state','openedAt']) && (newData.child('state').val() === 'lobby' || (newData.child('state').val() === 'active' && newData.hasChildren(['startedAt','startedWith','attendance'])))) && (newData.parent().child('schemaVersion').val() === 1 || (newData.child('sessionPolicy').exists() && (newData.child('sessionPolicy/capacity').val() === newData.parent().child('config').child('capacity').val() && newData.child('sessionPolicy/quorum').val() === (newData.parent().child('config').child('quorumMode').val() === 'custom' ? newData.parent().child('config').child('quorum').val() : newData.parent().child('config').child('capacity').val() - 2)) && (!data.exists() ? (newData.child('state').val() === 'lobby') : (data.child('sessionPolicy/capacity').val() === newData.child('sessionPolicy/capacity').val() && data.child('sessionPolicy/quorum').val() === newData.child('sessionPolicy/quorum').val())) && ((newData.child('state').val() === 'lobby' && !newData.child('quorumException').exists() && !newData.child('startedWith').exists() && !newData.child('attendance').exists()) || (newData.child('state').val() === 'active' && newData.child('startedWith').hasChildren() && newData.child('attendance').hasChildren()))))",
+            "sessionPolicy": {
+              ".validate": "newData.getPriority() === null && newData.hasChildren(['capacity','quorum'])",
+              "capacity": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 3 && newData.val() <= 9"
+              },
+              "quorum": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= newData.parent().child('capacity').val()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "quorumException": {
+              ".validate": "newData.getPriority() === null && newData.hasChildren(['mode','required','present','confirmedAt','commandId'])",
+              "mode": {
+                ".validate": "newData.val() === 'master-confirmed'"
+              },
+              "required": {
+                ".validate": "newData.val() === newData.parent().parent().child('sessionPolicy/quorum').val()"
+              },
+              "present": {
+                ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= newData.parent().child('required').val() - 1"
+              },
+              "confirmedAt": {
+                ".validate": "newData.val() === newData.parent().parent().child('startedAt').val()"
+              },
+              "commandId": {
+                ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/)"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "startedWith": {
+              "$pg": {
+                ".validate": "newData.parent().parent().parent().child('schemaVersion').val() === 1 || (newData.val() === true && newData.parent().parent().child('attendance').child($pg).val() === true && root.child('campaign/v1/master').child('invites').child($pg).child(root.child('campaign/v1/master').child('current/id').val()).child('joined').val() === true)"
+              }
+            },
+            "attendance": {
+              "$pg": {
+                ".validate": "newData.parent().parent().parent().child('schemaVersion').val() === 1 || (newData.val() === true && newData.parent().parent().child('startedWith').child($pg).val() === true && root.child('campaign/v1/master').child('invites').child($pg).child(root.child('campaign/v1/master').child('current/id').val()).child('joined').val() === true)"
+              }
+            }
+          },
+          "invites": {
+            ".validate": "newData.hasChildren()",
+            "$pg": {
+              ".read": "auth != null && root.child('campaign/v1/master').child('bindings').child(auth.uid).val() === $pg && root.child('campaign/v1/master').child('owners').child($pg).val() === auth.uid && root.child('campaign/v1/master').child('players').child($pg).child('active').val() === true",
+              ".validate": "$pg.matches(/^[A-Za-z0-9_-]{1,80}$/) && !$pg.matches(/^[0-9]+$/) && $pg !== '__proto__' && $pg !== 'prototype' && $pg !== 'constructor' && newData.hasChildren() && newData.parent().parent().child('players').child($pg).child('active').val() === true && newData.parent().parent().child('owners').child($pg).exists()",
+              "$sid": {
+                ".validate": "($sid.matches(/^[A-Za-z0-9_-]{1,80}$/) && !$sid.matches(/^[0-9]+$/) && $sid !== '__proto__' && $sid !== 'prototype' && $sid !== 'constructor' && newData.hasChildren(['title','openedAt','state','joined']) && newData.parent().parent().parent().child('current/id').val() === $sid && newData.child('title').val() === newData.parent().parent().parent().child('current/title').val() && newData.child('openedAt').val() === newData.parent().parent().parent().child('current/openedAt').val() && newData.child('state').val() === newData.parent().parent().parent().child('current/state').val() && ((newData.child('state').val() === 'lobby' && !newData.child('startedAt').exists()) || (newData.child('state').val() === 'active' && newData.child('startedAt').exists() && newData.child('startedAt').val() === newData.parent().parent().parent().child('current/startedAt').val()))) && (newData.parent().parent().parent().child('schemaVersion').val() === 1 || (newData.child('state').val() === 'lobby' ? (!data.exists() ? newData.child('joined').val() === false : (newData.child('joined').val() === data.child('joined').val() || auth.uid !== 'ST02LABMASTER000000000000000')) : (data.exists() && newData.child('joined').val() === data.child('joined').val() && (newData.child('joined').val() === true ? (newData.parent().parent().parent().child('current/startedWith').child($pg).val() === true && newData.parent().parent().parent().child('current/attendance').child($pg).val() === true) : (!newData.parent().parent().parent().child('current/startedWith').child($pg).exists() && !newData.parent().parent().parent().child('current/attendance').child($pg).exists())))))",
+                "title": {
+                  ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
+                },
+                "openedAt": {
+                  ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
+                },
+                "startedAt": {
+                  ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
+                },
+                "state": {
+                  ".validate": "newData.val() === 'lobby' || newData.val() === 'active'"
+                },
+                "joined": {
+                  ".validate": "newData.isBoolean()",
+                  ".write": "auth != null && root.child('campaign/v1/master').child('bindings').child(auth.uid).val() === $pg && root.child('campaign/v1/master').child('owners').child($pg).val() === auth.uid && root.child('campaign/v1/master').child('players').child($pg).child('active').val() === true && root.child('campaign/v1/master').child('current/id').val() === $sid && root.child('campaign/v1/master').child('current/state').val() === 'lobby' && data.parent().child('state').val() === 'lobby' && data.exists() && data.val() === false && newData.val() === true"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            }
+          },
+          "progress": {
+            ".validate": "newData.hasChildren()",
+            "$pg": {
+              ".read": "auth != null && root.child('campaign/v1/master').child('bindings').child(auth.uid).val() === $pg && root.child('campaign/v1/master').child('owners').child($pg).val() === auth.uid && root.child('campaign/v1/master').child('players').child($pg).child('active').val() === true",
+              ".validate": "$pg.matches(/^[A-Za-z0-9_-]{1,80}$/) && !$pg.matches(/^[0-9]+$/) && $pg !== '__proto__' && $pg !== 'prototype' && $pg !== 'constructor' && newData.hasChildren(['xp','level']) && newData.parent().parent().child('players').child($pg).exists() && newData.child('level').val() === newData.parent().parent().child('players').child($pg).child('level').val()",
+              "xp": {
+                ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
+              },
+              "level": {
+                ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "config": {
+            ".validate": "newData.getPriority() === null && newData.hasChildren(['capacity','quorumMode']) && ((newData.child('quorumMode').val() === 'default' && !newData.child('quorum').exists()) || (newData.child('quorumMode').val() === 'custom' && newData.child('quorum').exists()))",
+            "capacity": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 3 && newData.val() <= 9"
+            },
+            "quorumMode": {
+              ".validate": "newData.val() === 'default' || newData.val() === 'custom'"
+            },
+            "quorum": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= newData.parent().child('capacity').val()"
+            },
+            "$other": {
+              ".validate": false
+            },
+            ".write": "auth != null && auth.uid === 'ST02LABMASTER000000000000000' && data.parent().child('schemaVersion').val() === 1 && newData.parent().child('schemaVersion').val() === 2 && !data.parent().child('current').exists() && !newData.parent().child('current').exists() && newData.parent().child('config').exists() && newData.parent().child('revision').val() === data.parent().child('revision').val() + 1"
+          }
+        }
+      }
+    },
+    "calendar": {
+      "v1": {
+        ".read": "auth != null && auth.uid === 'ST02LABMASTER000000000000000'",
+        ".write": "auth != null && auth.uid === 'ST02LABMASTER000000000000000' && newData.exists()",
+        ".validate": "newData.hasChild(\"revision\") && newData.child(\"revision\").val() === (data.exists() ? data.child(\"revision\").val() + 1 : 1)",
+        "revision": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
+        },
+        "clock": {
+          ".read": "auth != null && root.child('campaign/v1/master').child('bindings').child(auth.uid).isString() && root.child('campaign/v1/master').child('owners').child(root.child('campaign/v1/master').child('bindings').child(auth.uid).val()).val() === auth.uid && root.child('campaign/v1/master').child('players').child(root.child('campaign/v1/master').child('bindings').child(auth.uid).val()).child('active').val() === true",
+          ".validate": "newData.hasChild(\"date\") && (!newData.hasChild(\"from\") || newData.child(\"from\").val() < newData.child(\"date\").val())",
+          "date": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 146343 && newData.val() <= 3649999"
+          },
+          "from": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 146343 && newData.val() <= 3649999"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "births": {
+          "$pg": {
+            ".read": "auth != null && root.child('campaign/v1/master').child('bindings').child(auth.uid).isString() && root.child('campaign/v1/master').child('owners').child(root.child('campaign/v1/master').child('bindings').child(auth.uid).val()).val() === auth.uid && root.child('campaign/v1/master').child('players').child(root.child('campaign/v1/master').child('bindings').child(auth.uid).val()).child('active').val() === true && root.child('campaign/v1/master').child('bindings').child(auth.uid).val() === $pg",
+            ".validate": "$pg.matches(/^[A-Za-z0-9_-]{1,80}$/) && $pg !== 'constructor' && $pg !== 'prototype' && $pg !== '__proto__' && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 3649999"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "combat": {
+      "v1": {
+        ".read": "auth != null && auth.uid === 'ST02LABMASTER000000000000000'",
+        ".write": "auth != null && auth.uid === 'ST02LABMASTER000000000000000' && newData.exists()",
+        ".validate": "newData.hasChildren([\"revision\",\"device\",\"stamp\"]) && !(newData.child(\"views\").exists() && newData.child(\"requests\").exists()) && ((auth != null && auth.uid === 'ST02LABMASTER000000000000000') ? newData.child(\"revision\").val() === (data.exists() ? data.child(\"revision\").val() + 1 : 1) : newData.child(\"revision\").val() === data.child(\"revision\").val())",
+        "revision": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
+        },
+        "device": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)"
+        },
+        "stamp": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)"
+        },
+        "views": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid && root.child('campaign/v1/master').child('bindings').child($uid).isString() && root.child('campaign/v1/master').child('owners').child(root.child('campaign/v1/master').child('bindings').child($uid).val()).val() === $uid && root.child('campaign/v1/master').child('players').child(root.child('campaign/v1/master').child('bindings').child($uid).val()).child('active').val() === true",
+            ".validate": "newData.hasChildren([\"round\",\"ownTurn\"]) && root.child('campaign/v1/master').child('bindings').child($uid).isString() && root.child('campaign/v1/master').child('owners').child(root.child('campaign/v1/master').child('bindings').child($uid).val()).val() === $uid && root.child('campaign/v1/master').child('players').child(root.child('campaign/v1/master').child('bindings').child($uid).val()).child('active').val() === true",
+            "round": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000"
+            },
+            "ownTurn": {
+              ".validate": "newData.isBoolean()"
+            },
+            "turn": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/) && newData.parent().child(\"ownTurn\").val() === true"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "requests": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid && root.child('campaign/v1/master').child('bindings').child($uid).isString() && root.child('campaign/v1/master').child('owners').child(root.child('campaign/v1/master').child('bindings').child($uid).val()).val() === $uid && root.child('campaign/v1/master').child('players').child(root.child('campaign/v1/master').child('bindings').child($uid).val()).child('active').val() === true",
+            ".validate": "newData.hasChildren([\"id\",\"session\"]) && root.child('campaign/v1/master').child('bindings').child($uid).isString() && root.child('campaign/v1/master').child('owners').child(root.child('campaign/v1/master').child('bindings').child($uid).val()).val() === $uid && root.child('campaign/v1/master').child('players').child(root.child('campaign/v1/master').child('bindings').child($uid).val()).child('active').val() === true && root.child('campaign/v1/master').child('current').child('state').val() === 'active' && root.child('campaign/v1/master').child('current').child('startedWith').child(root.child('campaign/v1/master').child('bindings').child($uid).val()).exists() && root.child('campaign/v1/master').child('current').child('attendance').child(root.child('campaign/v1/master').child('bindings').child($uid).val()).exists() && newData.child('session').val() === root.child('campaign/v1/master').child('current').child('id').val()",
+            "id": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)"
+            },
+            "session": {
+              ".validate": "newData.isString()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "answers": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid && root.child('campaign/v1/master').child('bindings').child($uid).isString() && root.child('campaign/v1/master').child('owners').child(root.child('campaign/v1/master').child('bindings').child($uid).val()).val() === $uid && root.child('campaign/v1/master').child('players').child(root.child('campaign/v1/master').child('bindings').child($uid).val()).child('active').val() === true",
+            ".write": "auth != null && auth.uid === $uid && root.child('campaign/v1/master').child('bindings').child($uid).isString() && root.child('campaign/v1/master').child('owners').child(root.child('campaign/v1/master').child('bindings').child($uid).val()).val() === $uid && root.child('campaign/v1/master').child('players').child(root.child('campaign/v1/master').child('bindings').child($uid).val()).child('active').val() === true && root.child('campaign/v1/master').child('current').child('state').val() === 'active' && root.child('campaign/v1/master').child('current').child('startedWith').child(root.child('campaign/v1/master').child('bindings').child($uid).val()).exists() && root.child('campaign/v1/master').child('current').child('attendance').child(root.child('campaign/v1/master').child('bindings').child($uid).val()).exists() && root.child('combat/v1/requests').child($uid).child('id').isString() && root.child('combat/v1/requests').child($uid).child('session').val() === root.child('campaign/v1/master').child('current').child('id').val() && !data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren([\"id\",\"total\"]) && newData.parent().parent().child(\"requests\").child($uid).child(\"id\").isString() && newData.child(\"id\").val() === newData.parent().parent().child(\"requests\").child($uid).child(\"id\").val()",
+            "id": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)"
+            },
+            "total": {
+              ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= -999 && newData.val() <= 999"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "pressure": {
+      ".read": false,
+      ".write": false
+    },
+    "market": {
+      ".read": false,
+      ".write": false
+    },
+    "masterAccess": {
+      "v1": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === 'ST02LABMASTER000000000000000' && $uid === auth.uid",
+          ".write": false
+        }
+      }
+    },
+    "masterContent": {
+      "v1": {
+        "compendium": {
+          "index": {
+            ".read": "auth != null && auth.uid === 'ST02LABMASTER000000000000000' && root.child('masterAccess/v1').child(auth.uid).val() === true",
+            ".write": false
+          },
+          "topics": {
+            "$topic": {
+              ".read": "auth != null && auth.uid === 'ST02LABMASTER000000000000000' && root.child('masterAccess/v1').child(auth.uid).val() === true",
+              ".write": false
+            }
+          }
+        },
+        "catalog": {
+          ".read": "auth != null && auth.uid === 'ST02LABMASTER000000000000000' && root.child('masterAccess/v1').child(auth.uid).val() === true",
+          ".write": false
+        },
+        "pressure": {
+          ".read": "auth != null && auth.uid === 'ST02LABMASTER000000000000000' && root.child('masterAccess/v1').child(auth.uid).val() === true",
+          ".write": "auth != null && auth.uid === 'ST02LABMASTER000000000000000' && root.child('masterAccess/v1').child(auth.uid).val() === true && newData.exists() && newData.child('revision').val() === (data.exists() ? data.child('revision').val() + 1 : 1) && (newData.child('data/current').val() === data.child('data/current').val() || !newData.parent().parent().parent().child('campaignContext/v1/place/label').exists() || (newData.child('sharingRevision').val() === newData.child('revision').val() && root.child('campaignContext/v1/place/label').exists() && newData.parent().parent().parent().child('campaignContext/v1/place/label').val() === root.child('campaignContext/v1/place/label').val()))",
+          ".validate": "newData.getPriority() === null && newData.hasChildren([\"revision\", \"data\"]) && newData.child('revision').val() === (data.exists() ? data.child('revision').val() + 1 : 1) && (newData.child('data/current').val() === data.child('data/current').val() || !newData.parent().parent().parent().child('campaignContext/v1/place/label').exists() || (newData.child('sharingRevision').val() === newData.child('revision').val() && root.child('campaignContext/v1/place/label').exists() && newData.parent().parent().parent().child('campaignContext/v1/place/label').val() === root.child('campaignContext/v1/place/label').val()))",
+          "revision": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
+          },
+          "data": {
+            ".validate": "newData.getPriority() === null && newData.hasChildren([\"current\"]) && (newData.child('current').val() === '' || newData.child('places').child(newData.child('current').val()).exists())",
+            "current": {
+              ".validate": "newData.isString() && (newData.val() === '' || (newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/) && newData.val() !== '__proto__' && newData.val() !== 'constructor' && newData.val() !== 'prototype'))"
+            },
+            "places": {
+              ".validate": "newData.getPriority() === null && newData.hasChildren()",
+              "$place": {
+                ".validate": "newData.getPriority() === null && newData.hasChildren([\"label\", \"note\"]) && $place.matches(/^[A-Za-z0-9_-]{1,80}$/) && $place !== '__proto__' && $place !== 'constructor' && $place !== 'prototype'",
+                "label": {
+                  ".validate": "newData.isString() && newData.val().length <= 100 && newData.val().matches(/.*[^ \\t\\r\\n].*/)"
+                },
+                "pressure": {
+                  ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
+                },
+                "note": {
+                  ".validate": "newData.isString() && newData.val().length <= 500"
+                },
+                "circles": {
+                  ".validate": "newData.getPriority() === null && newData.hasChildren()",
+                  "$circle": {
+                    ".validate": "newData.getPriority() === null && newData.hasChildren([\"capacity\", \"load\", \"failed\", \"compromised\"]) && $circle.matches(/^[A-Za-z0-9_-]{1,80}$/) && $circle !== '__proto__' && $circle !== 'constructor' && $circle !== 'prototype' && newData.child(\"load\").val() <= newData.child(\"capacity\").val() && (newData.child(\"failed\").val() === false || newData.child(\"load\").val() === 0)",
+                    "capacity": {
+                      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
+                    },
+                    "load": {
+                      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
+                    },
+                    "failed": {
+                      ".validate": "newData.isBoolean()"
+                    },
+                    "compromised": {
+                      ".validate": "newData.isBoolean()"
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  }
+                },
+                "events": {
+                  ".validate": "newData.getPriority() === null && newData.hasChildren()",
+                  "$event": {
+                    ".validate": "newData.getPriority() === null && newData.hasChildren([\"at\", \"kind\", \"ambient\", \"confined\"]) && $event.matches(/^[A-Za-z0-9_-]{1,80}$/) && $event !== '__proto__' && $event !== 'constructor' && $event !== 'prototype' && (!newData.hasChild('noteChange') || newData.child('kind').val() === 'note')",
+                    "at": {
+                      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
+                    },
+                    "kind": {
+                      ".validate": "(newData.val() === 'seed' || newData.val() === 'add' || newData.val() === 'current' || newData.val() === 'pressure' || newData.val() === 'note' || newData.val() === 'circle' || newData.val() === 'load' || newData.val() === 'cast' || newData.val() === 'fail' || newData.val() === 'restore')"
+                    },
+                    "ambient": {
+                      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
+                    },
+                    "confined": {
+                      ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
+                    },
+                    "changes": {
+                      ".validate": "newData.getPriority() === null",
+                      "pressure": {
+                        ".validate": "newData.getPriority() === null && newData.hasChildren([\"before\", \"after\"])",
+                        "before": {
+                          ".validate": "(newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991) || newData.val() === 'collapsed'"
+                        },
+                        "after": {
+                          ".validate": "(newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991) || newData.val() === 'collapsed'"
+                        },
+                        "$other": {
+                          ".validate": false
+                        }
+                      },
+                      "load": {
+                        ".validate": "newData.getPriority() === null && newData.hasChildren([\"before\", \"after\"])",
+                        "before": {
+                          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
+                        },
+                        "after": {
+                          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
+                        },
+                        "$other": {
+                          ".validate": false
+                        }
+                      },
+                      "capacity": {
+                        ".validate": "newData.getPriority() === null && newData.hasChildren([\"before\", \"after\"])",
+                        "before": {
+                          ".validate": "(newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991) || newData.val() === 'absent'"
+                        },
+                        "after": {
+                          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
+                        },
+                        "$other": {
+                          ".validate": false
+                        }
+                      },
+                      "state": {
+                        ".validate": "newData.getPriority() === null && newData.hasChildren([\"before\", \"after\"])",
+                        "before": {
+                          ".validate": "(newData.val() === 'active' || newData.val() === 'failed')"
+                        },
+                        "after": {
+                          ".validate": "(newData.val() === 'active' || newData.val() === 'failed')"
+                        },
+                        "$other": {
+                          ".validate": false
+                        }
+                      },
+                      "$other": {
+                        ".validate": false
+                      }
+                    },
+                    "noteChange": {
+                      ".validate": "newData.getPriority() === null && newData.hasChildren([\"before\", \"after\"])",
+                      "before": {
+                        ".validate": "newData.isString() && newData.val().length <= 500"
+                      },
+                      "after": {
+                        ".validate": "newData.isString() && newData.val().length <= 500"
+                      },
+                      "$other": {
+                        ".validate": false
+                      }
+                    },
+                    "$other": {
+                      ".validate": false
+                    }
+                  }
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "sharingRevision": {
+            ".validate": "(newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991) && newData.val() === newData.parent().child('revision').val() && newData.parent().parent().parent().parent().child('campaignContext/v1/place/label').exists()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "market": {
+          ".read": "auth != null && auth.uid === 'ST02LABMASTER000000000000000' && root.child('masterAccess/v1').child(auth.uid).val() === true",
+          ".write": "auth != null && auth.uid === 'ST02LABMASTER000000000000000' && root.child('masterAccess/v1').child(auth.uid).val() === true && newData.exists() && newData.child('revision').val() === (data.exists() ? data.child('revision').val() + 1 : 1)",
+          ".validate": "newData.getPriority() === null && newData.hasChildren([\"revision\"]) && newData.child('revision').val() === (data.exists() ? data.child('revision').val() + 1 : 1)",
+          "revision": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
+          },
+          "data": {
+            ".validate": "newData.getPriority() === null",
+            "entries": {
+              ".validate": "newData.getPriority() === null && newData.hasChildren()",
+              "$item": {
+                ".validate": "newData.getPriority() === null && newData.hasChildren([\"homebrew\", \"label\", \"category\", \"price\", \"note\", \"status\", \"favorite\"]) && $item.matches(/^[A-Za-z0-9_-]{1,80}$/) && $item !== '__proto__' && $item !== 'constructor' && $item !== 'prototype' && (newData.child(\"homebrew\").val() === false || (newData.child(\"label\").val().length > 0 && newData.child(\"category\").val().length > 0))",
+                "homebrew": {
+                  ".validate": "newData.isBoolean()"
+                },
+                "label": {
+                  ".validate": "newData.isString() && newData.val().length <= 100"
+                },
+                "category": {
+                  ".validate": "(newData.val() === '' || newData.val() === 'Armi e munizioni' || newData.val() === 'Armature e scudi' || newData.val() === 'Equipaggiamento' || newData.val() === 'Alchimia' || newData.val() === 'Strumenti' || newData.val() === 'Abbigliamento' || newData.val() === 'Vitto e alloggio' || newData.val() === 'Trasporti' || newData.val() === 'Prestazioni' || newData.val() === 'Cure' || newData.val() === 'Magia' || newData.val() === 'Beni commerciali')"
+                },
+                "price": {
+                  ".validate": "newData.isString() && newData.val().length <= 65"
+                },
+                "note": {
+                  ".validate": "newData.isString() && newData.val().length <= 500"
+                },
+                "status": {
+                  ".validate": "(newData.val() === '' || newData.val() === 'Da verificare' || newData.val() === 'Disponibile' || newData.val() === 'Non disponibile')"
+                },
+                "favorite": {
+                  ".validate": "newData.isBoolean()"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "npcs": {
+          ".read": "auth != null && auth.uid === 'ST02LABMASTER000000000000000' && root.child('masterAccess/v1').child(auth.uid).val() === true",
+          ".write": "auth != null && auth.uid === 'ST02LABMASTER000000000000000' && root.child('masterAccess/v1').child(auth.uid).val() === true && newData.exists() && newData.child('revision').val() === (data.exists() ? data.child('revision').val() + 1 : 1) && newData.child('mutation/id').val() !== data.child('mutation/id').val() && (newData.child('mutation/kind').val() !== 'save' || newData.hasChild('data/entries')) && (data.exists() || newData.child('mutation/kind').val() !== 'delete')",
+          ".validate": "newData.getPriority() === null && newData.hasChildren([\"revision\", \"mutation\"]) && newData.child('revision').val() === (data.exists() ? data.child('revision').val() + 1 : 1) && newData.child('mutation/id').val() !== data.child('mutation/id').val() && (newData.child('mutation/kind').val() !== 'save' || newData.hasChild('data/entries')) && (data.exists() || newData.child('mutation/kind').val() !== 'delete')",
+          "revision": {
+            ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
+          },
+          "mutation": {
+            ".validate": "newData.getPriority() === null && newData.hasChildren([\"id\", \"kind\"])",
+            "id": {
+              ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[0-9a-f]{32}$/)"
+            },
+            "kind": {
+              ".validate": "newData.getPriority() === null && (newData.val() === 'save' || newData.val() === 'delete' || newData.val() === 'restore')"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "data": {
+            ".validate": "newData.getPriority() === null && newData.hasChildren([\"entries\"])",
+            "entries": {
+              ".validate": "newData.getPriority() === null && newData.hasChildren()",
+              "$slot": {
+                ".validate": "newData.getPriority() === null && newData.hasChildren([\"name\", \"id\"]) && $slot.matches(/^n[0-3][0-9]{2}$/) && newData.child('id').val().beginsWith($slot + '-') && (!data.exists() || newData.child('id').val() === data.child('id').val() || newData.parent().parent().parent().child('mutation/kind').val() === 'restore')",
+                "id": {
+                  ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^n[0-3][0-9]{2}-[0-9a-f]{32}$/)"
+                },
+                "name": {
+                  ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 120 && !newData.val().contains('\\n') && !newData.val().contains('\\r') && !newData.val().contains('\\t') && !newData.val().matches(/^[                　﻿]*$/)"
+                },
+                "race": {
+                  ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 80 && !newData.val().contains('\\n') && !newData.val().contains('\\r') && !newData.val().contains('\\t') && !newData.val().matches(/^[                　﻿]*$/)"
+                },
+                "sex": {
+                  ".validate": "newData.getPriority() === null && (newData.val() === 'Maschile' || newData.val() === 'Femminile')"
+                },
+                "age": {
+                  ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 64 && !newData.val().contains('\\n') && !newData.val().contains('\\r') && !newData.val().contains('\\t') && !newData.val().matches(/^[                　﻿]*$/)"
+                },
+                "location": {
+                  ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 120 && !newData.val().contains('\\n') && !newData.val().contains('\\r') && !newData.val().contains('\\t') && !newData.val().matches(/^[                　﻿]*$/)"
+                },
+                "occupation": {
+                  ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 120 && !newData.val().contains('\\n') && !newData.val().contains('\\r') && !newData.val().contains('\\t') && !newData.val().matches(/^[                　﻿]*$/)"
+                },
+                "notes": {
+                  ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 700"
+                },
+                "$other": {
+                  ".validate": false
+                }
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "campaignContext": {
+      "v1": {
+        "place": {
+          ".read": "(auth != null && auth.uid === 'ST02LABMASTER000000000000000' && root.child('masterAccess/v1').child(auth.uid).val() === true) || (auth != null && root.child('campaign/v1/master').child('bindings').child(auth.uid).isString() && root.child('campaign/v1/master').child('owners').child(root.child('campaign/v1/master').child('bindings').child(auth.uid).val()).val() === auth.uid && root.child('campaign/v1/master').child('players').child(root.child('campaign/v1/master').child('bindings').child(auth.uid).val()).child('active').val() === true)",
+          ".write": "(auth != null && auth.uid === 'ST02LABMASTER000000000000000' && root.child('masterAccess/v1').child(auth.uid).val() === true) && (!newData.exists() || (root.child('masterContent/v1/pressure').child('data/current').isString() && root.child('masterContent/v1/pressure').child('data/current').val() !== '' && newData.parent().parent().parent().child('masterContent/v1/pressure').child('data/current').val() !== '' && newData.parent().parent().parent().child('masterContent/v1/pressure').child('revision').val() === root.child('masterContent/v1/pressure').child('revision').val() + 1 && newData.parent().parent().parent().child('masterContent/v1/pressure').child('sharingRevision').val() === newData.parent().parent().parent().child('masterContent/v1/pressure').child('revision').val() && (newData.parent().parent().parent().child('masterContent/v1/pressure').child('data/current').val() === root.child('masterContent/v1/pressure').child('data/current').val() || (data.hasChild('label') && newData.child('label').val() === data.child('label').val()))))",
+          ".validate": "newData.getPriority() === null && newData.hasChildren([\"label\"]) && root.child('masterContent/v1/pressure').child('data/current').isString() && root.child('masterContent/v1/pressure').child('data/current').val() !== '' && newData.parent().parent().parent().child('masterContent/v1/pressure').child('data/current').val() !== '' && newData.parent().parent().parent().child('masterContent/v1/pressure').child('revision').val() === root.child('masterContent/v1/pressure').child('revision').val() + 1 && newData.parent().parent().parent().child('masterContent/v1/pressure').child('sharingRevision').val() === newData.parent().parent().parent().child('masterContent/v1/pressure').child('revision').val() && (newData.parent().parent().parent().child('masterContent/v1/pressure').child('data/current').val() === root.child('masterContent/v1/pressure').child('data/current').val() || (data.hasChild('label') && newData.child('label').val() === data.child('label').val()))",
+          "label": {
+            ".validate": "newData.isString() && newData.val().length <= 100 && newData.val().matches(/.*[^ \\t\\r\\n].*/)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "rituals": {
+      "v1": {
+        ".read": "auth != null && auth.uid === 'ST02LABMASTER000000000000000' && root.child('masterAccess/v1').child(auth.uid).val() === true",
+        "$ritual": {
+          ".write": "((auth != null && auth.uid === 'ST02LABMASTER000000000000000' && root.child('masterAccess/v1').child(auth.uid).val() === true) && (newData.exists()) && ((root.child('campaign/v1/master/current').child('state').val() === 'active') && (root.child('campaign/v1/master/current').child('id').val() === newData.child('sessionId').val())) && ((newData.parent().parent().parent().child('campaign/v1/master/current').child('state').val() === 'active') && (newData.parent().parent().parent().child('campaign/v1/master/current').child('id').val() === newData.child('sessionId').val())) && (((!data.exists()) && (newData.child('phase').val() === 'open') && (newData.child('revision').val() === 1) && ((!newData.child('participants/celebrant').child('acceptedRevision').exists()) && (!newData.child('participants/assistant1').child('acceptedRevision').exists()) && (!newData.child('participants/assistant2').child('acceptedRevision').exists())) && (((!newData.child('participants/celebrant').exists()) || ((newData.parent().parent().parent().child('campaign/v1/master').child('bindings').child(newData.child('participants/celebrant').child('uid').val()).val() === newData.child('participants/celebrant').child('pg').val()) && (newData.parent().parent().parent().child('campaign/v1/master').child('owners').child(newData.child('participants/celebrant').child('pg').val()).val() === newData.child('participants/celebrant').child('uid').val()) && (newData.parent().parent().parent().child('campaign/v1/master').child('players').child(newData.child('participants/celebrant').child('pg').val()).child('active').val() === true) && (newData.parent().parent().parent().child('campaign/v1/master').child('current/attendance').child(newData.child('participants/celebrant').child('pg').val()).val() === true))) && ((!newData.child('participants/assistant1').exists()) || ((newData.parent().parent().parent().child('campaign/v1/master').child('bindings').child(newData.child('participants/assistant1').child('uid').val()).val() === newData.child('participants/assistant1').child('pg').val()) && (newData.parent().parent().parent().child('campaign/v1/master').child('owners').child(newData.child('participants/assistant1').child('pg').val()).val() === newData.child('participants/assistant1').child('uid').val()) && (newData.parent().parent().parent().child('campaign/v1/master').child('players').child(newData.child('participants/assistant1').child('pg').val()).child('active').val() === true) && (newData.parent().parent().parent().child('campaign/v1/master').child('current/attendance').child(newData.child('participants/assistant1').child('pg').val()).val() === true))) && ((!newData.child('participants/assistant2').exists()) || ((newData.parent().parent().parent().child('campaign/v1/master').child('bindings').child(newData.child('participants/assistant2').child('uid').val()).val() === newData.child('participants/assistant2').child('pg').val()) && (newData.parent().parent().parent().child('campaign/v1/master').child('owners').child(newData.child('participants/assistant2').child('pg').val()).val() === newData.child('participants/assistant2').child('uid').val()) && (newData.parent().parent().parent().child('campaign/v1/master').child('players').child(newData.child('participants/assistant2').child('pg').val()).child('active').val() === true) && (newData.parent().parent().parent().child('campaign/v1/master').child('current/attendance').child(newData.child('participants/assistant2').child('pg').val()).val() === true))))) || ((data.child('phase').val() === 'open') && ((newData.child('sessionId').val() === data.child('sessionId').val())) && (((newData.child('phase').val() === 'open') && (newData.child('revision').val() === data.child('revision').val() + 1) && ((!newData.child('participants/celebrant').child('acceptedRevision').exists()) && (!newData.child('participants/assistant1').child('acceptedRevision').exists()) && (!newData.child('participants/assistant2').child('acceptedRevision').exists())) && (((!newData.child('participants/celebrant').exists()) || ((newData.parent().parent().parent().child('campaign/v1/master').child('bindings').child(newData.child('participants/celebrant').child('uid').val()).val() === newData.child('participants/celebrant').child('pg').val()) && (newData.parent().parent().parent().child('campaign/v1/master').child('owners').child(newData.child('participants/celebrant').child('pg').val()).val() === newData.child('participants/celebrant').child('uid').val()) && (newData.parent().parent().parent().child('campaign/v1/master').child('players').child(newData.child('participants/celebrant').child('pg').val()).child('active').val() === true) && (newData.parent().parent().parent().child('campaign/v1/master').child('current/attendance').child(newData.child('participants/celebrant').child('pg').val()).val() === true))) && ((!newData.child('participants/assistant1').exists()) || ((newData.parent().parent().parent().child('campaign/v1/master').child('bindings').child(newData.child('participants/assistant1').child('uid').val()).val() === newData.child('participants/assistant1').child('pg').val()) && (newData.parent().parent().parent().child('campaign/v1/master').child('owners').child(newData.child('participants/assistant1').child('pg').val()).val() === newData.child('participants/assistant1').child('uid').val()) && (newData.parent().parent().parent().child('campaign/v1/master').child('players').child(newData.child('participants/assistant1').child('pg').val()).child('active').val() === true) && (newData.parent().parent().parent().child('campaign/v1/master').child('current/attendance').child(newData.child('participants/assistant1').child('pg').val()).val() === true))) && ((!newData.child('participants/assistant2').exists()) || ((newData.parent().parent().parent().child('campaign/v1/master').child('bindings').child(newData.child('participants/assistant2').child('uid').val()).val() === newData.child('participants/assistant2').child('pg').val()) && (newData.parent().parent().parent().child('campaign/v1/master').child('owners').child(newData.child('participants/assistant2').child('pg').val()).val() === newData.child('participants/assistant2').child('uid').val()) && (newData.parent().parent().parent().child('campaign/v1/master').child('players').child(newData.child('participants/assistant2').child('pg').val()).child('active').val() === true) && (newData.parent().parent().parent().child('campaign/v1/master').child('current/attendance').child(newData.child('participants/assistant2').child('pg').val()).val() === true))))) || ((newData.child('phase').val() === 'cancelled') && ((newData.child('revision').val() === data.child('revision').val()) && (newData.child('spell').val() === data.child('spell').val()) && (newData.child('level').val() === data.child('level').val()) && (newData.child('slot').val() === data.child('slot').val()) && (newData.child('total').val() === data.child('total').val()) && (newData.child('participants/celebrant/pg').val() === data.child('participants/celebrant/pg').val()) && (newData.child('participants/celebrant/uid').val() === data.child('participants/celebrant/uid').val()) && (newData.child('participants/celebrant/share').val() === data.child('participants/celebrant/share').val()) && (newData.child('participants/celebrant/acceptedRevision').val() === data.child('participants/celebrant/acceptedRevision').val()) && (newData.child('participants/assistant1/pg').val() === data.child('participants/assistant1/pg').val()) && (newData.child('participants/assistant1/uid').val() === data.child('participants/assistant1/uid').val()) && (newData.child('participants/assistant1/share').val() === data.child('participants/assistant1/share').val()) && (newData.child('participants/assistant1/acceptedRevision').val() === data.child('participants/assistant1/acceptedRevision').val()) && (newData.child('participants/assistant2/pg').val() === data.child('participants/assistant2/pg').val()) && (newData.child('participants/assistant2/uid').val() === data.child('participants/assistant2/uid').val()) && (newData.child('participants/assistant2/share').val() === data.child('participants/assistant2/share').val()) && (newData.child('participants/assistant2/acceptedRevision').val() === data.child('participants/assistant2/acceptedRevision').val()))) || ((newData.child('phase').val() === 'resolved') && ((newData.child('revision').val() === data.child('revision').val()) && (newData.child('spell').val() === data.child('spell').val()) && (newData.child('level').val() === data.child('level').val()) && (newData.child('slot').val() === data.child('slot').val()) && (newData.child('total').val() === data.child('total').val()) && (newData.child('participants/celebrant/pg').val() === data.child('participants/celebrant/pg').val()) && (newData.child('participants/celebrant/uid').val() === data.child('participants/celebrant/uid').val()) && (newData.child('participants/celebrant/share').val() === data.child('participants/celebrant/share').val()) && (newData.child('participants/celebrant/acceptedRevision').val() === data.child('participants/celebrant/acceptedRevision').val()) && (newData.child('participants/assistant1/pg').val() === data.child('participants/assistant1/pg').val()) && (newData.child('participants/assistant1/uid').val() === data.child('participants/assistant1/uid').val()) && (newData.child('participants/assistant1/share').val() === data.child('participants/assistant1/share').val()) && (newData.child('participants/assistant1/acceptedRevision').val() === data.child('participants/assistant1/acceptedRevision').val()) && (newData.child('participants/assistant2/pg').val() === data.child('participants/assistant2/pg').val()) && (newData.child('participants/assistant2/uid').val() === data.child('participants/assistant2/uid').val()) && (newData.child('participants/assistant2/share').val() === data.child('participants/assistant2/share').val()) && (newData.child('participants/assistant2/acceptedRevision').val() === data.child('participants/assistant2/acceptedRevision').val())) && (((!data.child('participants/celebrant').exists()) || (data.child('participants/celebrant').child('acceptedRevision').val() === data.child('revision').val())) && ((!data.child('participants/assistant1').exists()) || (data.child('participants/assistant1').child('acceptedRevision').val() === data.child('revision').val())) && ((!data.child('participants/assistant2').exists()) || (data.child('participants/assistant2').child('acceptedRevision').val() === data.child('revision').val()))) && (((!newData.child('participants/celebrant').exists()) || ((newData.parent().parent().parent().child('campaign/v1/master').child('bindings').child(newData.child('participants/celebrant').child('uid').val()).val() === newData.child('participants/celebrant').child('pg').val()) && (newData.parent().parent().parent().child('campaign/v1/master').child('owners').child(newData.child('participants/celebrant').child('pg').val()).val() === newData.child('participants/celebrant').child('uid').val()) && (newData.parent().parent().parent().child('campaign/v1/master').child('players').child(newData.child('participants/celebrant').child('pg').val()).child('active').val() === true) && (newData.parent().parent().parent().child('campaign/v1/master').child('current/attendance').child(newData.child('participants/celebrant').child('pg').val()).val() === true))) && ((!newData.child('participants/assistant1').exists()) || ((newData.parent().parent().parent().child('campaign/v1/master').child('bindings').child(newData.child('participants/assistant1').child('uid').val()).val() === newData.child('participants/assistant1').child('pg').val()) && (newData.parent().parent().parent().child('campaign/v1/master').child('owners').child(newData.child('participants/assistant1').child('pg').val()).val() === newData.child('participants/assistant1').child('uid').val()) && (newData.parent().parent().parent().child('campaign/v1/master').child('players').child(newData.child('participants/assistant1').child('pg').val()).child('active').val() === true) && (newData.parent().parent().parent().child('campaign/v1/master').child('current/attendance').child(newData.child('participants/assistant1').child('pg').val()).val() === true))) && ((!newData.child('participants/assistant2').exists()) || ((newData.parent().parent().parent().child('campaign/v1/master').child('bindings').child(newData.child('participants/assistant2').child('uid').val()).val() === newData.child('participants/assistant2').child('pg').val()) && (newData.parent().parent().parent().child('campaign/v1/master').child('owners').child(newData.child('participants/assistant2').child('pg').val()).val() === newData.child('participants/assistant2').child('uid').val()) && (newData.parent().parent().parent().child('campaign/v1/master').child('players').child(newData.child('participants/assistant2').child('pg').val()).child('active').val() === true) && (newData.parent().parent().parent().child('campaign/v1/master').child('current/attendance').child(newData.child('participants/assistant2').child('pg').val()).val() === true))))))))) && ((!newData.child('participants/celebrant').exists()) || ((newData.child('phase').val() === 'cancelled') && (!newData.parent().parent().parent().child('rituals/inboxV1').child(newData.child('participants/celebrant').child('pg').val()).child(newData.child('participants/celebrant').child('uid').val()).child($ritual).exists())) || ((newData.child('phase').val() !== 'cancelled') && (newData.parent().parent().parent().child('rituals/inboxV1').child(newData.child('participants/celebrant').child('pg').val()).child(newData.child('participants/celebrant').child('uid').val()).child($ritual).child('seat').val() === 'celebrant') && (newData.parent().parent().parent().child('rituals/inboxV1').child(newData.child('participants/celebrant').child('pg').val()).child(newData.child('participants/celebrant').child('uid').val()).child($ritual).child('phase').val() === newData.child('phase').val()) && (newData.parent().parent().parent().child('rituals/inboxV1').child(newData.child('participants/celebrant').child('pg').val()).child(newData.child('participants/celebrant').child('uid').val()).child($ritual).child('revision').val() === newData.child('revision').val()))) && ((!newData.child('participants/assistant1').exists()) || ((newData.child('phase').val() === 'cancelled') && (!newData.parent().parent().parent().child('rituals/inboxV1').child(newData.child('participants/assistant1').child('pg').val()).child(newData.child('participants/assistant1').child('uid').val()).child($ritual).exists())) || ((newData.child('phase').val() !== 'cancelled') && (newData.parent().parent().parent().child('rituals/inboxV1').child(newData.child('participants/assistant1').child('pg').val()).child(newData.child('participants/assistant1').child('uid').val()).child($ritual).child('seat').val() === 'assistant1') && (newData.parent().parent().parent().child('rituals/inboxV1').child(newData.child('participants/assistant1').child('pg').val()).child(newData.child('participants/assistant1').child('uid').val()).child($ritual).child('phase').val() === newData.child('phase').val()) && (newData.parent().parent().parent().child('rituals/inboxV1').child(newData.child('participants/assistant1').child('pg').val()).child(newData.child('participants/assistant1').child('uid').val()).child($ritual).child('revision').val() === newData.child('revision').val()))) && ((!newData.child('participants/assistant2').exists()) || ((newData.child('phase').val() === 'cancelled') && (!newData.parent().parent().parent().child('rituals/inboxV1').child(newData.child('participants/assistant2').child('pg').val()).child(newData.child('participants/assistant2').child('uid').val()).child($ritual).exists())) || ((newData.child('phase').val() !== 'cancelled') && (newData.parent().parent().parent().child('rituals/inboxV1').child(newData.child('participants/assistant2').child('pg').val()).child(newData.child('participants/assistant2').child('uid').val()).child($ritual).child('seat').val() === 'assistant2') && (newData.parent().parent().parent().child('rituals/inboxV1').child(newData.child('participants/assistant2').child('pg').val()).child(newData.child('participants/assistant2').child('uid').val()).child($ritual).child('phase').val() === newData.child('phase').val()) && (newData.parent().parent().parent().child('rituals/inboxV1').child(newData.child('participants/assistant2').child('pg').val()).child(newData.child('participants/assistant2').child('uid').val()).child($ritual).child('revision').val() === newData.child('revision').val()))) && ((!data.child('participants/celebrant').exists()) || (!newData.parent().parent().parent().child('rituals/inboxV1').child(data.child('participants/celebrant').child('pg').val()).child(data.child('participants/celebrant').child('uid').val()).child($ritual).exists()) || ((newData.child('phase').val() !== 'cancelled') && (((newData.child('participants/celebrant').child('pg').val() === data.child('participants/celebrant').child('pg').val()) && (newData.child('participants/celebrant').child('uid').val() === data.child('participants/celebrant').child('uid').val())) || ((newData.child('participants/assistant1').child('pg').val() === data.child('participants/celebrant').child('pg').val()) && (newData.child('participants/assistant1').child('uid').val() === data.child('participants/celebrant').child('uid').val())) || ((newData.child('participants/assistant2').child('pg').val() === data.child('participants/celebrant').child('pg').val()) && (newData.child('participants/assistant2').child('uid').val() === data.child('participants/celebrant').child('uid').val()))))) && ((!data.child('participants/assistant1').exists()) || (!newData.parent().parent().parent().child('rituals/inboxV1').child(data.child('participants/assistant1').child('pg').val()).child(data.child('participants/assistant1').child('uid').val()).child($ritual).exists()) || ((newData.child('phase').val() !== 'cancelled') && (((newData.child('participants/celebrant').child('pg').val() === data.child('participants/assistant1').child('pg').val()) && (newData.child('participants/celebrant').child('uid').val() === data.child('participants/assistant1').child('uid').val())) || ((newData.child('participants/assistant1').child('pg').val() === data.child('participants/assistant1').child('pg').val()) && (newData.child('participants/assistant1').child('uid').val() === data.child('participants/assistant1').child('uid').val())) || ((newData.child('participants/assistant2').child('pg').val() === data.child('participants/assistant1').child('pg').val()) && (newData.child('participants/assistant2').child('uid').val() === data.child('participants/assistant1').child('uid').val()))))) && ((!data.child('participants/assistant2').exists()) || (!newData.parent().parent().parent().child('rituals/inboxV1').child(data.child('participants/assistant2').child('pg').val()).child(data.child('participants/assistant2').child('uid').val()).child($ritual).exists()) || ((newData.child('phase').val() !== 'cancelled') && (((newData.child('participants/celebrant').child('pg').val() === data.child('participants/assistant2').child('pg').val()) && (newData.child('participants/celebrant').child('uid').val() === data.child('participants/assistant2').child('uid').val())) || ((newData.child('participants/assistant1').child('pg').val() === data.child('participants/assistant2').child('pg').val()) && (newData.child('participants/assistant1').child('uid').val() === data.child('participants/assistant2').child('uid').val())) || ((newData.child('participants/assistant2').child('pg').val() === data.child('participants/assistant2').child('pg').val()) && (newData.child('participants/assistant2').child('uid').val() === data.child('participants/assistant2').child('uid').val()))))) && (!newData.child('participants/celebrant').child('declaredRevision').exists()) && (!newData.child('participants/assistant1').child('declaredRevision').exists()) && (!newData.child('participants/assistant2').child('declaredRevision').exists())",
+          ".validate": "newData.getPriority() === null && newData.hasChildren([\"sessionId\", \"phase\", \"revision\", \"spell\", \"level\", \"slot\", \"total\", \"participants\"]) && ($ritual.matches(/^[0-9a-f]{32}$/)) && (((!newData.child('participants/assistant2').exists()) || (newData.child('participants/assistant1').exists())) && ((!newData.child('participants/assistant1').exists()) || (newData.child('participants/celebrant').child('pg').val() !== newData.child('participants/assistant1').child('pg').val())) && ((!newData.child('participants/assistant2').exists()) || ((newData.child('participants/celebrant').child('pg').val() !== newData.child('participants/assistant2').child('pg').val()) && (newData.child('participants/assistant1').child('pg').val() !== newData.child('participants/assistant2').child('pg').val()))) && (newData.child('total').val() === (newData.child('participants/celebrant').exists() ? newData.child('participants/celebrant').child('share').val() : 0) + (newData.child('participants/assistant1').exists() ? newData.child('participants/assistant1').child('share').val() : 0) + (newData.child('participants/assistant2').exists() ? newData.child('participants/assistant2').child('share').val() : 0)) && (newData.child('total').val() === (newData.child('slot').val() === 0 ? 1 : newData.child('slot').val())) && ((newData.child('phase').val() === 'resolved') === newData.child('preparation').exists()))",
+          "sessionId": {
+            ".read": "((data.parent().child('phase').val() === 'resolved') || ((root.child('campaign/v1/master/current').child('state').val() === 'active') && (root.child('campaign/v1/master/current').child('id').val() === data.parent().child('sessionId').val()))) && (((auth != null) && (data.parent().child('participants/celebrant').exists()) && (data.parent().child('participants/celebrant').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().child('participants/celebrant').child('uid').val()).val() === data.parent().child('participants/celebrant').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().child('participants/celebrant').child('pg').val()).val() === data.parent().child('participants/celebrant').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().child('participants/celebrant').child('pg').val()).child('active').val() === true))) || ((auth != null) && (data.parent().child('participants/assistant1').exists()) && (data.parent().child('participants/assistant1').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().child('participants/assistant1').child('uid').val()).val() === data.parent().child('participants/assistant1').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().child('participants/assistant1').child('pg').val()).val() === data.parent().child('participants/assistant1').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().child('participants/assistant1').child('pg').val()).child('active').val() === true))) || ((auth != null) && (data.parent().child('participants/assistant2').exists()) && (data.parent().child('participants/assistant2').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().child('participants/assistant2').child('uid').val()).val() === data.parent().child('participants/assistant2').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().child('participants/assistant2').child('pg').val()).val() === data.parent().child('participants/assistant2').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().child('participants/assistant2').child('pg').val()).child('active').val() === true))))",
+            ".validate": "(newData.getPriority() === null) && ((newData.isString()) && (newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/) && newData.val() !== '__proto__' && newData.val() !== 'constructor' && newData.val() !== 'prototype') && (!newData.val().matches(/^[0-9]+$/)))"
+          },
+          "phase": {
+            ".read": "((data.parent().child('phase').val() === 'resolved') || ((root.child('campaign/v1/master/current').child('state').val() === 'active') && (root.child('campaign/v1/master/current').child('id').val() === data.parent().child('sessionId').val()))) && (((auth != null) && (data.parent().child('participants/celebrant').exists()) && (data.parent().child('participants/celebrant').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().child('participants/celebrant').child('uid').val()).val() === data.parent().child('participants/celebrant').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().child('participants/celebrant').child('pg').val()).val() === data.parent().child('participants/celebrant').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().child('participants/celebrant').child('pg').val()).child('active').val() === true))) || ((auth != null) && (data.parent().child('participants/assistant1').exists()) && (data.parent().child('participants/assistant1').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().child('participants/assistant1').child('uid').val()).val() === data.parent().child('participants/assistant1').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().child('participants/assistant1').child('pg').val()).val() === data.parent().child('participants/assistant1').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().child('participants/assistant1').child('pg').val()).child('active').val() === true))) || ((auth != null) && (data.parent().child('participants/assistant2').exists()) && (data.parent().child('participants/assistant2').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().child('participants/assistant2').child('uid').val()).val() === data.parent().child('participants/assistant2').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().child('participants/assistant2').child('pg').val()).val() === data.parent().child('participants/assistant2').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().child('participants/assistant2').child('pg').val()).child('active').val() === true))))",
+            ".validate": "(newData.getPriority() === null) && ((newData.val() === 'open' || newData.val() === 'cancelled' || newData.val() === 'resolved'))"
+          },
+          "revision": {
+            ".read": "((data.parent().child('phase').val() === 'resolved') || ((root.child('campaign/v1/master/current').child('state').val() === 'active') && (root.child('campaign/v1/master/current').child('id').val() === data.parent().child('sessionId').val()))) && (((auth != null) && (data.parent().child('participants/celebrant').exists()) && (data.parent().child('participants/celebrant').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().child('participants/celebrant').child('uid').val()).val() === data.parent().child('participants/celebrant').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().child('participants/celebrant').child('pg').val()).val() === data.parent().child('participants/celebrant').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().child('participants/celebrant').child('pg').val()).child('active').val() === true))) || ((auth != null) && (data.parent().child('participants/assistant1').exists()) && (data.parent().child('participants/assistant1').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().child('participants/assistant1').child('uid').val()).val() === data.parent().child('participants/assistant1').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().child('participants/assistant1').child('pg').val()).val() === data.parent().child('participants/assistant1').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().child('participants/assistant1').child('pg').val()).child('active').val() === true))) || ((auth != null) && (data.parent().child('participants/assistant2').exists()) && (data.parent().child('participants/assistant2').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().child('participants/assistant2').child('uid').val()).val() === data.parent().child('participants/assistant2').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().child('participants/assistant2').child('pg').val()).val() === data.parent().child('participants/assistant2').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().child('participants/assistant2').child('pg').val()).child('active').val() === true))))",
+            ".validate": "(newData.getPriority() === null) && (newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991)"
+          },
+          "spell": {
+            ".read": "((data.parent().child('phase').val() === 'resolved') || ((root.child('campaign/v1/master/current').child('state').val() === 'active') && (root.child('campaign/v1/master/current').child('id').val() === data.parent().child('sessionId').val()))) && (((auth != null) && (data.parent().child('participants/celebrant').exists()) && (data.parent().child('participants/celebrant').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().child('participants/celebrant').child('uid').val()).val() === data.parent().child('participants/celebrant').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().child('participants/celebrant').child('pg').val()).val() === data.parent().child('participants/celebrant').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().child('participants/celebrant').child('pg').val()).child('active').val() === true))) || ((auth != null) && (data.parent().child('participants/assistant1').exists()) && (data.parent().child('participants/assistant1').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().child('participants/assistant1').child('uid').val()).val() === data.parent().child('participants/assistant1').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().child('participants/assistant1').child('pg').val()).val() === data.parent().child('participants/assistant1').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().child('participants/assistant1').child('pg').val()).child('active').val() === true))) || ((auth != null) && (data.parent().child('participants/assistant2').exists()) && (data.parent().child('participants/assistant2').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().child('participants/assistant2').child('uid').val()).val() === data.parent().child('participants/assistant2').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().child('participants/assistant2').child('pg').val()).val() === data.parent().child('participants/assistant2').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().child('participants/assistant2').child('pg').val()).child('active').val() === true))))",
+            ".validate": "(newData.getPriority() === null) && ((newData.isString() && newData.val().length <= 120) && (newData.val().length > 0) && (!newData.val().contains('\\n') && !newData.val().contains('\\r') && !newData.val().contains('\\t')) && (!newData.val().beginsWith(' ')) && (!newData.val().endsWith(' ')))"
+          },
+          "level": {
+            ".read": "((data.parent().child('phase').val() === 'resolved') || ((root.child('campaign/v1/master/current').child('state').val() === 'active') && (root.child('campaign/v1/master/current').child('id').val() === data.parent().child('sessionId').val()))) && (((auth != null) && (data.parent().child('participants/celebrant').exists()) && (data.parent().child('participants/celebrant').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().child('participants/celebrant').child('uid').val()).val() === data.parent().child('participants/celebrant').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().child('participants/celebrant').child('pg').val()).val() === data.parent().child('participants/celebrant').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().child('participants/celebrant').child('pg').val()).child('active').val() === true))) || ((auth != null) && (data.parent().child('participants/assistant1').exists()) && (data.parent().child('participants/assistant1').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().child('participants/assistant1').child('uid').val()).val() === data.parent().child('participants/assistant1').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().child('participants/assistant1').child('pg').val()).val() === data.parent().child('participants/assistant1').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().child('participants/assistant1').child('pg').val()).child('active').val() === true))) || ((auth != null) && (data.parent().child('participants/assistant2').exists()) && (data.parent().child('participants/assistant2').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().child('participants/assistant2').child('uid').val()).val() === data.parent().child('participants/assistant2').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().child('participants/assistant2').child('pg').val()).val() === data.parent().child('participants/assistant2').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().child('participants/assistant2').child('pg').val()).child('active').val() === true))))",
+            ".validate": "(newData.getPriority() === null) && ((newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991) && (newData.val() <= 9))"
+          },
+          "slot": {
+            ".read": "((data.parent().child('phase').val() === 'resolved') || ((root.child('campaign/v1/master/current').child('state').val() === 'active') && (root.child('campaign/v1/master/current').child('id').val() === data.parent().child('sessionId').val()))) && (((auth != null) && (data.parent().child('participants/celebrant').exists()) && (data.parent().child('participants/celebrant').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().child('participants/celebrant').child('uid').val()).val() === data.parent().child('participants/celebrant').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().child('participants/celebrant').child('pg').val()).val() === data.parent().child('participants/celebrant').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().child('participants/celebrant').child('pg').val()).child('active').val() === true))) || ((auth != null) && (data.parent().child('participants/assistant1').exists()) && (data.parent().child('participants/assistant1').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().child('participants/assistant1').child('uid').val()).val() === data.parent().child('participants/assistant1').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().child('participants/assistant1').child('pg').val()).val() === data.parent().child('participants/assistant1').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().child('participants/assistant1').child('pg').val()).child('active').val() === true))) || ((auth != null) && (data.parent().child('participants/assistant2').exists()) && (data.parent().child('participants/assistant2').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().child('participants/assistant2').child('uid').val()).val() === data.parent().child('participants/assistant2').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().child('participants/assistant2').child('pg').val()).val() === data.parent().child('participants/assistant2').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().child('participants/assistant2').child('pg').val()).child('active').val() === true))))",
+            ".validate": "(newData.getPriority() === null) && ((newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991) && (newData.val() <= 9))"
+          },
+          "total": {
+            ".validate": "(newData.getPriority() === null) && ((newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991) && (newData.val() <= 9))"
+          },
+          "participants": {
+            ".validate": "newData.getPriority() === null && newData.hasChildren([\"celebrant\"])",
+            "celebrant": {
+              ".read": "((auth != null) && (data.exists()) && (data.child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.child('uid').val()).val() === data.child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.child('pg').val()).val() === data.child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.child('pg').val()).child('active').val() === true))) && ((data.parent().parent().child('phase').val() === 'resolved') || ((root.child('campaign/v1/master/current').child('state').val() === 'active') && (root.child('campaign/v1/master/current').child('id').val() === data.parent().parent().child('sessionId').val())))",
+              ".validate": "newData.getPriority() === null && newData.hasChildren([\"pg\", \"uid\", \"share\"])",
+              "pg": {
+                ".validate": "(newData.getPriority() === null) && ((newData.isString()) && (newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/) && newData.val() !== '__proto__' && newData.val() !== 'constructor' && newData.val() !== 'prototype') && (!newData.val().matches(/^[0-9]+$/)))"
+              },
+              "uid": {
+                ".validate": "(newData.getPriority() === null) && ((newData.isString()) && (newData.val().matches(/^[A-Za-z0-9_-]{1,128}$/)) && (!newData.val().matches(/^[0-9]+$/)) && (!newData.val().beginsWith('local-test-')) && (newData.val() !== 'constructor') && (newData.val() !== 'prototype') && (newData.val() !== '__proto__'))"
+              },
+              "share": {
+                ".validate": "(newData.getPriority() === null) && ((newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991) && (newData.val() <= 9))"
+              },
+              "acceptedRevision": {
+                ".write": "((((!data.exists()) && ((auth != null) && (newData.parent().exists()) && (newData.parent().child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(newData.parent().child('uid').val()).val() === newData.parent().child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(newData.parent().child('pg').val()).val() === newData.parent().child('uid').val()) && (root.child('campaign/v1/master').child('players').child(newData.parent().child('pg').val()).child('active').val() === true))) && (newData.parent().parent().parent().child('phase').val() === 'open') && ((root.child('campaign/v1/master/current').child('state').val() === 'active') && (root.child('campaign/v1/master/current').child('id').val() === newData.parent().parent().parent().child('sessionId').val())) && ((root.child('campaign/v1/master').child('bindings').child(newData.parent().child('uid').val()).val() === newData.parent().child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(newData.parent().child('pg').val()).val() === newData.parent().child('uid').val()) && (root.child('campaign/v1/master').child('players').child(newData.parent().child('pg').val()).child('active').val() === true) && (root.child('campaign/v1/master').child('current/attendance').child(newData.parent().child('pg').val()).val() === true)) && (newData.val() === newData.parent().parent().parent().child('revision').val())) && (newData.parent().parent().parent().parent().parent().parent().child('rituals/inboxV1').child(newData.parent().child('pg').val()).child(newData.parent().child('uid').val()).child($ritual).child('acceptedRevision').val() === newData.val())) && (newData.parent().parent().parent().parent().parent().parent().child('rituals/inboxV1').child(newData.parent().child('pg').val()).child(newData.parent().child('uid').val()).child($ritual).child('acceptedRevision').val() === newData.val())) && (newData.parent().parent().parent().parent().parent().parent().child('rituals/inboxV1').child(newData.parent().child('pg').val()).child(newData.parent().child('uid').val()).child($ritual).child('acceptedRevision').val() === newData.val())",
+                ".validate": "(newData.getPriority() === null) && ((newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991) && (newData.val() === newData.parent().parent().parent().child('revision').val()))"
+              },
+              "$other": {
+                ".validate": false
+              },
+              "declaredRevision": {
+                ".write": "(!data.exists()) && ((auth != null) && (newData.parent().exists()) && (newData.parent().child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(newData.parent().child('uid').val()).val() === newData.parent().child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(newData.parent().child('pg').val()).val() === newData.parent().child('uid').val()) && (root.child('campaign/v1/master').child('players').child(newData.parent().child('pg').val()).child('active').val() === true))) && (newData.parent().parent().parent().child('phase').val() === 'resolved') && (newData.val() === newData.parent().parent().parent().child('revision').val()) && (newData.parent().parent().parent().parent().parent().parent().child('rituals/inboxV1').child(newData.parent().child('pg').val()).child(newData.parent().child('uid').val()).child($ritual).child('declaredRevision').val() === newData.val())",
+                ".validate": "(newData.getPriority() === null) && ((newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991) && (newData.val() === newData.parent().parent().parent().child('revision').val()))"
+              }
+            },
+            "assistant1": {
+              ".read": "((auth != null) && (data.exists()) && (data.child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.child('uid').val()).val() === data.child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.child('pg').val()).val() === data.child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.child('pg').val()).child('active').val() === true))) && ((data.parent().parent().child('phase').val() === 'resolved') || ((root.child('campaign/v1/master/current').child('state').val() === 'active') && (root.child('campaign/v1/master/current').child('id').val() === data.parent().parent().child('sessionId').val())))",
+              ".validate": "newData.getPriority() === null && newData.hasChildren([\"pg\", \"uid\", \"share\"])",
+              "pg": {
+                ".validate": "(newData.getPriority() === null) && ((newData.isString()) && (newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/) && newData.val() !== '__proto__' && newData.val() !== 'constructor' && newData.val() !== 'prototype') && (!newData.val().matches(/^[0-9]+$/)))"
+              },
+              "uid": {
+                ".validate": "(newData.getPriority() === null) && ((newData.isString()) && (newData.val().matches(/^[A-Za-z0-9_-]{1,128}$/)) && (!newData.val().matches(/^[0-9]+$/)) && (!newData.val().beginsWith('local-test-')) && (newData.val() !== 'constructor') && (newData.val() !== 'prototype') && (newData.val() !== '__proto__'))"
+              },
+              "share": {
+                ".validate": "(newData.getPriority() === null) && ((newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991) && (newData.val() <= 9))"
+              },
+              "acceptedRevision": {
+                ".write": "((((!data.exists()) && ((auth != null) && (newData.parent().exists()) && (newData.parent().child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(newData.parent().child('uid').val()).val() === newData.parent().child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(newData.parent().child('pg').val()).val() === newData.parent().child('uid').val()) && (root.child('campaign/v1/master').child('players').child(newData.parent().child('pg').val()).child('active').val() === true))) && (newData.parent().parent().parent().child('phase').val() === 'open') && ((root.child('campaign/v1/master/current').child('state').val() === 'active') && (root.child('campaign/v1/master/current').child('id').val() === newData.parent().parent().parent().child('sessionId').val())) && ((root.child('campaign/v1/master').child('bindings').child(newData.parent().child('uid').val()).val() === newData.parent().child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(newData.parent().child('pg').val()).val() === newData.parent().child('uid').val()) && (root.child('campaign/v1/master').child('players').child(newData.parent().child('pg').val()).child('active').val() === true) && (root.child('campaign/v1/master').child('current/attendance').child(newData.parent().child('pg').val()).val() === true)) && (newData.val() === newData.parent().parent().parent().child('revision').val())) && (newData.parent().parent().parent().parent().parent().parent().child('rituals/inboxV1').child(newData.parent().child('pg').val()).child(newData.parent().child('uid').val()).child($ritual).child('acceptedRevision').val() === newData.val())) && (newData.parent().parent().parent().parent().parent().parent().child('rituals/inboxV1').child(newData.parent().child('pg').val()).child(newData.parent().child('uid').val()).child($ritual).child('acceptedRevision').val() === newData.val())) && (newData.parent().parent().parent().parent().parent().parent().child('rituals/inboxV1').child(newData.parent().child('pg').val()).child(newData.parent().child('uid').val()).child($ritual).child('acceptedRevision').val() === newData.val())",
+                ".validate": "(newData.getPriority() === null) && ((newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991) && (newData.val() === newData.parent().parent().parent().child('revision').val()))"
+              },
+              "$other": {
+                ".validate": false
+              },
+              "declaredRevision": {
+                ".write": "(!data.exists()) && ((auth != null) && (newData.parent().exists()) && (newData.parent().child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(newData.parent().child('uid').val()).val() === newData.parent().child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(newData.parent().child('pg').val()).val() === newData.parent().child('uid').val()) && (root.child('campaign/v1/master').child('players').child(newData.parent().child('pg').val()).child('active').val() === true))) && (newData.parent().parent().parent().child('phase').val() === 'resolved') && (newData.val() === newData.parent().parent().parent().child('revision').val()) && (newData.parent().parent().parent().parent().parent().parent().child('rituals/inboxV1').child(newData.parent().child('pg').val()).child(newData.parent().child('uid').val()).child($ritual).child('declaredRevision').val() === newData.val())",
+                ".validate": "(newData.getPriority() === null) && ((newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991) && (newData.val() === newData.parent().parent().parent().child('revision').val()))"
+              }
+            },
+            "assistant2": {
+              ".read": "((auth != null) && (data.exists()) && (data.child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.child('uid').val()).val() === data.child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.child('pg').val()).val() === data.child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.child('pg').val()).child('active').val() === true))) && ((data.parent().parent().child('phase').val() === 'resolved') || ((root.child('campaign/v1/master/current').child('state').val() === 'active') && (root.child('campaign/v1/master/current').child('id').val() === data.parent().parent().child('sessionId').val())))",
+              ".validate": "newData.getPriority() === null && newData.hasChildren([\"pg\", \"uid\", \"share\"])",
+              "pg": {
+                ".validate": "(newData.getPriority() === null) && ((newData.isString()) && (newData.val().matches(/^[A-Za-z0-9_-]{1,80}$/) && newData.val() !== '__proto__' && newData.val() !== 'constructor' && newData.val() !== 'prototype') && (!newData.val().matches(/^[0-9]+$/)))"
+              },
+              "uid": {
+                ".validate": "(newData.getPriority() === null) && ((newData.isString()) && (newData.val().matches(/^[A-Za-z0-9_-]{1,128}$/)) && (!newData.val().matches(/^[0-9]+$/)) && (!newData.val().beginsWith('local-test-')) && (newData.val() !== 'constructor') && (newData.val() !== 'prototype') && (newData.val() !== '__proto__'))"
+              },
+              "share": {
+                ".validate": "(newData.getPriority() === null) && ((newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991) && (newData.val() <= 9))"
+              },
+              "acceptedRevision": {
+                ".write": "((((!data.exists()) && ((auth != null) && (newData.parent().exists()) && (newData.parent().child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(newData.parent().child('uid').val()).val() === newData.parent().child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(newData.parent().child('pg').val()).val() === newData.parent().child('uid').val()) && (root.child('campaign/v1/master').child('players').child(newData.parent().child('pg').val()).child('active').val() === true))) && (newData.parent().parent().parent().child('phase').val() === 'open') && ((root.child('campaign/v1/master/current').child('state').val() === 'active') && (root.child('campaign/v1/master/current').child('id').val() === newData.parent().parent().parent().child('sessionId').val())) && ((root.child('campaign/v1/master').child('bindings').child(newData.parent().child('uid').val()).val() === newData.parent().child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(newData.parent().child('pg').val()).val() === newData.parent().child('uid').val()) && (root.child('campaign/v1/master').child('players').child(newData.parent().child('pg').val()).child('active').val() === true) && (root.child('campaign/v1/master').child('current/attendance').child(newData.parent().child('pg').val()).val() === true)) && (newData.val() === newData.parent().parent().parent().child('revision').val())) && (newData.parent().parent().parent().parent().parent().parent().child('rituals/inboxV1').child(newData.parent().child('pg').val()).child(newData.parent().child('uid').val()).child($ritual).child('acceptedRevision').val() === newData.val())) && (newData.parent().parent().parent().parent().parent().parent().child('rituals/inboxV1').child(newData.parent().child('pg').val()).child(newData.parent().child('uid').val()).child($ritual).child('acceptedRevision').val() === newData.val())) && (newData.parent().parent().parent().parent().parent().parent().child('rituals/inboxV1').child(newData.parent().child('pg').val()).child(newData.parent().child('uid').val()).child($ritual).child('acceptedRevision').val() === newData.val())",
+                ".validate": "(newData.getPriority() === null) && ((newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991) && (newData.val() === newData.parent().parent().parent().child('revision').val()))"
+              },
+              "$other": {
+                ".validate": false
+              },
+              "declaredRevision": {
+                ".write": "(!data.exists()) && ((auth != null) && (newData.parent().exists()) && (newData.parent().child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(newData.parent().child('uid').val()).val() === newData.parent().child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(newData.parent().child('pg').val()).val() === newData.parent().child('uid').val()) && (root.child('campaign/v1/master').child('players').child(newData.parent().child('pg').val()).child('active').val() === true))) && (newData.parent().parent().parent().child('phase').val() === 'resolved') && (newData.val() === newData.parent().parent().parent().child('revision').val()) && (newData.parent().parent().parent().parent().parent().parent().child('rituals/inboxV1').child(newData.parent().child('pg').val()).child(newData.parent().child('uid').val()).child($ritual).child('declaredRevision').val() === newData.val())",
+                ".validate": "(newData.getPriority() === null) && ((newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991) && (newData.val() === newData.parent().parent().parent().child('revision').val()))"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "preparation": {
+            ".validate": "newData.getPriority() === null && newData.hasChildren([\"preparedMinutes\", \"allPresentAndQualified\", \"spellAccessible\", \"conditionsAdequate\", \"uninterrupted\"])",
+            "preparedMinutes": {
+              ".validate": "(newData.getPriority() === null) && (newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 10 && newData.val() <= 9007199254740991)"
+            },
+            "allPresentAndQualified": {
+              ".validate": "(newData.getPriority() === null) && (newData.val() === true)"
+            },
+            "spellAccessible": {
+              ".validate": "(newData.getPriority() === null) && (newData.val() === true)"
+            },
+            "conditionsAdequate": {
+              ".read": "((data.parent().parent().child('phase').val() === 'resolved') || ((root.child('campaign/v1/master/current').child('state').val() === 'active') && (root.child('campaign/v1/master/current').child('id').val() === data.parent().parent().child('sessionId').val()))) && (((auth != null) && (data.parent().parent().child('participants/celebrant').exists()) && (data.parent().parent().child('participants/celebrant').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().parent().child('participants/celebrant').child('uid').val()).val() === data.parent().parent().child('participants/celebrant').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().parent().child('participants/celebrant').child('pg').val()).val() === data.parent().parent().child('participants/celebrant').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().parent().child('participants/celebrant').child('pg').val()).child('active').val() === true))))",
+              ".validate": "(newData.getPriority() === null) && (newData.isBoolean())"
+            },
+            "uninterrupted": {
+              ".read": "((data.parent().parent().child('phase').val() === 'resolved') || ((root.child('campaign/v1/master/current').child('state').val() === 'active') && (root.child('campaign/v1/master/current').child('id').val() === data.parent().parent().child('sessionId').val()))) && (((auth != null) && (data.parent().parent().child('participants/celebrant').exists()) && (data.parent().parent().child('participants/celebrant').child('uid').val() === auth.uid) && ((root.child('campaign/v1/master').child('bindings').child(data.parent().parent().child('participants/celebrant').child('uid').val()).val() === data.parent().parent().child('participants/celebrant').child('pg').val()) && (root.child('campaign/v1/master').child('owners').child(data.parent().parent().child('participants/celebrant').child('pg').val()).val() === data.parent().parent().child('participants/celebrant').child('uid').val()) && (root.child('campaign/v1/master').child('players').child(data.parent().parent().child('participants/celebrant').child('pg').val()).child('active').val() === true))))",
+              ".validate": "(newData.getPriority() === null) && (newData.isBoolean())"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "inboxV1": {
+        "$pg": {
+          "$uid": {
+            ".read": "(auth != null) && (auth.uid === $uid) && (root.child('campaign/v1/master').child('bindings').child($uid).val() === $pg) && (root.child('campaign/v1/master').child('owners').child($pg).val() === $uid) && (root.child('campaign/v1/master').child('players').child($pg).child('active').val() === true)",
+            "$id": {
+              ".write": "(auth != null && auth.uid === 'ST02LABMASTER000000000000000' && root.child('masterAccess/v1').child(auth.uid).val() === true) && ((newData.exists()) || ((newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('phase').val() === 'cancelled') || (!(((newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('participants/celebrant').child('pg').val() === $pg) && (newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('participants/celebrant').child('uid').val() === $uid)) || ((newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('participants/assistant1').child('pg').val() === $pg) && (newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('participants/assistant1').child('uid').val() === $uid)) || ((newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('participants/assistant2').child('pg').val() === $pg) && (newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('participants/assistant2').child('uid').val() === $uid))))))",
+              ".validate": "newData.getPriority() === null && newData.hasChildren([\"sessionId\", \"phase\", \"revision\", \"spell\", \"level\", \"slot\", \"seat\", \"share\", \"bonus\"]) && ($id.matches(/^[a-f0-9]{32}$/)) && ((newData.child('sessionId').val() === newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('sessionId').val()) && (newData.child('phase').val() === newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('phase').val()) && (newData.child('revision').val() === newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('revision').val()) && (newData.child('spell').val() === newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('spell').val()) && (newData.child('level').val() === newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('level').val()) && (newData.child('slot').val() === newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('slot').val()) && ((newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('participants').child(newData.child('seat').val()).child('pg').val() === $pg) && (newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('participants').child(newData.child('seat').val()).child('uid').val() === $uid)) && (newData.child('share').val() === newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('participants').child(newData.child('seat').val()).child('share').val()) && (newData.child('acceptedRevision').val() === newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('participants').child(newData.child('seat').val()).child('acceptedRevision').val()) && (newData.child('declaredRevision').val() === newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('participants').child(newData.child('seat').val()).child('declaredRevision').val()) && (newData.child('bonus').val() === ((newData.child('seat').val() === 'celebrant' && newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('preparation/conditionsAdequate').val() === true && newData.parent().parent().parent().parent().parent().child('rituals/v1').child($id).child('preparation/uninterrupted').val() === true) ? 2 : 0)))",
+              "sessionId": {
+                ".validate": "(newData.getPriority() === null) && (newData.isString())"
+              },
+              "phase": {
+                ".validate": "(newData.getPriority() === null) && ((newData.val() === 'open' || newData.val() === 'resolved'))"
+              },
+              "revision": {
+                ".validate": "(newData.getPriority() === null) && (newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991)"
+              },
+              "spell": {
+                ".validate": "(newData.getPriority() === null) && (newData.isString())"
+              },
+              "level": {
+                ".validate": "(newData.getPriority() === null) && (newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991)"
+              },
+              "slot": {
+                ".validate": "(newData.getPriority() === null) && (newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991)"
+              },
+              "seat": {
+                ".validate": "(newData.getPriority() === null) && ((newData.val() === 'celebrant' || newData.val() === 'assistant1' || newData.val() === 'assistant2'))"
+              },
+              "share": {
+                ".validate": "(newData.getPriority() === null) && (newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991)"
+              },
+              "bonus": {
+                ".validate": "(newData.getPriority() === null) && (newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991)"
+              },
+              "acceptedRevision": {
+                ".write": "((auth != null) && (auth.uid === $uid) && (root.child('campaign/v1/master').child('bindings').child($uid).val() === $pg) && (root.child('campaign/v1/master').child('owners').child($pg).val() === $uid) && (root.child('campaign/v1/master').child('players').child($pg).child('active').val() === true)) && (!data.exists()) && (newData.exists()) && (root.child('rituals/v1').child($id).child('phase').val() === 'open') && ((root.child('campaign/v1/master/current').child('state').val() === 'active') && (root.child('campaign/v1/master/current').child('id').val() === root.child('rituals/v1').child($id).child('sessionId').val())) && (newData.val() === root.child('rituals/v1').child($id).child('revision').val())",
+                ".validate": "(newData.getPriority() === null) && (newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991)"
+              },
+              "declaredRevision": {
+                ".write": "((auth != null) && (auth.uid === $uid) && (root.child('campaign/v1/master').child('bindings').child($uid).val() === $pg) && (root.child('campaign/v1/master').child('owners').child($pg).val() === $uid) && (root.child('campaign/v1/master').child('players').child($pg).child('active').val() === true)) && (!data.exists()) && (newData.exists()) && (root.child('rituals/v1').child($id).child('phase').val() === 'resolved') && (newData.val() === root.child('rituals/v1').child($id).child('revision').val())",
+                ".validate": "(newData.getPriority() === null) && (newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991)"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "narrative": {
+      "v1": {
+        ".read": "auth != null && auth.uid === 'ST02LABMASTER000000000000000' && root.child('masterAccess/v1').child(auth.uid).val() === true",
+        ".write": "auth != null && auth.uid === 'ST02LABMASTER000000000000000' && root.child('masterAccess/v1').child(auth.uid).val() === true && newData.exists()",
+        ".validate": "(newData.hasChildren(['snapshot','control']) && newData.child('snapshot/revision').val() === (data.exists() ? data.child('snapshot/revision').val() + 1 : 1) && (data.exists() ? ((newData.child('snapshot/generation').val() === data.child('snapshot/generation').val() && newData.child('control/writer').val() === data.child('control/writer').val() && (data.child('snapshot/mode').val().matches(/^(held|stopped)$/) || data.child('snapshot/leaseUntil').val() > now || newData.child('control/op').val().matches(/^(resume|summary|return|pause|close|recover-close)$/) || (newData.child('control/op').val().matches(/^(date|days|hours|restore|set-time)$/) && newData.child('snapshot/mode').val() === 'held' && newData.child('control/paused').val() === true))) || (newData.child('snapshot/generation').val() === data.child('snapshot/generation').val() + 1 && newData.child('control/writer').val() !== data.child('control/writer').val() && ((newData.child('control/op').val() === 'resume' && newData.child('snapshot/mode').val() === 'held' && data.child('snapshot/leaseUntil').val() <= now) || (newData.child('control/op').val() === 'start' && data.child('snapshot/mode').val() === 'stopped' && data.child('control/session').val() === '' && newData.child('control/session').val() !== '' && newData.child('snapshot/mode').val() === 'ordinary' && newData.child('snapshot/position').val() === data.child('snapshot/position').val()) || (newData.child('control/op').val() === 'recover-close' && data.child('snapshot/leaseUntil').val() <= now && newData.child('snapshot/position').val() === data.child('snapshot/position').val() && newData.child('snapshot/mode').val() === 'stopped' && data.child('control/session').val() !== '' && newData.child('control/recoveredSession').val() === data.child('control/session').val() && root.child('campaign/v1/master/sessions').child(data.child('control/session').val()).child('state').val() === 'closed')))) : (newData.child('snapshot/generation').val() === 1 && newData.child('control/op').val() === 'initialize')) && (newData.child('control/op').val() !== 'recover-close' || (newData.child('control/op').val() === 'recover-close' && data.child('snapshot/leaseUntil').val() <= now && newData.child('snapshot/position').val() === data.child('snapshot/position').val() && newData.child('snapshot/mode').val() === 'stopped' && data.child('control/session').val() !== '' && newData.child('control/recoveredSession').val() === data.child('control/session').val() && root.child('campaign/v1/master/sessions').child(data.child('control/session').val()).child('state').val() === 'closed')) && (newData.child('control/op').val() !== 'round' || (newData.child('control/battle').val() === data.child('control/battle').val() && newData.child('control/through').val() === data.child('control/through').val() + 1 && newData.child('snapshot/mode').val() === data.child('snapshot/mode').val() && ((data.child('snapshot/mode').val() === 'combat' && newData.child('snapshot/position').val() === data.child('snapshot/position').val() + 6000) || (data.child('snapshot/mode').val() === 'held' && newData.child('snapshot/position').val() === data.child('snapshot/position').val()))))) && (newData.getPriority() === null && (!data.exists() || (newData.child('control/op').val() !== 'initialize' && newData.child('control/command').val() !== data.child('control/command').val() && newData.child('snapshot/anchor').val() >= data.child('snapshot/anchor').val())))",
+        "snapshot": {
+          ".read": "auth != null && root.child('campaign/v1/master').child('bindings').child(auth.uid).isString() && root.child('campaign/v1/master').child('owners').child(root.child('campaign/v1/master').child('bindings').child(auth.uid).val()).val() === auth.uid && root.child('campaign/v1/master').child('players').child(root.child('campaign/v1/master').child('bindings').child(auth.uid).val()).child('active').val() === true",
+          ".validate": "(newData.hasChildren(['revision','generation','position','day','anchor','leaseUntil','mode']) && (newData.child('position').val() - (newData.child('position').val() % 86400000)) / 86400000 === newData.child('day').val() && newData.child('leaseUntil').val() >= newData.child('anchor').val() && newData.child('leaseUntil').val() <= now + 30500 && newData.child('anchor').val() <= now + 500 && newData.child('committedAt').val() === now) && (newData.getPriority() === null && (!newData.child('mode').val().matches(/^(ordinary|combat)$/) || newData.child('leaseUntil').val() > now))",
+          "revision": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
+          },
+          "generation": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
+          },
+          "position": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 12644035200000 && newData.val() <= 315359999999999"
+          },
+          "day": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 146343 && newData.val() <= 3649999"
+          },
+          "anchor": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
+          },
+          "leaseUntil": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
+          },
+          "mode": {
+            ".validate": "newData.isString() && newData.val().matches(/^(ordinary|combat|held|stopped)$/)"
+          },
+          "$other": {
+            ".validate": false
+          },
+          "committedAt": {
+            ".validate": "newData.isNumber()"
+          }
+        },
+        "control": {
+          ".validate": "(newData.hasChildren(['writer','session','battle','through','command','op','calendarRevision','paused','summary'])) && (newData.getPriority() === null)",
+          "writer": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,100}$/)"
+          },
+          "session": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{0,100}$/)"
+          },
+          "battle": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{0,100}$/)"
+          },
+          "command": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{1,100}$/)"
+          },
+          "op": {
+            ".validate": "newData.isString() && newData.val().matches(/^(initialize|start|close|recover-close|pause|summary|return|resume|fight|end-fight|round|reconcile|date|set-time|restore|days|hours|renew)$/)"
+          },
+          "calendarRevision": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 9007199254740991"
+          },
+          "through": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 1000000"
+          },
+          "$other": {
+            ".validate": false
+          },
+          "recoveredSession": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{0,100}$/)"
+          },
+          "summary": {
+            ".validate": "newData.isBoolean()"
+          },
+          "paused": {
+            ".validate": "newData.isBoolean()"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    ".validate": "!newData.child('narrative/v1').exists() || (newData.child('calendar/v1').child('clock').exists() && newData.child('narrative/v1').child('snapshot/day').val() === newData.child('calendar/v1').child('clock/date').val() && ((newData.child('calendar/v1').child('clock/date').val() === data.child('calendar/v1').child('clock/date').val() && newData.child('calendar/v1').child('clock/from').val() === data.child('calendar/v1').child('clock/from').val()) || ((newData.child('narrative/v1').child('snapshot/revision').val() !== data.child('narrative/v1').child('snapshot/revision').val()) && newData.child('narrative/v1').child('control/calendarRevision').val() === newData.child('calendar/v1').child('revision').val())) && (!(newData.child('narrative/v1').child('snapshot/revision').val() !== data.child('narrative/v1').child('snapshot/revision').val()) || (newData.child('narrative/v1').child('control/session').val() === '' ? (newData.child('narrative/v1').child('snapshot/mode').val() === 'stopped' && newData.child('campaign/v1/master/current').child('state').val() !== 'active') : (newData.child('narrative/v1').child('control/session').val() === newData.child('campaign/v1/master/current').child('id').val() && newData.child('campaign/v1/master/current').child('state').val() === 'active'))))"
+  }
+}

@@ -1,8 +1,8 @@
 import {CLOUD_COMMANDS,campaignShared,projectProgress} from './shared-session.js';
-import {bindingTransition} from './transaction.js';
+import {bindingTransition,migrationPatch} from './transaction.js';
 import {campaignBindings} from './bindings.js';
 import {firebaseConfig,masterUid} from './firebase-config.js';
-import {validateArchive,verifyBackup,restoreTransition} from './backup.js';
+import {canonical,validateArchive,verifyBackup,ordinaryCloudRestore} from './backup.js';
 import {MASTER_PATH,CLOUD_APP_NAME,resolveEnvironment} from './environment.js';
 const base='https://www.gstatic.com/firebasejs/13.4.0/';
 export const PATH=MASTER_PATH;
@@ -39,11 +39,10 @@ export async function createCloud(onSession,onState,onConnection,onError,loadSdk
  async function snapshot(){const g=generation;requireReady(g);const value=await d.get(d.ref(db,MASTER_PATH));requireReady(g);return campaignShared(campaignBindings(validateArchive(value.val())));}
  async function restore(expected,backup){
   const g=generation;requireReady(g);const checked=await verifyBackup(backup,'campaign');const before=validateArchive(expected);requireReady(g);
-  if(checked.archive.current)throw Error('RESTORE_SOURCE_SESSION_OPEN');
   const target=d.ref(db,MASTER_PATH);const first=await d.get(target);requireReady(g);
-  restoreTransition(first.val(),before,checked.archive,checked.backupVersion); // fail before starting if stale
+  ordinaryCloudRestore(first.val(),before,checked); // fail before starting if stale
   let reason='TRANSACTION_ABORTED';
-  const result=await d.runTransaction(target,raw=>{try{requireReady(g);return projectProgress(restoreTransition(raw,before,checked.archive,checked.backupVersion));}catch(e){reason=e.message;return undefined;}},{applyLocally:false});
+  const result=await d.runTransaction(target,raw=>{try{requireReady(g);return projectProgress(ordinaryCloudRestore(raw,before,checked));}catch(e){reason=e.message;return undefined;}},{applyLocally:false});
   requireReady(g);if(!result.committed)throw Error(reason);
   return validateArchive(result.snapshot.val());
  }
@@ -54,7 +53,16 @@ export async function createCloud(onSession,onState,onConnection,onError,loadSdk
   logout:()=>a.signOut(auth),
   submit:async(expected,commands)=>{
    if(!Array.isArray(commands)||commands.length!==1||!CLOUD_COMMANDS.includes(commands[0]?.type))throw Error('ARCHIVE_READ_ONLY');
-   const g=generation;requireReady(g);const target=d.ref(db,MASTER_PATH);const first=await d.get(target);requireReady(g);bindingTransition(first.val(),expected,commands);
+   const g=generation;requireReady(g);const target=d.ref(db,MASTER_PATH);const first=await d.get(target);requireReady(g);
+   const raw=first.val();
+   const proposed=bindingTransition(raw,expected,commands);
+   if(commands[0].type==='MIGRATE_SESSION_CONFIG'){
+    await d.update(target,migrationPatch(validateArchive(raw),proposed));
+    requireReady(g);
+    const observed=await snapshot();
+    if(canonical(observed)!==canonical(proposed))throw Error('SESSION_MIGRATION_READBACK');
+    return observed;
+   }
    let reason='TRANSACTION_ABORTED';const result=await d.runTransaction(target,raw=>{try{requireReady(g);return bindingTransition(raw,expected,commands);}catch(e){reason=e.message;return undefined;}},{applyLocally:false});
    requireReady(g);if(!result.committed)throw Error(reason);return campaignBindings(validateArchive(result.snapshot.val()));
   },

@@ -1,6 +1,8 @@
 // Pure domain layer. No network, credentials, DOM, or clock side effects.
 export const MAX_PLAYERS = 7;
 export const QUORUM = 5;
+export const MIN_CAPACITY = 3;
+export const MAX_CAPACITY = 9;
 const own = (o,k) => Object.hasOwn(o,k);
 const fail = (code) => { throw new Error(code); };
 const clone = (x) => structuredClone(x);
@@ -11,9 +13,28 @@ export function initialState(){return {schemaVersion:1,players:{},sessions:{}};}
 // RTDB omits empty objects; callers must normalize absent map nodes before using the reducer.
 export function normalize(raw){
   if(raw==null)return initialState();
-  if(raw.schemaVersion!==1)fail('SCHEMA_VERSION');
+  if(raw.schemaVersion!==1&&raw.schemaVersion!==2)fail('SCHEMA_VERSION');
   return {...raw,players:raw.players??{},sessions:raw.sessions??{}};
 }
+export function sessionConfig(config) {
+  if (!config || typeof config !== 'object' || Array.isArray(config)) fail('INVALID_SESSION_CONFIG');
+  const {capacity, quorumMode, quorum} = config;
+  if (!integer(capacity, MIN_CAPACITY) || capacity > MAX_CAPACITY ||
+      !own(config, 'capacity') || !own(config, 'quorumMode')) fail('INVALID_SESSION_CONFIG');
+  if (quorumMode === 'default' && Object.keys(config).length === 2) return {capacity, quorumMode};
+  if (quorumMode === 'custom' && Object.keys(config).length === 3 && own(config, 'quorum') &&
+      integer(quorum, 1) && quorum <= capacity) return {capacity, quorumMode, quorum};
+  fail('INVALID_SESSION_CONFIG');
+}
+
+export function sessionPolicy(state) {
+  if (state.schemaVersion === 1) return {capacity: MAX_PLAYERS, quorum: QUORUM};
+  const config = sessionConfig(state.config);
+  return {capacity: config.capacity, quorum: config.quorumMode === 'custom' ? config.quorum : config.capacity - 2};
+}
+
+export const activePlayerCount = state => Object.values(state.players).filter(player => player.active).length;
+
 function at(t){if(!integer(t,1))fail('INVALID_TIME');return t;}
 function player(s,id){if(!key(id)||!own(s.players,id))fail('UNKNOWN_PLAYER');return s.players[id];}
 function session(s,id,expected){const a=s.current;if(!a||a.id!==id||!expected.includes(a.state))fail('INVALID_SESSION_STATE');return a;}
@@ -32,8 +53,19 @@ export function apply(raw,c){
     case 'ADD_PLAYER':{
       if(s.current)fail('ROSTER_LOCKED');
       if(!key(c.id)||own(s.players,c.id)||!clean(c.name,80)||!integer(c.baseXp??0)||!integer(c.level??1,1))fail('INVALID_PLAYER');
-      if(Object.values(s.players).filter(p=>p.active).length>=MAX_PLAYERS)fail('ROSTER_FULL');
+      if(activePlayerCount(s)>=sessionPolicy(s).capacity)fail('ROSTER_FULL');
       s.players[c.id]={name:c.name.trim(),active:true,baseXp:c.baseXp??0,level:c.level??1};return s;
+    }
+    case 'MIGRATE_SESSION_CONFIG':
+    case 'SET_SESSION_CONFIG': {
+      if (s.current) fail('ROSTER_LOCKED');
+      const migrating = c.type === 'MIGRATE_SESSION_CONFIG';
+      if (migrating ? s.schemaVersion !== 1 || !integer(s.revision, 1) : s.schemaVersion !== 2) {
+        fail('SESSION_MIGRATION_REQUIRED');
+      }
+      const config = sessionConfig(c.config);
+      if (activePlayerCount(s) > config.capacity) fail('CAPACITY_BELOW_ROSTER');
+      return {...s, schemaVersion: 2, config};
     }
     case 'SET_LEVEL':{
       const p=player(s,c.id);if(!p.active)fail('INACTIVE_PLAYER');if(!integer(c.level,1))fail('INVALID_LEVEL');p.level=c.level;return s;
@@ -41,18 +73,28 @@ export function apply(raw,c){
     case 'OPEN_LOBBY':{
       if(s.current)fail('SESSION_ALREADY_OPEN');
       if(!key(c.id)||own(s.sessions,c.id)||!clean(c.title,120))fail('INVALID_SESSION');
-      s.current={id:c.id,title:c.title.trim(),state:'lobby',openedAt:at(c.at),attendance:{}};return s;
+      s.current={id:c.id,title:c.title.trim(),state:'lobby',openedAt:at(c.at),attendance:{}};
+      if(s.schemaVersion===2)s.current.sessionPolicy=sessionPolicy(s);
+      return s;
     }
     case 'ATTENDANCE':{
-      const a=session(s,c.id,['lobby','active']);
+      const a=session(s,c.id,s.schemaVersion===2?['lobby']:['lobby','active']);
       const ids=uniquePresent(s,c.present);
       a.attendance=Object.fromEntries(ids.map(id=>[id,true]));return s;
     }
-    case 'START':{
+    case 'START':
+    case 'START_OVERRIDE': {
       const a=session(s,c.id,['lobby']);
       const ids=uniquePresent(s,Object.keys(a.attendance??{}));
-      if(ids.length<QUORUM)fail('QUORUM_NOT_MET');
+      const {quorum}=a.sessionPolicy??sessionPolicy(s);
+      if(!ids.length)fail('NO_PARTICIPANTS');
       const t=at(c.at);if(t<a.openedAt)fail('INVALID_TIME_ORDER');
+      if(c.type==='START_OVERRIDE'){
+        if(s.schemaVersion!==2||ids.length>=quorum||c.required!==quorum||!key(c.commandId)||
+           !Array.isArray(c.present)||c.present.length!==ids.length||
+           [...c.present].sort().some((id,index)=>id!==ids[index]))fail('INVALID_QUORUM_EXCEPTION');
+        a.quorumException={mode:'master-confirmed',required:quorum,present:ids.length,confirmedAt:t,commandId:c.commandId};
+      }else if(ids.length<quorum)fail('QUORUM_NOT_MET');
       a.startedAt=t;a.startedWith=Object.fromEntries(ids.map(id=>[id,true]));a.state='active';return s;
     }
     case 'CANCEL_LOBBY':{
@@ -63,7 +105,7 @@ export function apply(raw,c){
       if(key(c.id)&&own(s.sessions,c.id)){
         const a=s.sessions[c.id];
         if(a.state!=='closed')fail('INVALID_SESSION_STATE');
-        if(a.totalXp!==c.totalXp)fail('ALREADY_CLOSED_DIFFERENT_XP');
+        if(a.totalXp!==c.totalXp||(s.schemaVersion===2&&a.endedAt!==c.at))fail('ALREADY_CLOSED_DIFFERENT_XP');
         return s;
       }
       const a=session(s,c.id,['active']);
