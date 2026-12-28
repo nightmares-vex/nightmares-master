@@ -43,10 +43,17 @@ def qualify():
     projected = "e3044390fd60f08f3d75a13abe4ee9f77d15e000"
     require(git("rev-list", "--parents", "-1", projected).decode().split() == [projected, parent],
             "Unexpected synthetic packaging correction parent")
-    require(git("rev-list", "--parents", "-1", commit).decode().split() == [commit, projected],
-            "Candidate must follow the preserved ST-03 attempts")
-    correction = set(git("diff", "--name-only", projected, commit).decode().splitlines())
+    st03 = "658c02230653222ae9cde7899ef1cde04066139c"
+    require(git("rev-parse", st03 + "^{tree}").decode().strip() == "dabd7b0bcac0ea07b34cb2142239570fc44ddc50",
+            "Unexpected ST-03 tree")
+    require(git("rev-list", "--parents", "-1", st03).decode().split() == [st03, projected],
+            "ST-03 must follow the preserved qualification attempts")
+    correction = set(git("diff", "--name-only", projected, st03).decode().splitlines())
     require(correction == BROWSER_FIX | {"ci/qualify_st01.py"}, "Unexpected browser qualification correction")
+    require(git("rev-list", "--parents", "-1", commit).decode().split() == [commit, st03],
+            "CI evidence isolation must directly follow ST-03")
+    isolation = set(git("diff", "--name-status", "--no-renames", st03, commit).decode().splitlines())
+    require(isolation == {"M\t" + WORKFLOW, "M\tci/qualify_st01.py"}, "Unexpected CI isolation correction")
     require(not git("--no-optional-locks", "status", "--porcelain=v1", "--untracked-files=all"),
             "Candidate worktree must be clean")
     expected = {"M\t" + path for path in MODIFIED} | {"A\t" + path for path in ADDED}
@@ -76,7 +83,12 @@ def integrity(logs):
     import yaml
     old = yaml.safe_load(git("show", f"{BASE}:{WORKFLOW}"))
     new = yaml.safe_load(git("show", f"HEAD:{WORKFLOW}"))
-    old["jobs"]["firebase"]["steps"][0]["with"]["fetch-depth"] = 0
+    firebase_steps = old["jobs"]["firebase"]["steps"]
+    firebase_steps[0]["with"]["fetch-depth"] = 0
+    firebase_check = next(step for step in firebase_steps if step["name"] == "Run Firebase Emulator Security")
+    firebase_check["run"] = 'python -B ci/run.py firebase --out "$RUNNER_TEMP/nightmares-firebase"'
+    firebase_upload = next(step for step in firebase_steps if step.get("with", {}).get("name") == "firebase-evidence")
+    firebase_upload["with"]["path"] = "${{ runner.temp }}/nightmares-firebase/"
     routing = {
         "integrity": ("Run Repository Integrity", 'python -B ci/run.py integrity --out "$RUNNER_TEMP/nightmares-integrity"'),
         "javascript": ("Qualify definitive synthetic fixture", 'echo "ST-03 synthetic packaging verified by the Firebase job"'),

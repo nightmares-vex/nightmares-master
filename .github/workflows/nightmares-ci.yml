@@ -182,13 +182,13 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Run Firebase Emulator Security
         id: check
-        run: python -B ci/run.py firebase --out ci-results
+        run: python -B ci/run.py firebase --out "$RUNNER_TEMP/nightmares-firebase"
       - name: Keep evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: firebase-evidence
-          path: ci-results/
+          path: ${{ runner.temp }}/nightmares-firebase/
           retention-days: 7
           if-no-files-found: warn
 
