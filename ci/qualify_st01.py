@@ -36,8 +36,13 @@ def qualify():
     commit, tree = git("rev-parse", "HEAD", "HEAD^{tree}").decode().splitlines()
     verify_context(commit, BRANCH)
     require(git("rev-parse", BASE + "^{tree}").decode().strip() == TREE, "Unexpected baseline tree")
-    require(git("rev-list", "--parents", "-1", commit).decode().split() == [commit, BASE],
-            "Candidate must directly follow the 2.1.0 technical pin")
+    parent = "1f0255603375b1e82605225f1bc3277df4da3457"
+    require(git("rev-list", "--parents", "-1", parent).decode().split() == [parent, BASE],
+            "Unexpected initial ST-03 commit")
+    require(git("rev-list", "--parents", "-1", commit).decode().split() == [commit, parent],
+            "Candidate must follow the preserved ST-03 attempt")
+    correction = set(git("diff", "--name-only", parent, commit).decode().splitlines())
+    require(correction == {"ci/package_st01.py", "ci/qualify_st01.py"}, "Unexpected qualification correction")
     require(not git("--no-optional-locks", "status", "--porcelain=v1", "--untracked-files=all"),
             "Candidate worktree must be clean")
     expected = {"M\t" + path for path in MODIFIED} | {"A\t" + path for path in ADDED}

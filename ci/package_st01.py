@@ -29,6 +29,7 @@ def build(definition, approved, enabled):
             workers[role] = label
         elif path in {previous.phase.MASTER_HTML, previous.phase.PLAYER_HTML}:
             require(data.count(b'2.2.0 Candidate') == (2 if path == previous.phase.MASTER_HTML else 1), 'Candidate label differs')
+            data = previous.operational.project(path, data, previous.FIXTURES["identities"], definition)
             if path == previous.phase.PLAYER_HTML:
                 require(data.decode().count(previous.phase.script_hash(data.decode())) == 1, 'Player CSP differs')
         elif path in previous.phase.STAGE_FILES:
