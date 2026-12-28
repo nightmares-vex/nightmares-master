@@ -25,7 +25,8 @@ RUNTIME = set(FUNCTIONAL) | {
     for name in ("index.html", "sw.js")
 }
 WORKFLOW = ".github/workflows/nightmares-ci.yml"
-MODIFIED = RUNTIME | {"ci/run.py", "ci/suites.json", WORKFLOW}
+BROWSER_FIX = {"ci/b06d3/test_player.py", "ci/rules/test_assisted_ritual_ui.py"}
+MODIFIED = RUNTIME | {"ci/run.py", "ci/suites.json", WORKFLOW} | BROWSER_FIX
 ADDED = {
     RULES_PATH, "ci/rules/test-st01-rules.mjs", "build06d2-tools/test_st01_sessions.mjs",
     "ci/rules/test_st01_session_ui.py", "ci/package_st01.py", "ci/qualify_st01.py",
@@ -39,10 +40,13 @@ def qualify():
     parent = "1f0255603375b1e82605225f1bc3277df4da3457"
     require(git("rev-list", "--parents", "-1", parent).decode().split() == [parent, BASE],
             "Unexpected initial ST-03 commit")
-    require(git("rev-list", "--parents", "-1", commit).decode().split() == [commit, parent],
-            "Candidate must follow the preserved ST-03 attempt")
-    correction = set(git("diff", "--name-only", parent, commit).decode().splitlines())
-    require(correction == {"ci/package_st01.py", "ci/qualify_st01.py"}, "Unexpected qualification correction")
+    projected = "e3044390fd60f08f3d75a13abe4ee9f77d15e000"
+    require(git("rev-list", "--parents", "-1", projected).decode().split() == [projected, parent],
+            "Unexpected synthetic packaging correction parent")
+    require(git("rev-list", "--parents", "-1", commit).decode().split() == [commit, projected],
+            "Candidate must follow the preserved ST-03 attempts")
+    correction = set(git("diff", "--name-only", projected, commit).decode().splitlines())
+    require(correction == BROWSER_FIX | {"ci/qualify_st01.py"}, "Unexpected browser qualification correction")
     require(not git("--no-optional-locks", "status", "--porcelain=v1", "--untracked-files=all"),
             "Candidate worktree must be clean")
     expected = {"M\t" + path for path in MODIFIED} | {"A\t" + path for path in ADDED}

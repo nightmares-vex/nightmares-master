@@ -93,12 +93,12 @@ def fixture(page, character="PG dimostrativo 1", stress=3):
     }""", [character, stress])
 
 
-def setup_master(ctx, base, path=MASTER):
+def setup_master(ctx, base, path=MASTER, *, roster_button="Carica 7 PG dimostrativi"):
     master = ctx.new_page()
     master.goto(base + path + "?preview=1")
     master.locator("#preview-banner").wait_for()
     button(master, "Personaggi").click()
-    button(master, "Carica 7 PG dimostrativi").click()
+    button(master, roster_button).click()
     master.get_by_text("Gruppo · 7/7").wait_for()
     button(master, "Account").click()
     for index in range(1, 8):

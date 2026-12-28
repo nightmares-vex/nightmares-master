@@ -51,7 +51,7 @@ def scenario(browser, base, screens):
                 };
             }
         })()""")
-        master = setup_master(ctx, base, MASTER)
+        master = setup_master(ctx, base, MASTER, roster_button="Carica PG dimostrativi")
         button(master, 'Rituali').click()
         panel = master.locator('#ritual-module')
         expect(button(panel, 'Configura rituale')).to_have_count(0)
