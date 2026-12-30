@@ -1,0 +1,132 @@
+{
+  "format": "twotn-player-companion",
+  "schema": 3,
+  "appVersion": "2.1.0 RC1",
+  "exportedAt": "2026-12-30T06:57:52.897Z",
+  "characterId": "pg-wp1-a",
+  "state": {
+    "version": 3,
+    "profile": {
+      "player": "Giocatore sintetico",
+      "name": "PG sintetico pg-wp1-a",
+      "sex": "Maschio",
+      "alignment": "Neutrale",
+      "classes": [
+        {
+          "name": "Paladino",
+          "level": 5
+        },
+        {
+          "prestigeId": "guardia-nera",
+          "level": 7,
+          "paladinRenounced": true
+        }
+      ],
+      "attrs": [
+        10,
+        10,
+        10,
+        10,
+        10,
+        16
+      ],
+      "hp": 22,
+      "fort": 12,
+      "ref": 6,
+      "will": 6,
+      "conc": 0,
+      "portrait": "",
+      "magic": {
+        "Paladino": {
+          "enabled": false,
+          "li": 6,
+          "slot": -1,
+          "focus": 0,
+          "anchor": false,
+          "eco": 0,
+          "leaves": 0
+        },
+        "guardia-nera": {
+          "enabled": true,
+          "li": 7,
+          "slot": -1,
+          "focus": 0,
+          "anchor": false,
+          "eco": 0,
+          "leaves": 0
+        }
+      }
+    },
+    "zones": [
+      {
+        "w": null,
+        "grade": 0,
+        "row": null,
+        "pending": null
+      },
+      {
+        "w": null,
+        "grade": 0,
+        "row": null,
+        "pending": null
+      },
+      {
+        "w": null,
+        "grade": 0,
+        "row": null,
+        "pending": null
+      },
+      {
+        "w": null,
+        "grade": 0,
+        "row": null,
+        "pending": null
+      },
+      {
+        "w": null,
+        "grade": 0,
+        "row": null,
+        "pending": null
+      },
+      {
+        "w": null,
+        "grade": 0,
+        "row": null,
+        "pending": null
+      }
+    ],
+    "stress": 2,
+    "lucidUntil": 0,
+    "pushUsed": false,
+    "collapse": null,
+    "defects": [],
+    "load": 7,
+    "focusOff": {},
+    "conditions": [],
+    "pendingCast": null,
+    "backlash": null,
+    "traumaQueue": [],
+    "hpReview": false,
+    "preExisting": null,
+    "lastFullRestEnd": null,
+    "clock": 0,
+    "history": [
+      {
+        "t": 0,
+        "msg": "Guardia Nera · Livelli convertiti da Paladino 7"
+      }
+    ],
+    "personal": {
+      "scope": "twotn-player-personal-document:g3:preview:pg:local-test-wp1:pg-wp1-a",
+      "origin": "http://127.0.0.1:8412",
+      "lineage": "d0163d60-d3a2-432b-9424-a666640b85ba",
+      "generation": 3,
+      "source": null,
+      "restored": false,
+      "receipts": []
+    },
+    "prestigeGrants": [
+      "duellante"
+    ]
+  }
+}
