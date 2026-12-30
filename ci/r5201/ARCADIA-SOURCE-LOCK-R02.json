@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "requirement": "R5.2.01",
+  "revision": "WP4 R02",
+  "purpose": "Independent Arcadia lock for local candidate qualification; not official release approval",
+  "parent": "73250cc534177e0c3eefd43b4e38d4c71a4b2f38",
+  "parent_tree": "536f7930c270e7d7892d59dd6a880adde3604770",
+  "old_player_blob": "108733147b1d35e7c9a028aa766ee59be9bae5b1",
+  "patch_sha256": "c1cf378884b55d3d62cd33f66b2bd9e8360aba7eab923d57e413bc82c42b6a63",
+  "acceptance_sha256": "485895d2be163b5136b158ef8a8da7436dfac72d9a32df2ad4ac38838ba9c614",
+  "files": [
+    {
+      "path": "player-050-rules-rc/index.html",
+      "status": "M",
+      "mode": "100644",
+      "blob": "4c25866d53e6d4292a885435e7024b9962100c05",
+      "bytes": 876059,
+      "sha256": "9f2d7de89d23be1871a56303b3937fa1165521de72a3dca2b682aaa81a7526cb"
+    },
+    {
+      "path": "tests/arcadia-wp2.test.mjs",
+      "status": "A",
+      "mode": "100644",
+      "blob": "cbb752b954769cb0af0323a89412c668f2f5f1c3",
+      "bytes": 7598,
+      "sha256": "0354178c8dc615afc685ac4f65b24aa3456f389599f7437ee49ec9493dfd63d0"
+    },
+    {
+      "path": "tests/arcadia-wp3-review.test.mjs",
+      "status": "A",
+      "mode": "100644",
+      "blob": "023b5978e1b3db278c5a712115a7f089caabcc96",
+      "bytes": 6928,
+      "sha256": "6af1d22bd0ac5753a4a1cc40490d6d81964bc9bc4c643fe4b5ff355fbaa10b69"
+    },
+    {
+      "path": "tests/fixtures/r5201-r01-blackguard-v3.json",
+      "status": "A",
+      "mode": "100644",
+      "blob": "30fd1d113a11cc1c7522c5224edf020a222c993c",
+      "bytes": 2604,
+      "sha256": "33e046c64378459a8640ab621e8ec3416a9f5b70ef1030b16fb8e72156b599f5"
+    },
+    {
+      "path": "tests/r5201-player-fixture.mjs",
+      "status": "A",
+      "mode": "100644",
+      "blob": "14c2b7df1daf421be2d93770ff82568adb181a2b",
+      "bytes": 11226,
+      "sha256": "73b7ea41716d723e303c1aa8c7b0a2db73f71b397761525454e9f81a25bf08c2"
+    },
+    {
+      "path": "tests/r5201-wp1.test.mjs",
+      "status": "A",
+      "mode": "100644",
+      "blob": "8741e84101e68b14b5b1580731d9a8442aceebf5",
+      "bytes": 13363,
+      "sha256": "da3b64fd8fda61675f2d8c3b4a6cc20cb49235367e3ebc754edc45869dbc1b29"
+    },
+    {
+      "path": "tests/r5201-wp2.test.mjs",
+      "status": "A",
+      "mode": "100644",
+      "blob": "73bb972e8e854f084b8dc8850dca013992c24c87",
+      "bytes": 18969,
+      "sha256": "8e8d1736be2c007e17a61d960586ec79225a0f3c10c0fc6f516041ea72ea7a90"
+    },
+    {
+      "path": "tests/r5201-wp3.test.mjs",
+      "status": "A",
+      "mode": "100644",
+      "blob": "6810315e3b81c71f118af7e41bd78674369ec74e",
+      "bytes": 20270,
+      "sha256": "84a53cefdf2ecdcdf1fc607f648f579b9a07a3f958559e1a026fcfdc381a01a1"
+    },
+    {
+      "path": "tests/r5201-wp4.test.mjs",
+      "status": "A",
+      "mode": "100644",
+      "blob": "13a65cfd71d6f166a3356e6a93a50591206e5798",
+      "bytes": 10155,
+      "sha256": "616e874308569669a1afaa940afcaa04f33c82c278abc45929d7a1e0f242b748"
+    }
+  ]
+}

@@ -1,0 +1,402 @@
+{
+  "name": "Nightmares R5.2.01 qualification",
+  "on": {
+    "push": {
+      "branches": [
+        "qualification/r5.2.01-wp4-r02"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "nightmares-r5201-wp4-r02",
+    "cancel-in-progress": false
+  },
+  "env": {
+    "PYTHONUTF8": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "GIT_NO_LAZY_FETCH": "1",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_LFS_SKIP_SMUDGE": "1"
+  },
+  "jobs": {
+    "integrity": {
+      "name": "Repository Integrity",
+      "runs-on": "ubuntu-22.04",
+      "timeout-minutes": 8,
+      "outputs": {
+        "result": "${{ steps.check.outputs.result }}"
+      },
+      "steps": [
+        {
+          "name": "Checkout",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 0
+          }
+        },
+        {
+          "name": "Set up Python",
+          "uses": "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "with": {
+            "python-version": "3.14.10"
+          }
+        },
+        {
+          "name": "Verify qualification context",
+          "run": "python -B ci/r5201/qualify.py context"
+        },
+        {
+          "name": "Install pinned Python dependencies",
+          "run": "python -m pip install --disable-pip-version-check -r ci/requirements.txt"
+        },
+        {
+          "name": "Run Repository Integrity",
+          "id": "check",
+          "run": "python -B ci/r5201/qualify.py integrity --out \"$RUNNER_TEMP/r5201-private-integrity\" --public \"$RUNNER_TEMP/r5201-public-integrity\""
+        },
+        {
+          "name": "Keep sanitized evidence",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "with": {
+            "name": "r5201-integrity-evidence",
+            "path": "${{ runner.temp }}/r5201-public-integrity/integrity.json",
+            "retention-days": 1,
+            "if-no-files-found": "ignore"
+          }
+        }
+      ]
+    },
+    "javascript": {
+      "name": "JavaScript Regression",
+      "runs-on": "ubuntu-22.04",
+      "timeout-minutes": 10,
+      "outputs": {
+        "result": "${{ steps.check.outputs.result }}"
+      },
+      "steps": [
+        {
+          "name": "Checkout",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 0
+          }
+        },
+        {
+          "name": "Set up Python",
+          "uses": "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "with": {
+            "python-version": "3.14.10"
+          }
+        },
+        {
+          "name": "Verify qualification context",
+          "run": "python -B ci/r5201/qualify.py context"
+        },
+        {
+          "name": "Set up Node LTS",
+          "uses": "actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "with": {
+            "node-version": "24.22.3",
+            "package-manager-cache": false
+          }
+        },
+        {
+          "name": "Run JavaScript Regression",
+          "id": "check",
+          "run": "python -B ci/r5201/qualify.py javascript --out \"$RUNNER_TEMP/r5201-private-javascript\" --public \"$RUNNER_TEMP/r5201-public-javascript\""
+        },
+        {
+          "name": "Keep sanitized evidence",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "with": {
+            "name": "r5201-javascript-evidence",
+            "path": "${{ runner.temp }}/r5201-public-javascript/javascript.json\n${{ runner.temp }}/r5201-public-javascript/payload-inventory.json",
+            "retention-days": 1,
+            "if-no-files-found": "ignore"
+          }
+        }
+      ]
+    },
+    "python": {
+      "name": "Python Structural Validation",
+      "runs-on": "ubuntu-22.04",
+      "timeout-minutes": 5,
+      "outputs": {
+        "result": "${{ steps.check.outputs.result }}"
+      },
+      "steps": [
+        {
+          "name": "Checkout",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 0
+          }
+        },
+        {
+          "name": "Set up Python",
+          "uses": "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "with": {
+            "python-version": "3.14.10"
+          }
+        },
+        {
+          "name": "Verify qualification context",
+          "run": "python -B ci/r5201/qualify.py context"
+        },
+        {
+          "name": "Run Python Structural Validation",
+          "id": "check",
+          "run": "python -B ci/r5201/qualify.py native --job python --out \"$RUNNER_TEMP/r5201-private-python\" --public \"$RUNNER_TEMP/r5201-public-python\""
+        },
+        {
+          "name": "Keep sanitized evidence",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "with": {
+            "name": "r5201-python-evidence",
+            "path": "${{ runner.temp }}/r5201-public-python/python.json",
+            "retention-days": 1,
+            "if-no-files-found": "ignore"
+          }
+        }
+      ]
+    },
+    "firebase": {
+      "name": "Firebase Emulator Security",
+      "runs-on": "ubuntu-22.04",
+      "timeout-minutes": 12,
+      "outputs": {
+        "result": "${{ steps.check.outputs.result }}"
+      },
+      "steps": [
+        {
+          "name": "Checkout",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 0
+          }
+        },
+        {
+          "name": "Set up Python",
+          "uses": "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "with": {
+            "python-version": "3.14.10"
+          }
+        },
+        {
+          "name": "Verify qualification context",
+          "run": "python -B ci/r5201/qualify.py context"
+        },
+        {
+          "name": "Set up Node LTS",
+          "uses": "actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "with": {
+            "node-version": "24.22.3",
+            "package-manager-cache": false
+          }
+        },
+        {
+          "name": "Set up Java",
+          "uses": "actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961",
+          "with": {
+            "distribution": "temurin",
+            "java-version": "21"
+          }
+        },
+        {
+          "name": "Install pinned Python dependencies",
+          "run": "python -m pip install --disable-pip-version-check -r ci/requirements.txt"
+        },
+        {
+          "name": "Install Chromium and runner libraries",
+          "run": "python -m playwright install --with-deps chromium"
+        },
+        {
+          "name": "Run Firebase Emulator Security",
+          "id": "check",
+          "run": "python -B ci/r5201/qualify.py native --job firebase --out \"$RUNNER_TEMP/r5201-private-firebase\" --public \"$RUNNER_TEMP/r5201-public-firebase\""
+        },
+        {
+          "name": "Keep sanitized evidence",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "with": {
+            "name": "r5201-firebase-evidence",
+            "path": "${{ runner.temp }}/r5201-public-firebase/firebase.json",
+            "retention-days": 1,
+            "if-no-files-found": "ignore"
+          }
+        }
+      ]
+    },
+    "playwright": {
+      "name": "Playwright Browser Validation",
+      "runs-on": "ubuntu-22.04",
+      "timeout-minutes": 12,
+      "outputs": {
+        "result": "${{ steps.check.outputs.result }}"
+      },
+      "steps": [
+        {
+          "name": "Checkout",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 0
+          }
+        },
+        {
+          "name": "Set up Python",
+          "uses": "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "with": {
+            "python-version": "3.14.10"
+          }
+        },
+        {
+          "name": "Verify qualification context",
+          "run": "python -B ci/r5201/qualify.py context"
+        },
+        {
+          "name": "Install pinned Python dependencies",
+          "run": "python -m pip install --disable-pip-version-check -r ci/requirements.txt"
+        },
+        {
+          "name": "Install Chromium and runner libraries",
+          "run": "python -m playwright install --with-deps chromium"
+        },
+        {
+          "name": "Run Playwright Browser Validation",
+          "id": "check",
+          "run": "python -B ci/r5201/qualify.py native --job playwright --out \"$RUNNER_TEMP/r5201-private-playwright\" --public \"$RUNNER_TEMP/r5201-public-playwright\""
+        },
+        {
+          "name": "Keep sanitized evidence",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "with": {
+            "name": "r5201-playwright-evidence",
+            "path": "${{ runner.temp }}/r5201-public-playwright/playwright.json",
+            "retention-days": 1,
+            "if-no-files-found": "ignore"
+          }
+        }
+      ]
+    },
+    "audit": {
+      "name": "Dependency & Security Audit",
+      "runs-on": "ubuntu-22.04",
+      "timeout-minutes": 8,
+      "outputs": {
+        "result": "${{ steps.check.outputs.result }}"
+      },
+      "steps": [
+        {
+          "name": "Checkout",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 0
+          }
+        },
+        {
+          "name": "Set up Python",
+          "uses": "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "with": {
+            "python-version": "3.14.10"
+          }
+        },
+        {
+          "name": "Verify qualification context",
+          "run": "python -B ci/r5201/qualify.py context"
+        },
+        {
+          "name": "Set up Node LTS",
+          "uses": "actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "with": {
+            "node-version": "24.22.3",
+            "package-manager-cache": false
+          }
+        },
+        {
+          "name": "Run Dependency & Security Audit",
+          "id": "check",
+          "run": "python -B ci/r5201/qualify.py native --job audit --out \"$RUNNER_TEMP/r5201-private-audit\" --public \"$RUNNER_TEMP/r5201-public-audit\""
+        },
+        {
+          "name": "Keep sanitized evidence",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "with": {
+            "name": "r5201-audit-evidence",
+            "path": "${{ runner.temp }}/r5201-public-audit/audit.json",
+            "retention-days": 1,
+            "if-no-files-found": "ignore"
+          }
+        }
+      ]
+    },
+    "gate": {
+      "name": "Quality Gate",
+      "runs-on": "ubuntu-22.04",
+      "timeout-minutes": 5,
+      "if": "${{ always() }}",
+      "needs": [
+        "integrity",
+        "javascript",
+        "python",
+        "firebase",
+        "playwright",
+        "audit"
+      ],
+      "steps": [
+        {
+          "name": "Checkout",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 0
+          }
+        },
+        {
+          "name": "Set up Python",
+          "uses": "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "with": {
+            "python-version": "3.14.10"
+          }
+        },
+        {
+          "name": "Verify qualification context",
+          "run": "python -B ci/r5201/qualify.py context"
+        },
+        {
+          "name": "Run Quality Gate",
+          "id": "check",
+          "run": "python -B ci/r5201/qualify.py native --job gate --out \"$RUNNER_TEMP/r5201-private-gate\" --public \"$RUNNER_TEMP/r5201-public-gate\"",
+          "env": {
+            "CI_NEEDS": "${{ toJSON(needs) }}"
+          }
+        },
+        {
+          "name": "Keep sanitized evidence",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "with": {
+            "name": "r5201-gate-evidence",
+            "path": "${{ runner.temp }}/r5201-public-gate/gate.json",
+            "retention-days": 1,
+            "if-no-files-found": "ignore"
+          }
+        }
+      ]
+    }
+  }
+}
