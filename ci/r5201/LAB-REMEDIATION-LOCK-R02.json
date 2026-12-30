@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "approval": "R5.2.01 Audit Remediation R01",
+  "runtime": "9b8731159f613cfbe3c15d06e81a51c11da00415",
+  "files": [
+    {
+      "path": "ci/firebase/package.json",
+      "status": "M",
+      "mode": "100644",
+      "old_blob": "8937bd5bce3407b00a6f3e53ef8d394822b62cc2",
+      "blob": "81c1900c836fc34fa548c4294a345bf35d44a483",
+      "sha256": "9c54cba39fec50d727cf68d4bd3ebba2beda43d3db63a0a9af65ae05c1eb5eb6"
+    },
+    {
+      "path": "ci/firebase/package-lock.json",
+      "status": "M",
+      "mode": "100644",
+      "old_blob": "260267f4133addffb4a20d040e3c107890125148",
+      "blob": "1a819646d58a98c457be04ad636d84f16406108a",
+      "sha256": "975b4bc2bdcca4449cd8c9d3a8ef0efdb46579a68c7ace1bccdbf02f720eb473"
+    }
+  ]
+}

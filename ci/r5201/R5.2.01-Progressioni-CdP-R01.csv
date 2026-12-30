@@ -1,0 +1,146 @@
+﻿N;CdP;Livello_CdP;Massimo_CdP;DV;Tempra_base;Riflessi_base;Volonta_base;Effetto_magia_del_passo;Destinazioni_esterne;Slot_proprio_piu_alto_con_base_positiva;Slot_proprio_solo_bonus;Pagina_DMG_EN
+1;Arciere Arcano;1;10;d8;2;2;0;assente;0;;;176
+1;Arciere Arcano;2;10;d8;3;3;0;assente;0;;;176
+1;Arciere Arcano;3;10;d8;3;3;1;assente;0;;;176
+1;Arciere Arcano;4;10;d8;4;4;1;assente;0;;;176
+1;Arciere Arcano;5;10;d8;4;4;1;assente;0;;;176
+1;Arciere Arcano;6;10;d8;5;5;2;assente;0;;;176
+1;Arciere Arcano;7;10;d8;5;5;2;assente;0;;;176
+1;Arciere Arcano;8;10;d8;6;6;2;assente;0;;;176
+1;Arciere Arcano;9;10;d8;6;6;3;assente;0;;;176
+1;Arciere Arcano;10;10;d8;7;7;3;assente;0;;;176
+2;Arcimago;1;5;d4;0;0;2;arcana 7°;1;;;178
+2;Arcimago;2;5;d4;0;0;3;arcana 7°;1;;;178
+2;Arcimago;3;5;d4;1;1;3;arcana 7°;1;;;178
+2;Arcimago;4;5;d4;1;1;4;arcana 7°;1;;;178
+2;Arcimago;5;5;d4;1;1;4;arcana 7°;1;;;178
+3;Assassino;1;10;d6;0;2;0;propria arcana INT;0;0;1;180
+3;Assassino;2;10;d6;0;3;0;propria arcana INT;0;1;;180
+3;Assassino;3;10;d6;1;3;1;propria arcana INT;0;1;2;180
+3;Assassino;4;10;d6;1;4;1;propria arcana INT;0;2;;180
+3;Assassino;5;10;d6;1;4;1;propria arcana INT;0;2;3;180
+3;Assassino;6;10;d6;2;5;2;propria arcana INT;0;3;;180
+3;Assassino;7;10;d6;2;5;2;propria arcana INT;0;3;4;180
+3;Assassino;8;10;d6;2;6;2;propria arcana INT;0;4;;180
+3;Assassino;9;10;d6;3;6;3;propria arcana INT;0;4;;180
+3;Assassino;10;10;d6;3;7;3;propria arcana INT;0;4;;180
+4;Cavaliere Mistico;1;10;d6;2;0;0;assente;0;;;187
+4;Cavaliere Mistico;2;10;d6;3;0;0;arcana;1;;;187
+4;Cavaliere Mistico;3;10;d6;3;1;1;arcana;1;;;187
+4;Cavaliere Mistico;4;10;d6;4;1;1;arcana;1;;;187
+4;Cavaliere Mistico;5;10;d6;4;1;1;arcana;1;;;187
+4;Cavaliere Mistico;6;10;d6;5;2;2;arcana;1;;;187
+4;Cavaliere Mistico;7;10;d6;5;2;2;arcana;1;;;187
+4;Cavaliere Mistico;8;10;d6;6;2;2;arcana;1;;;187
+4;Cavaliere Mistico;9;10;d6;6;3;3;arcana;1;;;187
+4;Cavaliere Mistico;10;10;d6;7;3;3;arcana;1;;;187
+5;Difensore Nanico;1;10;d12;2;0;2;assente;0;;;186
+5;Difensore Nanico;2;10;d12;3;0;3;assente;0;;;186
+5;Difensore Nanico;3;10;d12;3;1;3;assente;0;;;186
+5;Difensore Nanico;4;10;d12;4;1;4;assente;0;;;186
+5;Difensore Nanico;5;10;d12;4;1;4;assente;0;;;186
+5;Difensore Nanico;6;10;d12;5;2;5;assente;0;;;186
+5;Difensore Nanico;7;10;d12;5;2;5;assente;0;;;186
+5;Difensore Nanico;8;10;d12;6;2;6;assente;0;;;186
+5;Difensore Nanico;9;10;d12;6;3;6;assente;0;;;186
+5;Difensore Nanico;10;10;d12;7;3;7;assente;0;;;186
+6;Discepolo dei Draghi;1;10;d12;2;0;2;solo bonus su carta;0;;;183
+6;Discepolo dei Draghi;2;10;d12;3;0;3;solo bonus su carta;0;;;183
+6;Discepolo dei Draghi;3;10;d12;3;1;3;solo bonus su carta;0;;;183
+6;Discepolo dei Draghi;4;10;d12;4;1;4;solo bonus su carta;0;;;183
+6;Discepolo dei Draghi;5;10;d12;4;1;4;solo bonus su carta;0;;;183
+6;Discepolo dei Draghi;6;10;d12;5;2;5;solo bonus su carta;0;;;183
+6;Discepolo dei Draghi;7;10;d12;5;2;5;solo bonus su carta;0;;;183
+6;Discepolo dei Draghi;8;10;d12;6;2;6;solo bonus su carta;0;;;183
+6;Discepolo dei Draghi;9;10;d12;6;3;6;solo bonus su carta;0;;;183
+6;Discepolo dei Draghi;10;10;d12;7;3;7;solo bonus su carta;0;;;183
+7;Duellante;1;10;d10;0;2;0;assente;0;;;185
+7;Duellante;2;10;d10;0;3;0;assente;0;;;185
+7;Duellante;3;10;d10;1;3;1;assente;0;;;185
+7;Duellante;4;10;d10;1;4;1;assente;0;;;185
+7;Duellante;5;10;d10;1;4;1;assente;0;;;185
+7;Duellante;6;10;d10;2;5;2;assente;0;;;185
+7;Duellante;7;10;d10;2;5;2;assente;0;;;185
+7;Duellante;8;10;d10;2;6;2;assente;0;;;185
+7;Duellante;9;10;d10;3;6;3;assente;0;;;185
+7;Duellante;10;10;d10;3;7;3;assente;0;;;185
+8;Gerofante;1;5;d8;2;0;2;solo LI;1;;;188
+8;Gerofante;2;5;d8;3;0;3;solo LI;1;;;188
+8;Gerofante;3;5;d8;3;1;3;solo LI;1;;;188
+8;Gerofante;4;5;d8;4;1;4;solo LI;1;;;188
+8;Gerofante;5;5;d8;4;1;4;solo LI;1;;;188
+9;Guardia Nera;1;10;d10;2;0;0;propria divina SAG;0;0;1;181
+9;Guardia Nera;2;10;d10;3;0;0;propria divina SAG;0;1;;181
+9;Guardia Nera;3;10;d10;3;1;1;propria divina SAG;0;1;2;181
+9;Guardia Nera;4;10;d10;4;1;1;propria divina SAG;0;2;;181
+9;Guardia Nera;5;10;d10;4;1;1;propria divina SAG;0;2;3;181
+9;Guardia Nera;6;10;d10;5;2;2;propria divina SAG;0;3;;181
+9;Guardia Nera;7;10;d10;5;2;2;propria divina SAG;0;3;4;181
+9;Guardia Nera;8;10;d10;6;2;2;propria divina SAG;0;4;;181
+9;Guardia Nera;9;10;d10;6;3;3;propria divina SAG;0;4;;181
+9;Guardia Nera;10;10;d10;7;3;3;propria divina SAG;0;4;;181
+10;Maestro del Sapere;1;10;d4;0;0;2;esistente;1;;;191
+10;Maestro del Sapere;2;10;d4;0;0;3;esistente;1;;;191
+10;Maestro del Sapere;3;10;d4;1;1;3;esistente;1;;;191
+10;Maestro del Sapere;4;10;d4;1;1;4;esistente;1;;;191
+10;Maestro del Sapere;5;10;d4;1;1;4;esistente;1;;;191
+10;Maestro del Sapere;6;10;d4;2;2;5;esistente;1;;;191
+10;Maestro del Sapere;7;10;d4;2;2;5;esistente;1;;;191
+10;Maestro del Sapere;8;10;d4;2;2;6;esistente;1;;;191
+10;Maestro del Sapere;9;10;d4;3;3;6;esistente;1;;;191
+10;Maestro del Sapere;10;10;d4;3;3;7;esistente;1;;;191
+11;Mago Bianco di Enndor;1;10;d4;0;0;2;arcana;1;;;193
+11;Mago Bianco di Enndor;2;10;d4;0;0;3;arcana;1;;;193
+11;Mago Bianco di Enndor;3;10;d4;1;1;3;arcana;1;;;193
+11;Mago Bianco di Enndor;4;10;d4;1;1;4;arcana;1;;;193
+11;Mago Bianco di Enndor;5;10;d4;1;1;4;arcana;1;;;193
+11;Mago Bianco di Enndor;6;10;d4;2;2;5;arcana;1;;;193
+11;Mago Bianco di Enndor;7;10;d4;2;2;5;arcana;1;;;193
+11;Mago Bianco di Enndor;8;10;d4;2;2;6;arcana;1;;;193
+11;Mago Bianco di Enndor;9;10;d4;3;3;6;arcana;1;;;193
+11;Mago Bianco di Enndor;10;10;d4;3;3;7;arcana;1;;;193
+12;Mistificatore Arcano;1;10;d4;0;2;2;esistente;1;;;177
+12;Mistificatore Arcano;2;10;d4;0;3;3;esistente;1;;;177
+12;Mistificatore Arcano;3;10;d4;1;3;3;esistente;1;;;177
+12;Mistificatore Arcano;4;10;d4;1;4;4;esistente;1;;;177
+12;Mistificatore Arcano;5;10;d4;1;4;4;esistente;1;;;177
+12;Mistificatore Arcano;6;10;d4;2;5;5;esistente;1;;;177
+12;Mistificatore Arcano;7;10;d4;2;5;5;esistente;1;;;177
+12;Mistificatore Arcano;8;10;d4;2;6;6;esistente;1;;;177
+12;Mistificatore Arcano;9;10;d4;3;6;6;esistente;1;;;177
+12;Mistificatore Arcano;10;10;d4;3;7;7;esistente;1;;;177
+13;Ombra Danzante;1;10;d8;0;2;0;assente;0;;;194
+13;Ombra Danzante;2;10;d8;0;3;0;assente;0;;;194
+13;Ombra Danzante;3;10;d8;1;3;1;assente;0;;;194
+13;Ombra Danzante;4;10;d8;1;4;1;assente;0;;;194
+13;Ombra Danzante;5;10;d8;1;4;1;assente;0;;;194
+13;Ombra Danzante;6;10;d8;2;5;2;assente;0;;;194
+13;Ombra Danzante;7;10;d8;2;5;2;assente;0;;;194
+13;Ombra Danzante;8;10;d8;2;6;2;assente;0;;;194
+13;Ombra Danzante;9;10;d8;3;6;3;assente;0;;;194
+13;Ombra Danzante;10;10;d8;3;7;3;assente;0;;;194
+14;Taumaturgo;1;5;d4;0;0;2;esistente;1;;;196
+14;Taumaturgo;2;5;d4;0;0;3;esistente;1;;;196
+14;Taumaturgo;3;5;d4;1;1;3;esistente;1;;;196
+14;Taumaturgo;4;5;d4;1;1;4;esistente;1;;;196
+14;Taumaturgo;5;5;d4;1;1;4;esistente;1;;;196
+15;Teurgo Mistico;1;10;d4;0;0;2;arcana e divina;2;;;192
+15;Teurgo Mistico;2;10;d4;0;0;3;arcana e divina;2;;;192
+15;Teurgo Mistico;3;10;d4;1;1;3;arcana e divina;2;;;192
+15;Teurgo Mistico;4;10;d4;1;1;4;arcana e divina;2;;;192
+15;Teurgo Mistico;5;10;d4;1;1;4;arcana e divina;2;;;192
+15;Teurgo Mistico;6;10;d4;2;2;5;arcana e divina;2;;;192
+15;Teurgo Mistico;7;10;d4;2;2;5;arcana e divina;2;;;192
+15;Teurgo Mistico;8;10;d4;2;2;6;arcana e divina;2;;;192
+15;Teurgo Mistico;9;10;d4;3;3;6;arcana e divina;2;;;192
+15;Teurgo Mistico;10;10;d4;3;3;7;arcana e divina;2;;;192
+16;Viandante dell'Orizzonte;1;10;d8;2;0;0;assente;0;;;189
+16;Viandante dell'Orizzonte;2;10;d8;3;0;0;assente;0;;;189
+16;Viandante dell'Orizzonte;3;10;d8;3;1;1;assente;0;;;189
+16;Viandante dell'Orizzonte;4;10;d8;4;1;1;assente;0;;;189
+16;Viandante dell'Orizzonte;5;10;d8;4;1;1;assente;0;;;189
+16;Viandante dell'Orizzonte;6;10;d8;5;2;2;assente;0;;;189
+16;Viandante dell'Orizzonte;7;10;d8;5;2;2;assente;0;;;189
+16;Viandante dell'Orizzonte;8;10;d8;6;2;2;assente;0;;;189
+16;Viandante dell'Orizzonte;9;10;d8;6;3;3;assente;0;;;189
+16;Viandante dell'Orizzonte;10;10;d8;7;3;3;assente;0;;;189
