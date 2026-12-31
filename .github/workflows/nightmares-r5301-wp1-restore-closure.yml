@@ -1,0 +1,407 @@
+{
+  "name": "Nightmares R5.3.01 WP1 Restore Boundary Closure qualification",
+  "on": {
+    "push": {
+      "branches": [
+        "qualification/r5.3.01-wp1-restore-closure-r01"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "concurrency": {
+    "group": "nightmares-r5301-wp1-restore-closure-r01",
+    "cancel-in-progress": false
+  },
+  "env": {
+    "PYTHONUTF8": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "GIT_NO_LAZY_FETCH": "1",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_LFS_SKIP_SMUDGE": "1"
+  },
+  "jobs": {
+    "integrity": {
+      "name": "Repository Integrity",
+      "runs-on": "ubuntu-22.04",
+      "timeout-minutes": 8,
+      "outputs": {
+        "result": "${{ steps.check.outputs.result }}"
+      },
+      "steps": [
+        {
+          "name": "Checkout",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 0
+          }
+        },
+        {
+          "name": "Set up Python",
+          "uses": "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "with": {
+            "python-version": "3.14.10"
+          }
+        },
+        {
+          "name": "Verify qualification context",
+          "run": "bash ci/r5301/wp1-gate.sh context"
+        },
+        {
+          "name": "Install pinned Python dependencies",
+          "run": "python -m pip install --disable-pip-version-check -r ci/requirements.txt"
+        },
+        {
+          "name": "Run Repository Integrity",
+          "id": "check",
+          "run": "bash ci/r5301/wp1-gate.sh integrity \"$RUNNER_TEMP/r5301-wp1-private-integrity\" \"$RUNNER_TEMP/r5301-wp1-public-integrity\""
+        },
+        {
+          "name": "Keep sanitized evidence",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "with": {
+            "name": "r5301-wp1-integrity-evidence",
+            "path": "${{ runner.temp }}/r5301-wp1-public-integrity/integrity.json",
+            "retention-days": 1,
+            "if-no-files-found": "ignore"
+          }
+        }
+      ]
+    },
+    "javascript": {
+      "name": "JavaScript Regression",
+      "runs-on": "ubuntu-22.04",
+      "timeout-minutes": 10,
+      "outputs": {
+        "result": "${{ steps.check.outputs.result }}"
+      },
+      "steps": [
+        {
+          "name": "Checkout",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 0
+          }
+        },
+        {
+          "name": "Set up Python",
+          "uses": "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "with": {
+            "python-version": "3.14.10"
+          }
+        },
+        {
+          "name": "Verify qualification context",
+          "run": "bash ci/r5301/wp1-gate.sh context"
+        },
+        {
+          "name": "Set up Node LTS",
+          "uses": "actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "with": {
+            "node-version": "24.22.3",
+            "package-manager-cache": false
+          }
+        },
+        {
+          "name": "Run JavaScript Regression",
+          "id": "check",
+          "run": "bash ci/r5301/wp1-gate.sh javascript \"$RUNNER_TEMP/r5301-wp1-private-javascript\" \"$RUNNER_TEMP/r5301-wp1-public-javascript\""
+        },
+        {
+          "name": "Keep sanitized evidence",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "with": {
+            "name": "r5301-wp1-javascript-evidence",
+            "path": "${{ runner.temp }}/r5301-wp1-public-javascript/javascript.json\n${{ runner.temp }}/r5301-wp1-public-javascript/payload-inventory.json\n${{ runner.temp }}/r5301-wp1-public-javascript/wp1-supplement.json",
+            "retention-days": 1,
+            "if-no-files-found": "ignore"
+          }
+        }
+      ]
+    },
+    "python": {
+      "name": "Python Structural Validation",
+      "runs-on": "ubuntu-22.04",
+      "timeout-minutes": 5,
+      "outputs": {
+        "result": "${{ steps.check.outputs.result }}"
+      },
+      "steps": [
+        {
+          "name": "Checkout",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 0
+          }
+        },
+        {
+          "name": "Set up Python",
+          "uses": "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "with": {
+            "python-version": "3.14.10"
+          }
+        },
+        {
+          "name": "Verify qualification context",
+          "run": "bash ci/r5301/wp1-gate.sh context"
+        },
+        {
+          "name": "Run Python Structural Validation",
+          "id": "check",
+          "run": "bash ci/r5301/wp1-gate.sh python \"$RUNNER_TEMP/r5301-wp1-private-python\" \"$RUNNER_TEMP/r5301-wp1-public-python\""
+        },
+        {
+          "name": "Keep sanitized evidence",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "with": {
+            "name": "r5301-wp1-python-evidence",
+            "path": "${{ runner.temp }}/r5301-wp1-public-python/python.json",
+            "retention-days": 1,
+            "if-no-files-found": "ignore"
+          }
+        }
+      ]
+    },
+    "firebase": {
+      "name": "Firebase Emulator Security",
+      "runs-on": "ubuntu-22.04",
+      "timeout-minutes": 12,
+      "outputs": {
+        "result": "${{ steps.check.outputs.result }}"
+      },
+      "steps": [
+        {
+          "name": "Checkout",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 0
+          }
+        },
+        {
+          "name": "Set up Python",
+          "uses": "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "with": {
+            "python-version": "3.14.10"
+          }
+        },
+        {
+          "name": "Verify qualification context",
+          "run": "bash ci/r5301/wp1-gate.sh context"
+        },
+        {
+          "name": "Set up Node LTS",
+          "uses": "actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "with": {
+            "node-version": "24.22.3",
+            "package-manager-cache": false
+          }
+        },
+        {
+          "name": "Set up Java",
+          "uses": "actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961",
+          "with": {
+            "distribution": "temurin",
+            "java-version": "21"
+          }
+        },
+        {
+          "name": "Install pinned Python dependencies",
+          "run": "python -m pip install --disable-pip-version-check -r ci/requirements.txt"
+        },
+        {
+          "name": "Install Chromium and runner libraries",
+          "run": "python -m playwright install --with-deps chromium"
+        },
+        {
+          "name": "Run Firebase Emulator Security",
+          "id": "check",
+          "run": "bash ci/r5301/wp1-gate.sh firebase \"$RUNNER_TEMP/r5301-wp1-private-firebase\" \"$RUNNER_TEMP/r5301-wp1-public-firebase\""
+        },
+        {
+          "name": "Keep sanitized evidence",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "with": {
+            "name": "r5301-wp1-firebase-evidence",
+            "path": "${{ runner.temp }}/r5301-wp1-public-firebase/firebase.json",
+            "retention-days": 1,
+            "if-no-files-found": "ignore"
+          }
+        }
+      ]
+    },
+    "playwright": {
+      "name": "Playwright Browser Validation",
+      "runs-on": "ubuntu-22.04",
+      "timeout-minutes": 12,
+      "outputs": {
+        "result": "${{ steps.check.outputs.result }}"
+      },
+      "steps": [
+        {
+          "name": "Checkout",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 0
+          }
+        },
+        {
+          "name": "Set up Python",
+          "uses": "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "with": {
+            "python-version": "3.14.10"
+          }
+        },
+        {
+          "name": "Verify qualification context",
+          "run": "bash ci/r5301/wp1-gate.sh context"
+        },
+        {
+          "name": "Install pinned Python dependencies",
+          "run": "python -m pip install --disable-pip-version-check -r ci/requirements.txt"
+        },
+        {
+          "name": "Install Chromium and runner libraries",
+          "run": "python -m playwright install --with-deps chromium"
+        },
+        {
+          "name": "Run Playwright Browser Validation",
+          "id": "check",
+          "run": "bash ci/r5301/wp1-gate.sh playwright \"$RUNNER_TEMP/r5301-wp1-private-playwright\" \"$RUNNER_TEMP/r5301-wp1-public-playwright\""
+        },
+        {
+          "name": "Keep sanitized evidence",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "with": {
+            "name": "r5301-wp1-playwright-evidence",
+            "path": "${{ runner.temp }}/r5301-wp1-public-playwright/playwright.json",
+            "retention-days": 1,
+            "if-no-files-found": "ignore"
+          }
+        }
+      ]
+    },
+    "audit": {
+      "name": "Dependency & Security Audit",
+      "runs-on": "ubuntu-22.04",
+      "timeout-minutes": 8,
+      "outputs": {
+        "result": "${{ steps.check.outputs.result }}"
+      },
+      "steps": [
+        {
+          "name": "Checkout",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 0
+          }
+        },
+        {
+          "name": "Set up Python",
+          "uses": "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "with": {
+            "python-version": "3.14.10"
+          }
+        },
+        {
+          "name": "Verify qualification context",
+          "run": "bash ci/r5301/wp1-gate.sh context"
+        },
+        {
+          "name": "Set up Node LTS",
+          "uses": "actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
+          "with": {
+            "node-version": "24.22.3",
+            "package-manager-cache": false
+          }
+        },
+        {
+          "name": "Run Dependency & Security Audit",
+          "id": "check",
+          "run": "bash ci/r5301/wp1-gate.sh audit \"$RUNNER_TEMP/r5301-wp1-private-audit\" \"$RUNNER_TEMP/r5301-wp1-public-audit\""
+        },
+        {
+          "name": "Ensure sanitized audit diagnostic",
+          "if": "${{ always() }}",
+          "run": "dir=\"$RUNNER_TEMP/r5301-wp1-public-audit\"\nmkdir -p \"$dir\"\nif [ ! -f \"$dir/audit-diagnostic.json\" ]; then\n  printf '%s\\n' '{\"job\":\"audit\",\"result\":\"not_attested\",\"stage\":\"native_diagnostic_unavailable\"}' > \"$dir/audit-diagnostic.json\"\nfi"
+        },
+        {
+          "name": "Keep sanitized evidence",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "with": {
+            "name": "r5301-wp1-audit-evidence",
+            "path": "${{ runner.temp }}/r5301-wp1-public-audit/audit.json\n${{ runner.temp }}/r5301-wp1-public-audit/audit-diagnostic.json",
+            "retention-days": 1,
+            "if-no-files-found": "ignore"
+          }
+        }
+      ]
+    },
+    "gate": {
+      "name": "Quality Gate",
+      "runs-on": "ubuntu-22.04",
+      "timeout-minutes": 5,
+      "if": "${{ always() }}",
+      "needs": [
+        "integrity",
+        "javascript",
+        "python",
+        "firebase",
+        "playwright",
+        "audit"
+      ],
+      "steps": [
+        {
+          "name": "Checkout",
+          "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+          "with": {
+            "persist-credentials": false,
+            "fetch-depth": 0
+          }
+        },
+        {
+          "name": "Set up Python",
+          "uses": "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+          "with": {
+            "python-version": "3.14.10"
+          }
+        },
+        {
+          "name": "Verify qualification context",
+          "run": "bash ci/r5301/wp1-gate.sh context"
+        },
+        {
+          "name": "Run Quality Gate",
+          "id": "check",
+          "run": "bash ci/r5301/wp1-gate.sh gate \"$RUNNER_TEMP/r5301-wp1-private-gate\" \"$RUNNER_TEMP/r5301-wp1-public-gate\"",
+          "env": {
+            "CI_NEEDS": "${{ toJSON(needs) }}"
+          }
+        },
+        {
+          "name": "Keep sanitized evidence",
+          "if": "${{ always() }}",
+          "uses": "actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f",
+          "with": {
+            "name": "r5301-wp1-gate-evidence",
+            "path": "${{ runner.temp }}/r5301-wp1-public-gate/gate.json",
+            "retention-days": 1,
+            "if-no-files-found": "ignore"
+          }
+        }
+      ]
+    }
+  }
+}
