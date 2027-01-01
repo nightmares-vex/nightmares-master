@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import TimeoutError, expect, sync_playwright
 
 from test_browser import MASTER, PLAYER, button, serve
 from test_player import backup, fixture, select, setup_master
@@ -26,12 +26,19 @@ def sheet(page):
 
 
 def open_inbox(page):
-    panel = page.locator('#campaign-rituals')
+    center = page.locator('#campaign-ritual-center')
+    if center.is_visible():
+        return
     popup = page.locator('#ritual-notification-dialog')
+    if not popup.is_visible():
+        try:
+            page.locator('#campaign-ritual-cue').click(timeout=1500)
+        except TimeoutError:
+            if not popup.is_visible():
+                raise
     if popup.is_visible():
-        button(popup, 'PIÙ TARDI').click()
-    if not panel.evaluate('node => node.open'):
-        panel.locator(':scope > summary').click()
+        popup.locator('[data-ritual-review]').click()
+    expect(center).to_be_visible()
 
 
 def screenshots(page, path):
@@ -126,10 +133,10 @@ def scenario(browser, base, screens):
         card = panel.locator('article').filter(has_text=SPELL)
         expect(button(card, 'Attesta e risolvi')).to_be_disabled()
         for page in (lead, helper, third):
-            expect(page.locator('#campaign-rituals')).to_be_visible()
             open_inbox(page)
             expect(notice(page)).to_be_visible()
-        expect(outsider.locator('#campaign-rituals')).to_be_hidden()
+        open_inbox(outsider)
+        expect(outsider.locator('#campaign-ritual-empty')).to_be_visible()
         expect(notice(helper).get_by_text('Assistente · Livello effettivo 2 · Slot 5 · 2 Carico')).to_be_visible()
         assert 'PG 1' not in notice(helper).inner_text()
         button(notice(lead), 'Aderisci al rituale').click()
@@ -201,13 +208,11 @@ def scenario(browser, base, screens):
         lead = ctx.new_page()
         lead.goto(base + PLAYER + '?preview=1')
         select(lead, 1)
-        expect(lead.locator('#campaign-rituals')).to_be_visible()
         open_inbox(lead)
         expect(notice(lead).get_by_text('Quota risolta · In attesa di applicazione')).to_be_visible()
         ctx.set_offline(True)
         expect(lead.locator('#campaign-rituals')).to_be_hidden()
         ctx.set_offline(False)
-        expect(lead.locator('#campaign-rituals')).to_be_visible()
         open_inbox(lead)
         assert sheet(lead) == original
         print('PASS | Recupero della quota dopo chiusura, riapertura e riconnessione', flush=True)
@@ -220,7 +225,7 @@ def scenario(browser, base, screens):
         helper.reload()
         select(helper, 2)
         expect(helper.locator('#campaign-status')).to_contain_text('Anteprima locale')
-        expect(helper.locator('#campaign-rituals')).to_be_visible()
+        open_inbox(helper)
         notice(lead).locator('details summary').click()
         notice(lead).get_by_label('Nessun riposo tra risoluzione e applicazione').check()
         button(notice(lead), 'Verifica sulla scheda').click()

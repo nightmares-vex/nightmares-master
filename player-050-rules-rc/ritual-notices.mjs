@@ -106,7 +106,8 @@ export function createRitualNotices(panel, notify = () => {}) {
     const dismiss = button('Chiudi l’avviso rituale', () => {
         feedback = null;
         render();
-        const target = panel.hidden ? panel.closest('#campaign')?.querySelector('#campaign-title') : title;
+        const target = panel.closest('dialog')?.querySelector('[data-ritual-center-close]') ??
+            (panel.hidden ? panel.closest('#campaign')?.querySelector('#campaign-title') : title);
         if (target && target !== title && !target.hasAttribute('tabindex')) target.tabIndex = -1;
         target?.focus({ preventScroll: true });
     });
@@ -191,6 +192,7 @@ export function createRitualNotices(panel, notify = () => {}) {
             return !row.declaredRevision && phase !== 'cast-pending' && phase !== 'backlash-pending';
         });
         const awaiting = actionable.length;
+        const awaitingIds = new Set(actionable.map(([id]) => id));
         status.textContent = feedback?.text ?? '';
         dismiss.hidden = !feedback?.dismissible;
         const wasHidden = panel.hidden;
@@ -201,7 +203,7 @@ export function createRitualNotices(panel, notify = () => {}) {
             feedback?.dismissible ? 'Rituali (avviso)' : 'Rituali';
         cards.replaceChildren();
         const actions = new Map();
-        for (const [id, row] of visible) {
+        for (const [id, row] of [...actionable, ...visible.filter(([id]) => !awaitingIds.has(id))]) {
             const card = el('article', '', 'campaign-mail-card ritual-notice-card');
             const role = row.seat === 'celebrant' ? 'Celebrante' : 'Assistente';
             const heading = el('h3', row.spell);
@@ -272,7 +274,7 @@ export function createRitualNotices(panel, notify = () => {}) {
             key: JSON.stringify([id, row.sessionId, row.revision, row.phase]),
             resolved: row.phase === 'resolved',
             focus: actions.get(id),
-        })), Boolean(feedback?.dismissible));
+        })), Boolean(feedback?.dismissible), available);
     }
 
     function steps(local, shared, localTone, sharedTone) {

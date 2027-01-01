@@ -98,18 +98,35 @@ const invitationDialog = createInviteDialog(sessionPopup, id => {
 
 let ritualRequests = [];
 let ritualWarning = false;
+let ritualListAvailable = false;
 let shownRitual = null;
 const deferredRituals = new Set();
 const ritualPanel = byId('campaign-rituals');
+const ritualCenter = byId('campaign-ritual-center');
+const ritualScroll = byId('campaign-ritual-scroll');
+let ritualOpenedFromCue = false;
 
 function updateRitualCue() {
     const cue = byId('campaign-ritual-cue');
     if (!cue) return;
     const count = ritualRequests.length;
-    cue.hidden = !live || !navigator.onLine || (!count && !ritualWarning);
-    cue.textContent = cue.hidden ? 'Rituali' : count ? 'Rituali · ' + count : 'Rituali · avviso';
-    cue.setAttribute('aria-label', cue.hidden ? 'Rituali' : count ?
-        'Rituali, ' + count + ' da gestire' : 'Rituali, avviso');
+    cue.hidden = !live || !navigator.onLine || !ritualListAvailable;
+    cue.toggleAttribute('data-attention', !cue.hidden && Boolean(count || ritualWarning));
+    cue.textContent = count ? 'Rituali · ' + count : ritualWarning ? 'Rituali · avviso' : 'Rituali';
+    cue.setAttribute('aria-label', count ? 'Rituali, ' + count + ' da gestire' : ritualWarning ? 'Rituali, avviso' : 'Rituali');
+    cue.setAttribute('aria-expanded', String(ritualCenter.open));
+}
+
+function openRitualCenter(focus, fromCue = false) {
+    if (!live || !navigator.onLine || !ritualListAvailable ||
+        modalRoot.childElementCount || document.querySelector('dialog[open]')) return;
+    ritualOpenedFromCue = fromCue;
+    ritualCenter.showModal();
+    ritualScroll.scrollTop = 0;
+    updateRitualCue();
+    const heading = focus?.();
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: 'nearest' });
 }
 
 document.addEventListener('campaign-header-render', () => {
@@ -127,20 +144,21 @@ byId('app').addEventListener('click', event => {
         return;
     }
     const cue = event.target.closest('#campaign-ritual-cue');
-    if (!cue) return;
-    event.preventDefault();
-    if (cue.hidden || !live || !navigator.onLine) return;
-    const request = ritualRequests[0];
-    if (request) document.dispatchEvent(new CustomEvent('campaign-focus-ritual', { detail: request.focus }));
-    else if (ritualWarning) document.dispatchEvent(new CustomEvent('campaign-focus-ritual', { detail: () => {
-        ritualPanel.open = true;
-        return ritualPanel.querySelector('summary');
-    } }));
+    if (cue && !cue.hidden) openRitualCenter(ritualRequests[0]?.focus, true);
 });
 
-const rituals = createRitualNotices(ritualPanel, (requests, warning) => {
+document.addEventListener('campaign-focus-ritual', event => openRitualCenter(event.detail));
+document.addEventListener('campaign-ritual-handoff', () => {
+    ritualOpenedFromCue = false;
+    if (ritualCenter.open) ritualCenter.close();
+});
+
+const rituals = createRitualNotices(ritualPanel, (requests, warning, available) => {
     ritualRequests = requests;
     ritualWarning = warning;
+    ritualListAvailable = available;
+    byId('campaign-ritual-empty').hidden = !available || !ritualPanel.hidden;
+    if (!available && ritualCenter.open) ritualCenter.close();
     updateRitualCue();
     if (shownRitual && !requests.some(request => request.key === shownRitual)) {
         shownRitual = null;
@@ -379,6 +397,14 @@ function toast(text) {
 ritualReview.addEventListener('click', () => dismissRitual(true));
 ritualPopup.querySelector('[data-ritual-later]').addEventListener('click', () => dismissRitual());
 captureDialogEscape(ritualPopup, dismissRitual);
+ritualCenter.querySelector('[data-ritual-center-close]').addEventListener('click', () => ritualCenter.close());
+ritualCenter.addEventListener('close', () => {
+    updateRitualCue();
+    const cue = byId('campaign-ritual-cue');
+    if (ritualOpenedFromCue && !ritualCenter.open && cue && !cue.hidden &&
+        !modalRoot.childElementCount && !document.querySelector('dialog[open]')) cue.focus({ preventScroll: true });
+});
+captureDialogEscape(ritualCenter, () => ritualCenter.close());
 messageCenter.querySelector('[data-message-center-close]').addEventListener('click', () => messageCenter.close());
 messageCenter.addEventListener('close', () => {
     updateMessageButton();
@@ -387,7 +413,7 @@ messageCenter.addEventListener('close', () => {
     }
 });
 captureDialogEscape(messageCenter, () => messageCenter.close());
-for (const dialog of [combatPopup, sessionPopup, ritualPopup, mailPopup, levelPopup, messageCenter]) {
+for (const dialog of [combatPopup, sessionPopup, ritualPopup, mailPopup, levelPopup, messageCenter, ritualCenter]) {
     dialog.addEventListener('close', scheduleNotices);
 }
 new MutationObserver(scheduleNotices).observe(modalRoot, { childList: true });

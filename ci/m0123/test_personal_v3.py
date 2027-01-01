@@ -137,7 +137,6 @@ def ritual(browser, base, outcome, serving=None):
         assert player.evaluate('localStorage.getItem(legacyKey)') is None
         before = snapshot(raw(player))
         panel, card = configure(master, outcome != 'nominal')
-        expect(player.locator('#campaign-rituals')).to_be_visible()
         open_inbox(player)
         player_card = notice(player, SPELL)
         button(player_card, 'Aderisci al rituale').click()
@@ -145,7 +144,6 @@ def ritual(browser, base, outcome, serving=None):
         assert snapshot(raw(player)) == before
         if outcome != 'nominal':
             helper = helpers[0]
-            expect(helper.locator('#campaign-rituals')).to_be_visible()
             open_inbox(helper)
             button(notice(helper, SPELL), 'Aderisci al rituale').click()
         resolve(panel, card)
@@ -153,7 +151,6 @@ def ritual(browser, base, outcome, serving=None):
         expect(button(player_card, 'Dichiaro di aver applicato la quota')).to_have_count(0)
         if outcome == 'nominal':
             rival = open_player(ctx, base)
-            expect(rival.locator('#campaign-rituals')).to_be_visible()
             form1 = start_quota(player, 0, defer=True)
             form2 = start_quota(rival, 0, defer=True)
             form1.evaluate('form => form.requestSubmit()')
@@ -166,13 +163,13 @@ def ritual(browser, base, outcome, serving=None):
             player.close()
             player = open_player(ctx, base)
             assert raw(player) == after
-            expect(player.locator('#campaign-rituals')).to_be_visible()
             open_inbox(player)
             player_card = notice(player, SPELL)
             expect(player_card.get_by_text('Quota salvata sulla scheda.')).to_be_visible()
             button(player_card, 'Dichiaro di aver applicato la quota').click()
             expect(player_card.get_by_text('Applicazione dichiarata.')).to_be_visible()
             assert raw(player) == after
+            button(player.locator('#campaign-ritual-center'), 'Chiudi').click()
             button(player, 'Impostazioni').click()
             expect(button(player, 'Annulla ultima operazione')).to_be_disabled()
             player.keyboard.press('Escape')
@@ -263,11 +260,11 @@ def ritual(browser, base, outcome, serving=None):
         player.close()
         player = open_player(ctx, base)
         assert json.loads(raw(player)) == saved
-        expect(player.locator('#campaign-rituals')).to_be_visible()
         open_inbox(player)
         button(notice(player, SPELL), 'Dichiaro di aver applicato la quota').click()
         expect(notice(player, SPELL).get_by_text('Applicazione dichiarata.')).to_be_visible()
         assert json.loads(raw(player)) == saved
+        button(player.locator('#campaign-ritual-center'), 'Chiudi').click()
         button(player.get_by_role('navigation', name='Scheda personale', exact=True), 'Home').click()
         advance(player)
         expect_clock(player,85)
@@ -330,6 +327,7 @@ def restore_from_archive(browser, base, seed, exported, legacy, expected):
         assert page.evaluate('localStorage.getItem(legacyKey)') == legacy
         expect(page.get_by_role('heading', name='Scheda precedente')).to_be_visible()
         open_inbox(page)
+        button(page.locator('#campaign-ritual-center'), 'Chiudi').click()
         backup(page, exported)
         button(page, 'Conferma importazione').click()
         phase(page, expected, 5)
