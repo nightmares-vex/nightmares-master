@@ -95,7 +95,7 @@ def scenario(browser, base, screens):
         expect(popup(second, 'Nuova comunicazione')).to_be_hidden()
         button(alert, 'LEGGI DOPO').click()
         first.get_by_role('link', name='Campagna', exact=True).click()
-        expect(first.locator('#campaign-mail-summary')).to_contain_text('1 da leggere')
+        expect(first.locator('#campaign-message-open')).to_have_attribute('aria-label', 'Messaggi, 1 in attesa di presa visione')
         expect(first.locator('[data-calendar-progress]')).to_be_visible()
 
         master.evaluate("""() => {

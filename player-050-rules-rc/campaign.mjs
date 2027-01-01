@@ -14,9 +14,9 @@ const report = byId('campaign-action');
 const login = byId('campaign-login');
 const preview = byId('campaign-preview');
 const logout = byId('campaign-logout');
-const mail = byId('campaign-mail');
-const mailLink = byId('campaign-mail-link');
+const messageCenter = byId('campaign-message-center');
 const messages = byId('campaign-messages');
+const messageFeedback = byId('campaign-message-feedback');
 const session = byId('campaign-session');
 const path = location.pathname.replace(/index\.html$/, '');
 const environment = resolveDeployment(location, 'player');
@@ -64,6 +64,8 @@ let receive = null;
 let participate = null;
 let eligibility = null;
 let nextLevelXp = null;
+let messageCenterAvailable = false;
+let unconfirmedMessages = 0;
 const pending = new Set();
 const sessionPopup = byId('session-invite-dialog');
 const combatPopup = byId('combat-notification-dialog');
@@ -108,8 +110,20 @@ function updateRitualCue() {
         'Rituali, ' + count + ' da gestire' : 'Rituali, avviso');
 }
 
-document.addEventListener('campaign-ritual-cue-render', updateRitualCue);
+document.addEventListener('campaign-header-render', () => {
+    updateRitualCue();
+    updateMessageButton();
+});
 byId('app').addEventListener('click', event => {
+    if (event.target.closest('#campaign-message-open')) {
+        if (!messageCenterAvailable || !live || !navigator.onLine || modalRoot.childElementCount ||
+            document.querySelector('dialog[open]')) return;
+        messageFeedback.textContent = '';
+        messageCenter.showModal();
+        messages.scrollTop = 0;
+        updateMessageButton();
+        return;
+    }
     const cue = event.target.closest('#campaign-ritual-cue');
     if (!cue) return;
     event.preventDefault();
@@ -356,7 +370,15 @@ function toast(text) {
 ritualReview.addEventListener('click', () => dismissRitual(true));
 ritualPopup.querySelector('[data-ritual-later]').addEventListener('click', () => dismissRitual());
 captureDialogEscape(ritualPopup, dismissRitual);
-for (const dialog of [combatPopup, sessionPopup, ritualPopup, mailPopup, levelPopup]) {
+messageCenter.querySelector('[data-message-center-close]').addEventListener('click', () => messageCenter.close());
+messageCenter.addEventListener('close', () => {
+    updateMessageButton();
+    if (messageCenterAvailable && !modalRoot.childElementCount && !document.querySelector('dialog[open]')) {
+        byId('campaign-message-open')?.focus({ preventScroll: true });
+    }
+});
+captureDialogEscape(messageCenter, () => messageCenter.close());
+for (const dialog of [combatPopup, sessionPopup, ritualPopup, mailPopup, levelPopup, messageCenter]) {
     dialog.addEventListener('close', scheduleNotices);
 }
 new MutationObserver(scheduleNotices).observe(modalRoot, { childList: true });
@@ -401,11 +423,9 @@ function clearShared() {
     calendar.setIdentity(null, null);
     setPlace(null,null);
     combat.setIdentity(null, null);
-    mailDialog.setMessages(null);
+    renderMail({ status: 'idle', messages: {} });
     invitationDialog.close();
-    mail.open = false;
-    mail.hidden = mailLink.hidden = session.hidden = true;
-    messages.replaceChildren();
+    session.hidden = true;
     session.replaceChildren();
     report.textContent = '';
     currentSession = finishedSession = lastXp = null;
@@ -492,22 +512,43 @@ function messageCard(id, message, feedback = report) {
     return article;
 }
 
+function updateMessageButton() {
+    const trigger = byId('campaign-message-open');
+    if (!trigger) return;
+    trigger.hidden = !messageCenterAvailable;
+    trigger.setAttribute('aria-expanded', String(messageCenter.open));
+    trigger.setAttribute('aria-label', unconfirmedMessages ?
+        `Messaggi, ${unconfirmedMessages} in attesa di presa visione` : 'Messaggi');
+    const badge = trigger.querySelector('.badge');
+    badge.hidden = !unconfirmedMessages;
+    badge.textContent = unconfirmedMessages || '';
+}
+
 function renderMail(state) {
-    mail.hidden = mailLink.hidden = !live || state.status === 'idle';
-    if (mail.hidden) mail.open = false;
+    messageCenterAvailable = live && state.status !== 'idle';
+    const entries = messageCenterAvailable && state.status === 'ready' ?
+        Object.entries(state.messages).sort((a, b) => b[1].createdAt - a[1].createdAt) : null;
+    unconfirmedMessages = entries?.filter(([, message]) => !message.read).length ?? 0;
+    mailDialog.setMessages(entries);
+    if (!messageCenterAvailable) {
+        messageFeedback.textContent = '';
+        if (messageCenter.open) messageCenter.close();
+    }
+    updateMessageButton();
+    const focusWasInList = messages.contains(document.activeElement);
     messages.replaceChildren();
-    const entries = Object.entries(state.messages).sort((a, b) => b[1].createdAt - a[1].createdAt);
-    mailDialog.setMessages(!mail.hidden && state.status === 'ready' ? entries : null);
-    if (mail.hidden) return;
-    const unread = entries.filter(([, message]) => !message.read).length;
-    const summary = unread ? `Messaggi (${unread} da leggere)` : 'Messaggi';
-    byId('campaign-mail-summary').textContent = mailLink.textContent = summary;
-    if (state.status !== 'ready' || !entries.length) {
+    if (!messageCenterAvailable) return;
+    if (!entries?.length) {
         messages.append(paragraph(state.status === 'loading' ? 'Caricamento…' :
             state.status === 'denied' ? 'Casella non disponibile.' : 'Nessun messaggio.'));
-        return;
+    } else {
+        for (const [id, message] of entries) {
+            const card = messageCard(id, message, messageFeedback);
+            if (!message.read) card.classList.add('campaign-mail-pending');
+            messages.append(card);
+        }
     }
-    for (const [id, message] of entries) messages.append(messageCard(id, message));
+    if (focusWasInList && messageCenter.open) messages.focus({ preventScroll: true });
 }
 
 function renderSession(state) {
