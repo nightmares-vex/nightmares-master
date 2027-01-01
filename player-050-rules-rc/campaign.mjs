@@ -73,6 +73,8 @@ const ritualPopup = byId('ritual-notification-dialog');
 const mailPopup = byId('mail-notification-dialog');
 const levelPopup = byId('level-notification-dialog');
 const levelCard = byId('campaign-level-card');
+const levelTitle = byId('campaign-level-title');
+const levelBar = byId('campaign-exp-progress');
 const levelAdvance = byId('campaign-advance');
 const levelStatus = levelCard.querySelector('[data-level-status]');
 const levelIcon = levelCard.querySelector('[data-level-icon]');
@@ -204,7 +206,7 @@ function levelState() {
     const eligible = eligibility(local.confirmed, xp);
     return { ...state, kind: eligible ? 'waiting' : 'insufficient',
         title: eligible ? 'In attesa della conferma del Master' : 'EXP insufficienti',
-        showsXp: true, detail: `${number(xp)} / ${number(threshold)} EXP${eligible ? '.' : ' · Mancano ' + number(threshold - xp) + ' EXP.'}` };
+        xp, threshold, showsXp: true, detail: `${number(xp)} / ${number(threshold)} EXP${eligible ? '.' : ' · Mancano ' + number(threshold - xp) + ' EXP.'}` };
 }
 
 function nextStep(local, remaining) {
@@ -222,6 +224,13 @@ function levelBusy(state) {
 function updateLevelCard(state) {
     levelCard.hidden = !state?.home;
     levelCard.dataset.state = state?.kind ?? 'unknown';
+    const showBar = state?.home && state.threshold > 0;
+    levelBar.hidden = !showBar;
+    if (showBar) {
+        levelBar.max = state.threshold;
+        levelBar.value = Math.min(state.xp, state.threshold);
+    }
+    setText(levelTitle, showBar ? `Avanzamento al livello ${state.confirmed + 1}` : 'Avanzamento');
     setText(levelIcon, ({ authorized: '↑', waiting: '◷', insufficient: '–', maximum: '✓', unknown: '?' })[state?.kind] ?? '');
     setText(levelStatus, state?.title ?? '');
     setText(levelDetail, state?.detail ?? '');
@@ -455,7 +464,7 @@ function renderIdentity(state, account) {
     combat.setIdentity(account, live ? character : null, combatSource);
     rituals.setIdentity(live ? account : null, live ? character.id : null);
     if (live) {
-        status.textContent = `${character.name} · Livello ${character.level} · Campagna sincronizzata`;
+        status.textContent = 'Campagna sincronizzata';
         sessionValue(offlineKey, JSON.stringify({ uid: account, character: { id: character.id, name: character.name } }));
         personal({ uid: account, character });
         return;
@@ -643,7 +652,7 @@ async function setupPreview() {
             const character = bindings.ownCharacter(state, selected);
             renderIdentity({ status: character ? 'bound' : 'unbound', character }, selected);
             if (!character) return;
-            status.textContent = `${character.name} · Livello ${character.level} · Anteprima locale`;
+            status.textContent = 'Anteprima locale';
             renderMail({ status: 'ready', messages: inbox.ownInbox(state, selected, character.id) });
             renderSession({ status: 'ready', ...sessions.ownSession(state, selected, character.id) });
         } catch {

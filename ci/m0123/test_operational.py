@@ -61,7 +61,8 @@ def scenario(browser, base, screens):
             player = ctx.new_page()
             player.goto(base + PLAYER + '?preview=1')
             select(player, i)
-            expect(player.locator('#campaign-status')).to_contain_text(f'PG {i}')
+            expect(player.locator('#campaign-status')).to_have_text('Anteprima locale')
+            expect(player.locator('#campaign-local')).to_contain_text('Crea la scheda personale')
             players.append(player)
         first, second = players[:2]
         doc = fixture(first, 'PG 1')
