@@ -1,7 +1,7 @@
 name: Nightmares CI
 on:
   push:
-    branches: [infra/ci-cd-automation, 'develop/**', 'release/**']
+    branches: [infra/ci-cd-automation, 'develop/**', 'release/**', '!develop/2.1.8-qg-r02']
   pull_request:
     branches: [main, 'develop/**', 'release/**']
 permissions:

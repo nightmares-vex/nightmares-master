@@ -1,0 +1,233 @@
+name: Nightmares 2.1.8 DEV qualification
+on:
+  push:
+    branches: [develop/2.1.8-qg-r02]
+permissions:
+  contents: read
+concurrency:
+  group: nightmares-218-dev-qualification
+  cancel-in-progress: false
+env:
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  GIT_NO_LAZY_FETCH: '1'
+  GIT_NO_REPLACE_OBJECTS: '1'
+  GIT_LFS_SKIP_SMUDGE: '1'
+jobs:
+  integrity:
+    name: Repository Integrity
+    if: ${{ github.repository == 'nightmares-vex/nightmares-master' && github.ref == 'refs/heads/develop/2.1.8-qg-r02' && github.event_name == 'push' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    outputs:
+      result: ${{ steps.lane.outputs.result }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - name: Install pinned Python dependencies
+        run: python -m pip install --disable-pip-version-check -r ci/requirements.txt
+      - name: Run Repository Integrity
+        id: lane
+        run: python -B ci/qualify_218.py integrity --out "$RUNNER_TEMP/qualification-218" --reports "$RUNNER_TEMP/qualification-218-evidence"
+      - name: Keep sanitized evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: nightmares-218-integrity-evidence
+          path: ${{ runner.temp }}/qualification-218-evidence/*.json
+          retention-days: 7
+          if-no-files-found: warn
+
+  javascript:
+    name: JavaScript Regression and Packaging
+    if: ${{ github.repository == 'nightmares-vex/nightmares-master' && github.ref == 'refs/heads/develop/2.1.8-qg-r02' && github.event_name == 'push' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    outputs:
+      result: ${{ steps.lane.outputs.result }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Install pinned Python dependencies
+        run: python -m pip install --disable-pip-version-check -r ci/requirements.txt
+      - name: Run JavaScript Regression and Packaging
+        id: lane
+        run: python -B ci/qualify_218.py javascript --out "$RUNNER_TEMP/qualification-218" --reports "$RUNNER_TEMP/qualification-218-evidence"
+      - name: Keep sanitized evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: nightmares-218-javascript-evidence
+          path: ${{ runner.temp }}/qualification-218-evidence/*.json
+          retention-days: 7
+          if-no-files-found: warn
+
+  python:
+    name: Python Structural Validation
+    if: ${{ github.repository == 'nightmares-vex/nightmares-master' && github.ref == 'refs/heads/develop/2.1.8-qg-r02' && github.event_name == 'push' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    outputs:
+      result: ${{ steps.lane.outputs.result }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - name: Run Python Structural Validation
+        id: lane
+        run: python -B ci/qualify_218.py native python --out "$RUNNER_TEMP/qualification-218" --reports "$RUNNER_TEMP/qualification-218-evidence"
+      - name: Keep sanitized evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: nightmares-218-python-evidence
+          path: ${{ runner.temp }}/qualification-218-evidence/*.json
+          retention-days: 7
+          if-no-files-found: warn
+
+  firebase:
+    name: Firebase Emulator Security
+    if: ${{ github.repository == 'nightmares-vex/nightmares-master' && github.ref == 'refs/heads/develop/2.1.8-qg-r02' && github.event_name == 'push' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    outputs:
+      result: ${{ steps.lane.outputs.result }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned Python dependencies
+        run: python -m pip install --disable-pip-version-check -r ci/requirements.txt
+      - name: Install pinned Playwright browser
+        run: python -m playwright install --with-deps chromium
+      - name: Run Firebase Emulator Security
+        id: lane
+        run: python -B ci/qualify_218.py native firebase --out "$RUNNER_TEMP/qualification-218" --reports "$RUNNER_TEMP/qualification-218-evidence"
+      - name: Keep sanitized evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: nightmares-218-firebase-evidence
+          path: ${{ runner.temp }}/qualification-218-evidence/*.json
+          retention-days: 7
+          if-no-files-found: warn
+
+  playwright:
+    name: Browser Validation
+    if: ${{ github.repository == 'nightmares-vex/nightmares-master' && github.ref == 'refs/heads/develop/2.1.8-qg-r02' && github.event_name == 'push' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    outputs:
+      result: ${{ steps.lane.outputs.result }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - name: Install pinned Python dependencies
+        run: python -m pip install --disable-pip-version-check -r ci/requirements.txt
+      - name: Install pinned Playwright browser
+        run: python -m playwright install --with-deps chromium
+      - name: Run Browser Validation
+        id: lane
+        run: python -B ci/qualify_218.py native playwright --out "$RUNNER_TEMP/qualification-218" --reports "$RUNNER_TEMP/qualification-218-evidence"
+      - name: Keep sanitized evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: nightmares-218-playwright-evidence
+          path: ${{ runner.temp }}/qualification-218-evidence/*.json
+          retention-days: 7
+          if-no-files-found: warn
+
+  audit:
+    name: Dependency & Security Audit
+    if: ${{ github.repository == 'nightmares-vex/nightmares-master' && github.ref == 'refs/heads/develop/2.1.8-qg-r02' && github.event_name == 'push' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    outputs:
+      result: ${{ steps.lane.outputs.result }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Run Dependency & Security Audit
+        id: lane
+        run: python -B ci/qualify_218.py native audit --out "$RUNNER_TEMP/qualification-218" --reports "$RUNNER_TEMP/qualification-218-evidence"
+      - name: Keep sanitized evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: nightmares-218-audit-evidence
+          path: ${{ runner.temp }}/qualification-218-evidence/*.json
+          retention-days: 7
+          if-no-files-found: warn
+
+  gate:
+    name: Quality Gate
+    if: ${{ always() && github.repository == 'nightmares-vex/nightmares-master' && github.ref == 'refs/heads/develop/2.1.8-qg-r02' && github.event_name == 'push' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    needs: [integrity, javascript, python, firebase, playwright, audit]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.10'
+      - name: Run Quality Gate
+        id: lane
+        env:
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: python -B ci/qualify_218.py native gate --out "$RUNNER_TEMP/qualification-218" --reports "$RUNNER_TEMP/qualification-218-evidence"
+      - name: Keep sanitized evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: nightmares-218-gate-evidence
+          path: ${{ runner.temp }}/qualification-218-evidence/*.json
+          retention-days: 7
+          if-no-files-found: warn
