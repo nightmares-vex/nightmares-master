@@ -88,14 +88,29 @@ def phase_a_workflow(steps):
 
 
 def operational_workflow(steps):
+    rc_context = (
+        "github.repository == 'nightmares-vex/nightmares-master' && "
+        "(github.ref == 'refs/heads/develop/wp-14b1-rc210' || "
+        "github.ref == 'refs/heads/develop/wp-14b2-q01-clock-resilience' || "
+        "github.ref == 'refs/heads/develop/wp-14c-q01-final-ui' || "
+        "github.ref == 'refs/heads/develop/wp-14e-q01-definitive-packaging')"
+    )
     expected = {
         "name": "Qualify definitive synthetic fixture",
+        "if": "${{ !(" + rc_context + ") }}",
         "run": 'python -B ci/test_operational_package.py --out "$RUNNER_TEMP/nightmares-definitive-fixture"',
     }
     matches = [step for step in steps if step.get("name") == expected["name"]]
     require(matches == [expected], "Definitive synthetic qualification command differs")
+    rc_steps = [step for step in steps if step.get("name") == "Qualify RC 2.1.0 synthetic fixture"]
+    require(len(rc_steps) == 1 and set(rc_steps[0]) == {"name", "if", "run"}
+            and rc_steps[0]["if"] == "${{ (" + rc_context + ") }}"
+            and rc_steps[0]["run"].splitlines()[:1] == [
+                'python -B ci/qualify_rc210.py package --out "$RUNNER_TEMP/nightmares-definitive-fixture"'
+            ], "RC 2.1.0 qualification must stay on the designated fork and development refs")
     regression = next(step for step in steps if step.get("name") == "Run JavaScript Regression")
-    require(steps.index(matches[0]) < steps.index(regression), "Fixture qualification requires a clean checkout")
+    require(max(steps.index(matches[0]), steps.index(rc_steps[0])) < steps.index(regression),
+            "Fixture qualification requires a clean checkout")
 
 
 def packaging_workflow():
